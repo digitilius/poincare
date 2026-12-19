@@ -1,0 +1,15 @@
+@import 'd3-hypertree/dist/d3-hypertree-light.css';
+
+.poincare-viewer svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.poincare-viewer .graph-edges path.graph-edge {
+  pointer-events: none;
+}
+
+/* Hide hypertree stem arcs (overlay edges replace tree stems for graph mode). */
+.poincare-viewer #stem-arcs {
+  display: none;
+}

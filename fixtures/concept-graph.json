@@ -1,0 +1,17 @@
+{
+  "nodes": [
+    { "id": "vision", "label": "Vision" },
+    { "id": "strategy", "label": "Strategy" },
+    { "id": "execution", "label": "Execution" },
+    { "id": "feedback", "label": "Feedback" },
+    { "id": "learning", "label": "Learning" }
+  ],
+  "edges": [
+    { "id": "e1", "source": "vision", "target": "strategy", "directed": true, "relation": "informs" },
+    { "id": "e2", "source": "strategy", "target": "execution", "directed": true, "relation": "drives" },
+    { "id": "e3", "source": "execution", "target": "feedback", "directed": true, "relation": "produces" },
+    { "id": "e4", "source": "feedback", "target": "learning", "directed": true, "relation": "feeds" },
+    { "id": "e5", "source": "learning", "target": "strategy", "directed": true, "relation": "refines" },
+    { "id": "e6", "source": "feedback", "target": "vision", "directed": false, "relation": "aligns" }
+  ]
+}

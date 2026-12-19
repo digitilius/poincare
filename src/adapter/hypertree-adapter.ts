@@ -1,0 +1,515 @@
+import * as hyt from 'd3-hypertree'
+import type { InternalGraph } from '../graph/model.js'
+import type { PersistentSpanningProjection } from '../graph/spanning-tree.js'
+import {
+  buildPersistentSpanningTree,
+  canonicalSpanningTreeRoot,
+} from '../graph/spanning-tree.js'
+import type { MountResult } from '../graph/mount.js'
+import type { PoincareMountPolicy, PoincareViewOptions } from '../types.js'
+import { createGraphEdgeLayer, type ResolvedGraphEdge } from './graph-edge-layer.js'
+import { ensureGraphEdgeMarkers } from './graph-edge-markers.js'
+import {
+  applyFocusSemantics,
+  centerGraphId,
+  directNeighborIds,
+  graphIdOfNode,
+  RENDERED_CENTER_THRESHOLD,
+  renderedCenterDistance,
+  settleRenderedLayout,
+  waitHypertreeIdle,
+  type NavMechanism,
+} from './focus-semantics.js'
+import { GraphNodeIndex } from './node-index.js'
+import type { PoincareGraphInput } from '../types.js'
+
+const ROLE_STROKE = { outgoing: '#2a9d8f', incoming: '#e76f51', internal: '#888888' }
+const FADED_STROKE = '#c8c8c8'
+
+function edgeRoleRelativeToFocus(focusId: string, source: string, target: string): 'outgoing' | 'incoming' | 'internal' {
+  if (source === focusId) return 'outgoing'
+  if (target === focusId) return 'incoming'
+  return 'internal'
+}
+
+export interface NavStepResult {
+  mechanism: NavMechanism
+  ms: number
+  gotoSettleMs?: number
+  renderedCenterDistance: number | null
+  rebuildReason?: string
+}
+
+export type NodeClickHandler = (graphId: string) => void
+
+export class HypertreeAdapter {
+  readonly parent: HTMLElement
+  readonly fullGraphInput: PoincareGraphInput
+  readonly fullGraph: InternalGraph
+  sessionTreeRoot: string
+  readonly mountPolicy?: PoincareMountPolicy
+
+  private _mountPack: MountResult
+  private mountGraph: InternalGraph
+  private persistent: PersistentSpanningProjection
+  private loadedVertexSet = new Set<string>()
+  private rebuildCount = 0
+  private currentFocus: string
+  private viewOptions: PoincareViewOptions
+  private index = new GraphNodeIndex()
+  private ht!: any
+  private layer: ReturnType<typeof createGraphEdgeLayer>
+  private nodeClickHandler?: NodeClickHandler
+  private deferGraphEdges = false
+  private currentFocusNeighborSet = new Set<string>()
+  private lastMechanism: NavMechanism | null = null
+  initialMountMs: number | null = null
+
+  constructor(
+    parent: HTMLElement,
+    fullGraph: InternalGraph,
+    fullGraphInput: PoincareGraphInput,
+    sessionTreeRoot: string,
+    focusId: string,
+    viewOptions: PoincareViewOptions,
+    mountPack: MountResult,
+    mountPolicy?: PoincareMountPolicy,
+  ) {
+    this.parent = parent
+    this.fullGraph = fullGraph
+    this.fullGraphInput = fullGraphInput
+    this.sessionTreeRoot = sessionTreeRoot
+    this.mountPolicy = mountPolicy
+    this._mountPack = mountPack
+    this.mountGraph = mountPack.mountGraph
+    this.currentFocus = focusId
+    this.viewOptions = { ...viewOptions }
+    this.persistent = buildPersistentSpanningTree(this.mountGraph, sessionTreeRoot)
+    this.loadedVertexSet = new Set(this.persistent.vertexIds)
+
+    const edgeState = {
+      getGraphEdges: () => (this.deferGraphEdges ? [] : this.filterEdges()),
+      resolveNode: (id: string) => this.index.get(id),
+      selected: new Set<string>(),
+      highlighted: new Set<string>(),
+      strokeForRelation: (_relation: string, edge: ResolvedGraphEdge) => {
+        const fromId = graphIdOfNode(edge.source) || ''
+        const toId = graphIdOfNode(edge.target) || ''
+        const role = edgeRoleRelativeToFocus(this.currentFocus, fromId, toId)
+        return role === 'internal' ? FADED_STROKE : ROLE_STROKE[role]
+      },
+      strokeWidth: (edge: ResolvedGraphEdge) => {
+        const fromId = graphIdOfNode(edge.source) || ''
+        const toId = graphIdOfNode(edge.target) || ''
+        const role = edgeRoleRelativeToFocus(this.currentFocus, fromId, toId)
+        return role === 'internal' ? 0.0025 : 0.008
+      },
+    }
+    this.layer = createGraphEdgeLayer(edgeState)
+  }
+
+  getFocusId(): string {
+    return this.currentFocus
+  }
+
+  getVisualCenterId(): string | null {
+    return centerGraphId(this.ht)
+  }
+
+  getRebuildCount(): number {
+    return this.rebuildCount
+  }
+
+  getMountPack(): MountResult {
+    return this._mountPack
+  }
+
+  getLastMechanism(): NavMechanism | null {
+    return this.lastMechanism
+  }
+
+  getMountedNodeIds(): string[] {
+    return [...this.mountGraph.nodes.map((n) => n.id)].sort()
+  }
+
+  getMountGraph(): InternalGraph {
+    return this.mountGraph
+  }
+
+  getDroppedHubIds(): string[] {
+    return this._mountPack.droppedHubIds
+  }
+
+  isNodeMounted(id: string): boolean {
+    return this.loadedVertexSet.has(id)
+  }
+
+  async init(focusId: string): Promise<void> {
+    this.recomputeFocusNeighborSet()
+    const mountT0 = performance.now()
+    this.deferGraphEdges = true
+    this.ht = new hyt.Hypertree({ parent: this.parent }, this.makeModelPersistent() as never)
+    await this.ht.initPromise
+    this.ht.stopAnimation?.()
+    this.deferGraphEdges = false
+    this.initialMountMs = performance.now() - mountT0
+    const svg = this.parent.querySelector('svg')
+    if (svg) ensureGraphEdgeMarkers(svg as SVGSVGElement)
+    this.rebuildNodeIndex()
+    this.parent.addEventListener('pointerup', () => requestAnimationFrame(() => this.syncGraphEdges()))
+    this.parent.addEventListener('pointerleave', () => requestAnimationFrame(() => this.syncGraphEdges()))
+    this.applySemanticsAndSync(focusId)
+    const startNode = this.index.get(focusId)
+    if (startNode && focusId !== this.sessionTreeRoot) {
+      this.ht.api.clearSelection()
+      await this.ht.api.gotoNode(startNode as never)
+      await waitHypertreeIdle(this.ht)
+      this.flushView()
+    }
+    this.syncGraphEdges()
+  }
+
+  setNodeClickHandler(h: NodeClickHandler): void {
+    this.nodeClickHandler = h
+  }
+
+  async remountFromMountPack(pack: MountResult, preserveFocus: string, treeRoot = pack.sessionRootId): Promise<void> {
+    this._mountPack = pack
+    this.mountGraph = pack.mountGraph
+    this.sessionTreeRoot = treeRoot
+    const allowed = new Set(this.mountGraph.nodes.map((n) => n.id))
+    const focusStill = allowed.has(preserveFocus) ? preserveFocus : pack.sessionRootId
+    if (!allowed.has(this.currentFocus)) this.currentFocus = pack.sessionRootId
+    await this.reloadPersistentModel(treeRoot, true)
+    if (focusStill !== this.currentFocus || centerGraphId(this.ht) !== focusStill) {
+      await this.runGotoOnly(focusStill)
+      this.applySemanticsAndSync(focusStill)
+    }
+  }
+
+  async applyViewOptionChange(prev: PoincareViewOptions, next: PoincareViewOptions): Promise<void> {
+    this.viewOptions = { ...next }
+    const needRemount = next.labels !== prev.labels || next.nodes !== prev.nodes
+    if (needRemount) {
+      await this.swapModel()
+      this.rebuildCount++
+    } else {
+      this.applySemanticsAndSync(this.currentFocus)
+      this.syncGraphEdges()
+    }
+  }
+
+  async goto(graphId: string): Promise<NavStepResult> {
+    const step = await this.gotoPersistentC(graphId)
+    this.lastMechanism = step.mechanism
+    return step
+  }
+
+  private filterEdges() {
+    const base = this.mountGraph.edges.filter(
+      (e) => this.loadedVertexSet.has(e.source) && this.loadedVertexSet.has(e.target),
+    )
+    if (this.viewOptions.edges === 'none') return []
+    if (this.viewOptions.edges === 'tree') return base.filter((e) => this.persistent.treeEdgeIds.has(e.id))
+    if (this.viewOptions.edges === 'focus') {
+      return base.filter((e) => e.source === this.currentFocus || e.target === this.currentFocus)
+    }
+    return base
+  }
+
+  private recomputeFocusNeighborSet() {
+    this.currentFocusNeighborSet = new Set(directNeighborIds(this.fullGraph, this.currentFocus))
+  }
+
+  private isFocusOrDirectNeighbor(n: unknown): boolean {
+    const id = graphIdOfNode(n)
+    if (!id) return false
+    if (id === this.currentFocus) return true
+    return this.currentFocusNeighborSet.has(id)
+  }
+
+  private pinnedFocusNeighbors(candidates: unknown[]): unknown[] {
+    const focus = this.currentFocus
+    const parentId = this.persistent.parentMap.get(focus) || ''
+    const treeChildren: string[] = []
+    for (const [id, p] of this.persistent.parentMap) {
+      if (p === focus) treeChildren.push(id)
+    }
+    treeChildren.sort()
+    const ordered: string[] = []
+    if (parentId) ordered.push(parentId)
+    ordered.push(...treeChildren)
+    const remaining = [...this.currentFocusNeighborSet].filter((id) => !ordered.includes(id))
+    remaining.sort(
+      (a, b) => this.remainingDirectedDegree(b) - this.remainingDirectedDegree(a),
+    )
+    ordered.push(...remaining)
+    const byId = new Map<string, unknown>()
+    for (const n of candidates) {
+      const id = graphIdOfNode(n)
+      if (id) byId.set(id, n)
+    }
+    const out: unknown[] = []
+    for (const id of ordered) {
+      const n = byId.get(id)
+      if (n) out.push(n)
+    }
+    return out
+  }
+
+  private remainingDirectedDegree(id: string): number {
+    let n = 0
+    const focus = this.currentFocus
+    for (const e of this.mountGraph.edges) {
+      if (!e.directed) continue
+      if (e.source === id || e.target === id) {
+        const other = e.source === id ? e.target : e.source
+        if (other !== focus) n++
+      }
+    }
+    return n
+  }
+
+  private labelFilterConfig() {
+    if (this.viewOptions.labels === 'default' || this.viewOptions.labels === 'off') return {}
+    return {
+      weights: { importance: (n: unknown) => (this.isFocusOrDirectNeighbor(n) ? 1 : 0.15) },
+      labels: {
+        filters: { importance: { on: true, weight: 2 } },
+        spacing: { on: true, em: 1.6 },
+        quotas: {
+          root: { max: 1, show: 'evenIfNotVisible' },
+          highlighted: { max: 1, show: 'ifVisible' },
+          pinned: { max: 32, show: 'ifVisible', nodes: (nodes: unknown[]) => this.pinnedFocusNeighbors(nodes) },
+          areas: { type: 'rings', bounds: [], max: [8], unusedTo: null },
+        },
+      },
+    }
+  }
+
+  private patchStack(s: unknown[]): unknown[] {
+    const withEdges = s.slice()
+    const linkIdx = withEdges.findIndex((x) => typeof x === 'object' && x && (x as { name?: string }).name === 'link-arcs')
+    withEdges.splice(linkIdx >= 0 ? linkIdx + 1 : withEdges.length, 0, (ctx: unknown) => {
+      this.layer.bindView(ctx)
+      return this.layer
+    })
+    return withEdges.map((item) => {
+      if (typeof item !== 'object' || !item) return item
+      const name = (item as { name?: string }).name
+      if (name === 'center-node') {
+        return { ...item, options: { ...(item as { options?: object }).options, hidden: false, hideOnDrag: false } }
+      }
+      if (name === 'nodes' && this.viewOptions.nodes === 'all') {
+        return { ...item, options: { ...(item as { options?: object }).options, show: 'all' } }
+      }
+      if (name === 'labels' && this.viewOptions.labels === 'off') {
+        return { ...item, options: { ...(item as { options?: object }).options, hidden: true } }
+      }
+      return item
+    })
+  }
+
+  private makeModelPersistent() {
+    const stackBase = (hyt.defaultLayers().slice() as unknown[]).filter(
+      (s) => !(typeof s === 'object' && s && (s as { name?: string }).name === 'stem-arc'),
+    )
+    const stackPersistent = stackBase.filter(
+      (s) =>
+        !(
+          typeof s === 'object' &&
+          s &&
+          ((s as { name?: string }).name === 'labels-force' || (s as { name?: string }).name === 'cells')
+        ),
+    )
+    const initBFS = (_ht: unknown, n: unknown) => {
+      const node = n as { data: { data?: { label?: string }; name?: string }; precalc: { label: string; clickable: boolean } }
+      const d = node.data || {}
+      const meta = d.data || {}
+      node.precalc.label = meta.label || d.name || ''
+      node.precalc.clickable = true
+    }
+    const stackPersistentWithEdges = this.patchStack(stackPersistent)
+    return {
+      view: { renderer: 'svg' as const, transition: false },
+      navigation: { start: { type: 'fit' as const }, origin: 'center' as const },
+      interaction: {
+        animation: { duration: 350, far: 'geodesic' as const, speed: null },
+        highlight: {
+          node: this.viewOptions.labels === 'priority' ? ('center' as const) : ('mousehover' as const),
+          update: 'live' as const,
+          delay: 0,
+        },
+        click: {
+          action: 'none',
+          onClick: (node: unknown) => {
+            const id = graphIdOfNode(node)
+            if (!id || !this.nodeClickHandler) return
+            void Promise.resolve().then(() => this.nodeClickHandler!(id))
+          },
+        },
+      },
+      data: { loader: hyt.fromData(this.persistent.d3Root), initBFS },
+      lang: { initBFS: (_ht: unknown, n: unknown) => initBFS(_ht, n) },
+      filter: this.labelFilterConfig(),
+      layers: { stack: stackPersistentWithEdges },
+    }
+  }
+
+  private flushView() {
+    this.ht.update?.transformation?.()
+    this.ht.unitdisk?.frame?.()
+  }
+
+  rebuildNodeIndex(): void {
+    this.index.rebuild(this.ht, graphIdOfNode)
+  }
+
+  syncGraphEdges(): void {
+    this.flushView()
+    this.layer.update.data()
+    this.layer.update.transformation()
+    this.layer.update.style()
+  }
+
+  private applySemanticsAndSync(graphId: string) {
+    this.currentFocus = graphId
+    this.recomputeFocusNeighborSet()
+    applyFocusSemantics(this.ht, this.fullGraph, graphId)
+    this.ht.api.refreshNodeFlags()
+    this.flushView()
+    this.syncGraphEdges()
+    requestAnimationFrame(() => this.syncGraphEdges())
+  }
+
+  private async swapModel(): Promise<void> {
+    this.deferGraphEdges = true
+    this.ht.api.clearSelection()
+    await this.ht.api.setModel(this.makeModelPersistent() as never)
+    await this.ht.initPromise
+    this.ht.stopAnimation?.()
+    this.deferGraphEdges = false
+    this.ht.update?.data?.()
+    this.flushView()
+    await waitHypertreeIdle(this.ht)
+    this.rebuildNodeIndex()
+    this.applySemanticsAndSync(this.currentFocus)
+    this.syncGraphEdges()
+  }
+
+  private async reloadPersistentModel(rootId: string, countRebuild: boolean): Promise<void> {
+    this.persistent = buildPersistentSpanningTree(this.mountGraph, rootId)
+    this.loadedVertexSet = new Set(this.persistent.vertexIds)
+    await this.swapModel()
+    if (countRebuild) this.rebuildCount++
+  }
+
+
+  private async runGotoOnly(graphId: string): Promise<boolean> {
+    const n = this.index.get(graphId)
+    if (!n) return false
+    this.ht.api.clearSelection()
+    await this.ht.api.gotoNode(n as never)
+    await waitHypertreeIdle(this.ht)
+    this.flushView()
+    return true
+  }
+
+  private async measureCenter(targetId: string) {
+    await settleRenderedLayout(this.parent, this.ht, this.index, targetId, 2)
+    return renderedCenterDistance(this.ht, this.parent, this.index, targetId)
+  }
+
+  private stepResult(
+    mechanism: NavMechanism,
+    ms: number,
+    targetId: string,
+    extra?: { rebuildReason?: string; gotoSettleMs?: number },
+  ): NavStepResult {
+    return {
+      mechanism,
+      ms,
+      renderedCenterDistance: renderedCenterDistance(this.ht, this.parent, this.index, targetId),
+      ...extra,
+    }
+  }
+
+  private async finishCenteringCheck(graphId: string, t0: number, gotoSettleMs: number): Promise<NavStepResult> {
+    let dist = await this.measureCenter(graphId)
+    if (dist !== null && dist > RENDERED_CENTER_THRESHOLD) {
+      const retryT0 = performance.now()
+      this.ht.api.clearSelection()
+      await this.runGotoOnly(graphId)
+      this.applySemanticsAndSync(graphId)
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      gotoSettleMs = performance.now() - retryT0
+      dist = await this.measureCenter(graphId)
+    }
+    if (dist !== null && dist > RENDERED_CENTER_THRESHOLD) {
+      await this.reloadPersistentModel(this.sessionTreeRoot, true)
+      const recenterT0 = performance.now()
+      await this.runGotoOnly(graphId)
+      this.applySemanticsAndSync(graphId)
+      await settleRenderedLayout(this.parent, this.ht, this.index, graphId, 2)
+      gotoSettleMs = performance.now() - recenterT0
+      return this.stepResult('c-rebuild', performance.now() - t0, graphId, {
+        rebuildReason: 'centering-failure-after-retry',
+        gotoSettleMs,
+      })
+    }
+    return this.stepResult('c-goto', performance.now() - t0, graphId, { gotoSettleMs })
+  }
+
+  private async gotoPersistentC(graphId: string): Promise<NavStepResult> {
+    if (!this.loadedVertexSet.has(graphId)) {
+      return this.stepResult('c-fallback', 0, graphId)
+    }
+    const t0 = performance.now()
+    const requiredRoot = canonicalSpanningTreeRoot(this.mountGraph, graphId, this.sessionTreeRoot)
+
+    const isPersistentModelLoaded = (expectedRootId: string): boolean => {
+      if (this.persistent.treeRootId !== expectedRootId) return false
+      return this.index.size === this.persistent.vertexIds.length
+    }
+
+    if (!isPersistentModelLoaded(requiredRoot)) {
+      const outside = this.persistent.treeRootId !== requiredRoot || !this.loadedVertexSet.has(graphId)
+      await this.reloadPersistentModel(requiredRoot, outside)
+      if (outside) {
+        const gotoT0 = performance.now()
+        if (!(await this.runGotoOnly(graphId))) {
+          return this.stepResult('c-fallback', performance.now() - t0, graphId)
+        }
+        this.applySemanticsAndSync(graphId)
+        await settleRenderedLayout(this.parent, this.ht, this.index, graphId, 2)
+        return this.stepResult('c-rebuild', performance.now() - t0, graphId, {
+          rebuildReason: 'target-outside-component',
+          gotoSettleMs: performance.now() - gotoT0,
+        })
+      }
+    }
+
+    const gotoT0 = performance.now()
+    if (graphId !== this.currentFocus) {
+      if (!(await this.runGotoOnly(graphId))) {
+        return this.stepResult('c-fallback', performance.now() - t0, graphId)
+      }
+      this.applySemanticsAndSync(graphId)
+    } else {
+      await this.runGotoOnly(graphId)
+      this.applySemanticsAndSync(graphId)
+    }
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const gotoSettleMs = performance.now() - gotoT0
+    return this.finishCenteringCheck(graphId, t0, gotoSettleMs)
+  }
+
+  destroy(): void {
+    this.ht?.stopAnimation?.()
+    this.parent.replaceChildren()
+  }
+
+  getNodeIndex(): GraphNodeIndex {
+    return this.index
+  }
+}

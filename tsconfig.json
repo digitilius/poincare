@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "types": ["node"],
+    "paths": {
+      "@digitilius/poincare": ["./src/index.ts"],
+      "@digitilius/poincare/style.css": ["./src/poincare.css"]
+    }
+  },
+  "include": ["src/**/*.ts", "tests/unit/**/*.ts"],
+  "exclude": ["dist", "node_modules", "vendor/.build-hypertree", "demos"]
+}
