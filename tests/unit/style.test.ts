@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { parseImportStyle } from '../../src/style/import-export.js'
 import { applyUserStyle, deepMergeStyle, clamp } from '../../src/style/merge.js'
-import { StyleResolver } from '../../src/style/resolve.js'
+import { StyleResolver, type StyleResolverEnv } from '../../src/style/resolve.js'
 import { themeStyle, DEFAULT_THEME } from '../../src/style/themes.js'
 import { LIBRARY_DEFAULT_STYLE } from '../../src/style/defaults.js'
 import { buildPersistentSpanningTree } from '../../src/graph/spanning-tree.js'
@@ -72,13 +72,13 @@ describe('7-level style resolver', () => {
   const persistent = buildPersistentSpanningTree(ig, 'r')
   const resolver = new StyleResolver()
 
-  const env = () => ({
+  const env = (): StyleResolverEnv => ({
     graph: ig,
     graphInput: graph,
     persistent,
     focusId: 'a',
     selection: new Set<string>(['b']),
-    hoveredId: null as string | null,
+    hoveredId: null,
     focusNeighborIds: new Set(['b', 'c', 'r']),
     mountedIds: new Set(['r', 'a', 'b', 'c']),
     style: applyUserStyle(themeStyle('classic'), {
@@ -90,7 +90,6 @@ describe('7-level style resolver', () => {
     nodeStyleFn: null,
     edgeStyleFn: null,
     labelFormatter: null,
-    onStyleFnError: undefined,
   })
 
   it('applies type rules and selection state', () => {
@@ -118,7 +117,7 @@ describe('7-level style resolver', () => {
     e.nodeStyleFn = () => {
       throw new Error('boom')
     }
-    e.onStyleFnError = (err) => errors.push(err)
+    e.onStyleFnError = (err: Error) => errors.push(err)
     resolver.resolveNode(e, 'a', { projectedScale: 1, diskRadius: 0.1 })
     expect(errors).toHaveLength(1)
   })

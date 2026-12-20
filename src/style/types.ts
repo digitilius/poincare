@@ -155,8 +155,13 @@ export interface PoincareStyleConfig {
 
 export type DeepPartial<T> = T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T
 
-export type PoincareStyleInput = DeepPartial<
-  Omit<PoincareStyleConfig, 'version'> & { rules?: DeepPartial<PoincareStyleRules> }
+/** Partial style patch; `null` on a leaf resets that value to the current theme default. */
+export type NullableDeepPartial<T> = T extends object
+  ? { [K in keyof T]?: NullableDeepPartial<T[K]> | null }
+  : T | null
+
+export type PoincareStyleInput = NullableDeepPartial<
+  Omit<PoincareStyleConfig, 'version'> & { rules?: NullableDeepPartial<PoincareStyleRules> }
 >
 
 export interface NodeStyleContext {
