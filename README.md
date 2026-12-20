@@ -1,6 +1,6 @@
 # @digitilius/poincare (Digitilius Poincaré)
 
-Hyperbolic graph viewer on the Poincaré disk, wrapping vendored [`d3-hypertree`](https://github.com/glouwa/d3-hypertree) at commit `b0fd56441df9d8aa2b4dab170c35d52bc7b32daf` (PolyForm Noncommercial 1.0.0). Spike 4 navigation semantics (mode C goto / component rebuild) are implemented in `PoincareViewer`.
+Hyperbolic graph viewer on the Poincaré disk, wrapping vendored [`d3-hypertree`](https://github.com/glouwa/d3-hypertree) at commit `b0fd56441df9d8aa2b4dab170c35d52bc7b32daf` (PolyForm Small Business 1.0.0). Spike 4 navigation semantics (mode C goto / component rebuild) are implemented in `PoincareViewer`.
 
 **Not published to npm** — consume via `npm pack`, git dependency, or monorepo path.
 
@@ -87,7 +87,7 @@ Demos import only `@digitilius/poincare` (no direct `d3-hypertree` references).
 ## License & attribution
 
 - **Digitilius original code:** [PolyForm Small Business License 1.0.0](LICENSE)
-- **Bundled `d3-hypertree` (pin `b0fd564`):** [PolyForm Noncommercial 1.0.0](licenses/d3-hypertree-LICENSE)
+- **Bundled `d3-hypertree` (pin `b0fd564`):** [PolyForm Small Business 1.0.0](licenses/d3-hypertree-LICENSE)
 - **Borrowed MIT portions** (from glouwa/d3-hypertree 1.x): [licenses/MIT-LICENSE](licenses/MIT-LICENSE) (Copyright © 2018 Michael Glatzhofer)
 - Full notices: [NOTICE](NOTICE), [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)
 

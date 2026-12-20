@@ -118,18 +118,19 @@ async function measurePoincare(page) {
     const t0 = Date.now()
     const sample = await page.evaluate(async (target) => {
       const t1 = performance.now()
-      await window.poincareDemo.navigate(target)
+      const result = await window.poincareDemo.navigate(target)
       const d = window.poincareDemo
       return {
         ms: performance.now() - t1,
-        wallMs: 0,
         mechanism: d.getLastMechanism(),
         rebuildCount: d.getRebuildCount(),
         mountedVertexCount: d.getMountedCount(),
         visibleEdgePaths: document.querySelectorAll('#graph-edges path').length,
+        renderedCenterDistance: result?.renderedCenterDistance ?? null,
       }
     }, id)
-    return { target: id, wallMs: Date.now() - t0, ...sample }
+    const wallMs = Date.now() - t0
+    return { target: id, wallMs, ...sample }
   }
   await page.goto(url)
   await page.waitForFunction(() => document.body.getAttribute('data-poincare-done') === '1', { timeout: 180_000 })
@@ -144,7 +145,8 @@ async function measurePoincare(page) {
     rebuildCountAfterMount: initial.rebuildCount,
     focusId: initial.focusId,
     transitions: { aacToArac: toArac, aacToDlbf: toDlbf },
-    continuityRetention: true,
+    continuityRetention:
+      toArac.renderedCenterDistance != null && toArac.renderedCenterDistance < 0.05,
   }
 }
 

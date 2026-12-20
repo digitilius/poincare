@@ -1,16 +1,16 @@
 {
   "source": "star-tree-temp@ee4f622af43d9f5c394fd54b2afd441c3f3727dd",
   "viewport": "1280x960",
-  "initialMountMs": 176.29999999981374,
+  "initialMountMs": 198.40000000037253,
   "mountedVertexCount": 1555,
   "rebuildCountAfterMount": 0,
   "focusId": "org.springframework.context.support.AbstractApplicationContext",
   "transitions": {
     "aacToArac": {
       "target": "org.springframework.context.support.AbstractRefreshableApplicationContext",
-      "wallMs": 745,
-      "ms": 736.5,
-      "gotoSettleMs": 500,
+      "wallMs": 766,
+      "ms": 755.7999999998137,
+      "gotoSettleMs": 522.7000000001863,
       "mechanism": "c-goto",
       "rebuildCount": 0,
       "renderedCenterDistance": 0,
@@ -19,9 +19,9 @@
     },
     "aacToDlbf": {
       "target": "org.springframework.beans.factory.support.DefaultListableBeanFactory",
-      "wallMs": 984,
-      "ms": 973.1000000000931,
-      "gotoSettleMs": 705.6999999997206,
+      "wallMs": 996,
+      "ms": 976,
+      "gotoSettleMs": 701.9000000003725,
       "mechanism": "c-goto",
       "rebuildCount": 0,
       "renderedCenterDistance": 0,

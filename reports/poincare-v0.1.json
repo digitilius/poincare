@@ -2,28 +2,30 @@
   "package": "@digitilius/poincare@0.1.0",
   "hypertree": "b0fd56441df9d8aa2b4dab170c35d52bc7b32daf",
   "viewport": "1280x960",
-  "initialMountMs": 183.20000000018626,
+  "initialMountMs": 208.6000000005588,
   "mountedVertexCount": 1555,
   "rebuildCountAfterMount": 0,
   "focusId": "org.springframework.context.support.AbstractApplicationContext",
   "transitions": {
     "aacToArac": {
       "target": "org.springframework.context.support.AbstractRefreshableApplicationContext",
-      "wallMs": 0,
-      "ms": 787.5,
+      "wallMs": 812,
+      "ms": 786.9000000003725,
       "mechanism": "c-goto",
       "rebuildCount": 0,
       "mountedVertexCount": 1555,
-      "visibleEdgePaths": 16
+      "visibleEdgePaths": 16,
+      "renderedCenterDistance": 0
     },
     "aacToDlbf": {
       "target": "org.springframework.beans.factory.support.DefaultListableBeanFactory",
-      "wallMs": 0,
-      "ms": 1368.8000000002794,
+      "wallMs": 1402,
+      "ms": 1399.5,
       "mechanism": "c-goto",
       "rebuildCount": 0,
       "mountedVertexCount": 1555,
-      "visibleEdgePaths": 101
+      "visibleEdgePaths": 101,
+      "renderedCenterDistance": 0
     }
   },
   "continuityRetention": true
