@@ -396,6 +396,18 @@ export class PoincareViewer {
     this.styleManager.destroy()
     this.adapter?.destroy()
     delete this.container.dataset.poincareInstance
+    this.container.classList.remove('poincare-viewer', 'poincare-reduced-motion')
+    for (const prop of [
+      '--pnc-disk-bg',
+      '--pnc-disk-border',
+      '--pnc-disk-border-width',
+      '--pnc-label-color',
+      '--pnc-label-font',
+      '--pnc-label-size',
+      '--pnc-transition-ms',
+    ]) {
+      this.container.style.removeProperty(prop)
+    }
     this.container.replaceChildren()
     this.listeners.clear()
     this.emit('destroyed', undefined)

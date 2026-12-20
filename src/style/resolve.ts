@@ -3,11 +3,13 @@ import type { PersistentSpanningProjection } from '../graph/spanning-tree.js'
 import type { PoincareEdge, PoincareNode } from '../types.js'
 import { clamp } from './merge.js'
 import {
+  buildAllNodeDegrees,
   buildGraphDistanceMap,
   hyperbolicDistanceFromRadius,
-  nodeDegrees,
   treeDepthOf,
 } from './metrics.js'
+import { sanitizeColor } from './colors.js'
+import { sanitizeFontFamily } from './sanitize.js'
 import type {
   DeepPartial,
   EdgeStyleContext,
@@ -70,17 +72,46 @@ export interface StyleResolverEnv {
   onStyleFnError?: (error: Error) => void
 }
 
+function freezeNode(node: PoincareNode): PoincareNode {
+  const meta = node.metadata ? Object.freeze({ ...node.metadata }) : undefined
+  return Object.freeze({ ...node, metadata: meta })
+}
+
+function freezeEdge(edge: PoincareEdge): PoincareEdge {
+  const meta = edge.metadata ? Object.freeze({ ...edge.metadata }) : undefined
+  return Object.freeze({ ...edge, metadata: meta })
+}
+
 export class StyleResolver {
   private graphDistances: Map<string, number> = new Map()
   private nodeById: Map<string, PoincareNode> = new Map()
+  private degreeMap = new Map<string, { degree: number; inDegree: number; outDegree: number }>()
+  private styleFnErrors = new Set<string>()
 
   refreshCaches(env: StyleResolverEnv): void {
     this.graphDistances = buildGraphDistanceMap(env.graph, env.focusId)
-    this.nodeById = new Map(env.graphInput.nodes.map((n) => [n.id, n]))
+    this.nodeById = new Map(env.graphInput.nodes.map((n) => [n.id, freezeNode(n)]))
+    this.degreeMap = buildAllNodeDegrees(env.graph)
+    this.styleFnErrors.clear()
   }
 
-  nodeContext(env: StyleResolverEnv, id: string, screen: Partial<Pick<NodeStyleContext, 'hyperbolicDistance' | 'screenDistance' | 'diskRadius' | 'projectedScale' | 'screenRadiusPx'>>): NodeStyleContext {
-    const { degree, inDegree, outDegree } = nodeDegrees(env.graph, id)
+  private reportStyleError(env: StyleResolverEnv, key: string, error: Error): void {
+    if (this.styleFnErrors.has(key)) return
+    this.styleFnErrors.add(key)
+    env.onStyleFnError?.(error)
+  }
+
+  nodeContext(
+    env: StyleResolverEnv,
+    id: string,
+    screen: Partial<
+      Pick<NodeStyleContext, 'hyperbolicDistance' | 'screenDistance' | 'diskRadius' | 'projectedScale' | 'screenRadiusPx'> & {
+        modelRadius?: number
+      }
+    >,
+  ): NodeStyleContext {
+    const deg = this.degreeMap.get(id) ?? { degree: 0, inDegree: 0, outDegree: 0 }
+    const { degree, inDegree, outDegree } = deg
     const gd = this.graphDistances.get(id)
     const graphDistance = gd === undefined ? Infinity : gd
     const isFocused = id === env.focusId
@@ -109,7 +140,11 @@ export class StyleResolver {
     }
   }
 
-  resolveNode(env: StyleResolverEnv, id: string, screen: Partial<NodeStyleContext>): ResolvedNodePaint {
+  resolveNode(
+    env: StyleResolverEnv,
+    id: string,
+    screen: Partial<NodeStyleContext> & { modelRadius?: number },
+  ): ResolvedNodePaint {
     const cfg = env.style.nodes
     const ctx = this.nodeContext(env, id, screen)
     const flags = {
@@ -122,7 +157,7 @@ export class StyleResolver {
     }
     let base = { ...cfg, ...pickState(cfg.states, flags) }
 
-    const pub = this.nodeById.get(id) || { id, label: id }
+    const pub = this.nodeById.get(id) || freezeNode({ id, label: id })
     for (const rule of env.style.rules.nodes) {
       const t = rule.match.type
       if (t && (pub.metadata?.type as string | undefined) !== t) continue
@@ -136,7 +171,7 @@ export class StyleResolver {
         const patch = env.nodeStyleFn(pub, ctx)
         base = applyPatch(base, patch as DeepPartial<typeof base>)
       } catch (e) {
-        env.onStyleFnError?.(e instanceof Error ? e : new Error(String(e)))
+        this.reportStyleError(env, `node:${id}`, e instanceof Error ? e : new Error(String(e)))
       }
     }
 
@@ -144,19 +179,25 @@ export class StyleResolver {
     base = applyPatch(base, statePatch as DeepPartial<typeof base>)
 
     const scale = screen.projectedScale ?? 1
-    let screenRadiusPx = (base.radius / Math.max(scale, 0.001)) * (base.size || 1) * 1000
+    let screenRadiusPx = screen.screenRadiusPx ?? (base.radius / Math.max(scale, 0.001)) * (base.size || 1) * 1000
     screenRadiusPx = clamp(screenRadiusPx, cfg.minScreenRadiusPx, cfg.maxScreenRadiusPx)
+
+  const fill = sanitizeColor(base.fill, cfg.fill)
+  const stroke = sanitizeColor(base.stroke, cfg.stroke)
+  const haloColor = sanitizeColor(base.haloColor, cfg.haloColor)
 
     return {
       shape: base.shape as NodeShape,
-      fill: String(base.fill),
-      stroke: String(base.stroke),
+      fill,
+      stroke,
       strokeWidth: Number(base.strokeWidth),
       opacity: Number(base.opacity),
-      haloColor: String(base.haloColor),
+      haloColor,
       haloWidth: Number(base.haloWidth),
       visible: base.visible !== false,
       screenRadiusPx,
+      modelRadius: screen.modelRadius ?? base.radius,
+      sizeFactor: Number(base.size) || 1,
     }
   }
 
@@ -213,10 +254,10 @@ export class StyleResolver {
 
     if (env.edgeStyleFn) {
       try {
-        const patch = env.edgeStyleFn(edge, ctx)
+        const patch = env.edgeStyleFn(freezeEdge(edge), ctx)
         base = applyPatch(base, patch as DeepPartial<typeof base>)
       } catch (e) {
-        env.onStyleFnError?.(e instanceof Error ? e : new Error(String(e)))
+        this.reportStyleError(env, `edge:${edge.id}`, e instanceof Error ? e : new Error(String(e)))
       }
     }
 
@@ -227,7 +268,7 @@ export class StyleResolver {
     const width = widthPx / 1000
 
     return {
-      stroke: String(base.stroke),
+      stroke: sanitizeColor(base.stroke, cfg.stroke),
       width,
       opacity: Number(base.opacity),
       dashArray: String(base.dashArray || ''),
@@ -257,7 +298,7 @@ export class StyleResolver {
       try {
         text = env.labelFormatter(pub, ctx, defaultLabel)
       } catch (e) {
-        env.onStyleFnError?.(e instanceof Error ? e : new Error(String(e)))
+        this.reportStyleError(env, `label:${id}`, e instanceof Error ? e : new Error(String(e)))
       }
     }
 
@@ -266,7 +307,7 @@ export class StyleResolver {
     fontSize = clamp(fontSize, cfg.minScreenFontSizePx, cfg.maxScreenFontSizePx)
 
     return {
-      fontFamily: String(base.fontFamily),
+      fontFamily: sanitizeFontFamily(base.fontFamily, cfg.fontFamily),
       fontSize,
       fontWeight: base.fontWeight ?? 400,
       color: String(base.color),

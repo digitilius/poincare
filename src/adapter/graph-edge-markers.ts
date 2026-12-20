@@ -2,7 +2,7 @@ import { scopedId } from '../instance/svg-ids.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 
-export function ensureGraphEdgeMarkers(svg: SVGSVGElement, instanceId: string): void {
+export function ensureGraphEdgeMarkers(svg: SVGSVGElement, instanceId: string, stroke = '#888888'): void {
   let defs = svg.querySelector('defs')
   if (!defs) {
     defs = document.createElementNS(SVG, 'defs')
@@ -23,7 +23,7 @@ export function ensureGraphEdgeMarkers(svg: SVGSVGElement, instanceId: string): 
     m.setAttribute('orient', 'auto-start-reverse')
     const path = document.createElementNS(SVG, 'path')
     path.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z')
-    path.setAttribute('fill', 'context-stroke')
+    path.setAttribute('fill', stroke)
     m.appendChild(path)
     defs!.appendChild(m)
   }
@@ -31,7 +31,7 @@ export function ensureGraphEdgeMarkers(svg: SVGSVGElement, instanceId: string): 
   addMarker(arrowLgId, 11)
 }
 
-export function arrowMarkerUrl(instanceId: string, size: number): string {
+export function arrowMarkerUrl(instanceId: string, size: number, _stroke?: string): string {
   const id = size > 9 ? scopedId(instanceId, 'graph-edge-arrow-lg') : scopedId(instanceId, 'graph-edge-arrow')
   return `url(#${id})`
 }

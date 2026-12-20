@@ -27,6 +27,15 @@ const graph: PoincareGraphInput = {
 }
 
 describe('style merge & themes', () => {
+  it('updateStyle deep-merges nested node keys', () => {
+    const mgr = new StyleManager('classic')
+    mgr.updateStyle({ nodes: { stroke: '#112233' } })
+    mgr.updateStyle({ nodes: { fill: '#445566' } })
+    const s = mgr.getResolved()
+    expect(s.nodes.fill).toBe('#445566')
+    expect(s.nodes.stroke).toBe('#112233')
+  })
+
   it('partial merge keeps omitted keys and null resets to theme default', () => {
     const base = themeStyle('classic')
     const merged = applyUserStyle(base, { nodes: { fill: '#ff0000' } })
@@ -39,6 +48,19 @@ describe('style merge & themes', () => {
 
   it('theme classic is default', () => {
     expect(DEFAULT_THEME).toBe('classic')
+  })
+})
+
+describe('style validation entry points', () => {
+  it('rejects invalid theme names', () => {
+    expect(() => new StyleManager('zzz' as 'classic')).toThrow(PoincareError)
+    const mgr = new StyleManager('classic')
+    expect(() => mgr.setTheme('invalid' as 'classic')).toThrow(PoincareError)
+  })
+
+  it('rejects unsafe colors in setStyle', () => {
+    const mgr = new StyleManager('classic')
+    expect(() => mgr.setStyle({ nodes: { fill: 'url(https://evil.example/x)' } })).toThrow(PoincareError)
   })
 })
 

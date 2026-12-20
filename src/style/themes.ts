@@ -42,20 +42,56 @@ const classicOverrides: DeepPartial<PoincareStyleConfig> = {
 
 const lightOverrides: DeepPartial<PoincareStyleConfig> = {
   disk: { background: '#fafafa', borderColor: '#e0e0e0' },
-  nodes: { fill: '#74c0fc', stroke: '#339af0' },
+  nodes: {
+    fill: '#74c0fc',
+    stroke: '#339af0',
+    states: {
+      default: {},
+      focused: { haloColor: 'rgba(51,154,240,0.18)', haloWidth: 4, stroke: '#1864ab' },
+      selected: { haloColor: 'rgba(240,140,0,0.2)', haloWidth: 5, stroke: '#e67700' },
+      hovered: {},
+      focusRelated: {},
+      peripheral: { opacity: 0.55 },
+      disabled: { opacity: 0.25, visible: false },
+    },
+  },
   labels: { color: '#212529' },
-  edges: { stroke: '#adb5bd' },
+  edges: { stroke: '#868e96' },
 }
 
 const darkOverrides: DeepPartial<PoincareStyleConfig> = {
   disk: { background: '#1a1b1e', borderColor: '#373a40' },
-  nodes: { fill: '#4dabf7', stroke: '#228be6' },
-  labels: { color: '#e9ecef' },
+  nodes: {
+    fill: '#4dabf7',
+    stroke: '#74c0fc',
+    states: {
+      default: {},
+      focused: { haloColor: 'rgba(116,192,252,0.25)', haloWidth: 5, stroke: '#a5d8ff' },
+      selected: { haloColor: 'rgba(255,212,59,0.25)', haloWidth: 5, stroke: '#ffd43b' },
+      hovered: {},
+      focusRelated: {},
+      peripheral: { opacity: 0.55 },
+      disabled: { opacity: 0.25, visible: false },
+    },
+  },
+  labels: {
+    color: '#e9ecef',
+    states: {
+      default: {},
+      focused: { color: '#f1f3f5', background: '#343a40' },
+      selected: { color: '#fff9db', background: '#495057' },
+      hovered: {},
+      focusRelated: {},
+      peripheral: { opacity: 0.75 },
+      disabled: { visible: false },
+    },
+  },
   edges: {
-    stroke: '#868e96',
+    stroke: '#adb5bd',
+    opacity: 0.72,
     incoming: { stroke: '#ff8787' },
     outgoing: { stroke: '#69db7c' },
-    tree: { stroke: '#495057' },
+    tree: { stroke: '#868e96', opacity: 0.55 },
   },
 }
 

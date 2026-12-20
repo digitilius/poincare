@@ -1,6 +1,7 @@
 import { PoincareError } from '../errors.js'
 import { assertSafeJsonKeys, isSafeCssColor } from './colors.js'
-import { applyUserStyle, sanitizeStyleColors } from './merge.js'
+import { applyUserStyle } from './merge.js'
+import { assertThemeName, sanitizeResolvedStyle } from './sanitize.js'
 import { DEFAULT_THEME, themeStyle } from './themes.js'
 import type { PoincareStyleConfig, PoincareStyleInput, PoincareThemeName, StyleExportDocument } from './types.js'
 
@@ -53,9 +54,11 @@ export function parseImportStyle(
   if (doc.version !== CURRENT_VERSION) {
     throw new PoincareError('STYLE_INVALID', `Unsupported version ${String((doc as { version?: unknown }).version)}`)
   }
-  const theme = (doc.theme as PoincareThemeName) || themeFallback || DEFAULT_THEME
+  const themeRaw = (doc.theme as string) || themeFallback || DEFAULT_THEME
+  assertThemeName(themeRaw)
+  const theme = themeRaw
   const themeBase = themeStyle(theme)
   const merged = applyUserStyle(themeBase, doc.style as PoincareStyleInput)
   walkValidateColors(merged)
-  return { theme, style: sanitizeStyleColors(merged) }
+  return { theme, style: sanitizeResolvedStyle(merged) }
 }

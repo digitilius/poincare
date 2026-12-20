@@ -67,6 +67,32 @@ export function treeDepthOf(
   return cur === rootId ? depth : Infinity
 }
 
+export type DegreeTriple = { degree: number; inDegree: number; outDegree: number }
+
+export function buildAllNodeDegrees(graph: InternalGraph): Map<string, DegreeTriple> {
+  const m = new Map<string, DegreeTriple>()
+  for (const n of graph.nodes) m.set(n.id, { degree: 0, inDegree: 0, outDegree: 0 })
+  for (const e of graph.edges) {
+    const a = m.get(e.source)
+    const b = m.get(e.target)
+    if (!a || !b) continue
+    if (!e.directed) {
+      a.degree++
+      a.outDegree++
+      a.inDegree++
+      b.degree++
+      b.outDegree++
+      b.inDegree++
+      continue
+    }
+    a.outDegree++
+    a.degree++
+    b.inDegree++
+    b.degree++
+  }
+  return m
+}
+
 export function nodeDegrees(graph: InternalGraph, id: string): { degree: number; inDegree: number; outDegree: number } {
   let inDegree = 0
   let outDegree = 0

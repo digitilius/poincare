@@ -74,3 +74,15 @@ export function sanitizeStyleColors(style: PoincareStyleConfig): PoincareStyleCo
 export function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n))
 }
+
+export function mergeUserStylePatch(
+  current: PoincareStyleInput,
+  patch: PoincareStyleInput,
+  nullDefaults: PoincareStyleConfig,
+): PoincareStyleInput {
+  return mergeRecord(
+    structuredClone(current) as unknown as Record<string, unknown>,
+    patch as Record<string, unknown>,
+    nullDefaults as unknown as Record<string, unknown>,
+  ) as unknown as PoincareStyleInput
+}

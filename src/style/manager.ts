@@ -5,9 +5,10 @@ import type {
   NodeStyleFn,
   PoincareStyleConfig,
 } from './types.js'
-import { applyUserStyle } from './merge.js'
+import { applyUserStyle, mergeUserStylePatch } from './merge.js'
 import { exportStyleJson, parseImportStyle } from './import-export.js'
 import { DEFAULT_THEME, themeStyle } from './themes.js'
+import { assertThemeName, rejectUnsafeStyleInput, sanitizeResolvedStyle } from './sanitize.js'
 
 export class StyleManager {
   private themeName: PoincareThemeName
@@ -23,10 +24,18 @@ export class StyleManager {
   private onApply?: () => void
 
   constructor(theme?: PoincareThemeName, initialStyle?: PoincareStyleInput, onApply?: () => void) {
+    if (theme) assertThemeName(theme)
     this.themeName = theme ?? DEFAULT_THEME
     this.themeDefaults = themeStyle(this.themeName)
-    this.resolved = applyUserStyle(this.themeDefaults, initialStyle)
+    this.userStyle = initialStyle ?? {}
+    this.resolved = this.computeResolved()
     this.onApply = onApply
+  }
+
+  private computeResolved(): PoincareStyleConfig {
+    const merged = applyUserStyle(this.themeDefaults, this.userStyle, this.themeDefaults)
+    rejectUnsafeStyleInput(merged)
+    return sanitizeResolvedStyle(merged)
   }
 
   getEpoch(): number {
@@ -59,7 +68,7 @@ export class StyleManager {
 
   private recompute(): void {
     this.themeDefaults = themeStyle(this.themeName)
-    this.resolved = applyUserStyle(this.themeDefaults, this.userStyle, this.themeDefaults)
+    this.resolved = this.computeResolved()
     this.styleEpoch += 1
   }
 
@@ -69,10 +78,18 @@ export class StyleManager {
     if (this.raf !== null) return
     this.raf = requestAnimationFrame(() => {
       this.raf = null
-      if (!this.pending) return
-      this.pending = false
-      this.onApply?.()
+      this.flushApplySync()
     })
+  }
+
+  private flushApplySync(): void {
+    if (this.raf !== null) {
+      cancelAnimationFrame(this.raf)
+      this.raf = null
+    }
+    if (!this.pending) return
+    this.pending = false
+    this.onApply?.()
   }
 
   invalidate(apply = true): void {
@@ -81,6 +98,7 @@ export class StyleManager {
   }
 
   setTheme(theme: PoincareThemeName): void {
+    assertThemeName(theme)
     this.themeName = theme
     this.recompute()
     this.scheduleApply()
@@ -93,7 +111,7 @@ export class StyleManager {
   }
 
   updateStyle(partial: PoincareStyleInput): void {
-    this.userStyle = { ...this.userStyle, ...partial }
+    this.userStyle = mergeUserStylePatch(this.userStyle, partial, this.themeDefaults)
     this.recompute()
     this.scheduleApply()
   }
@@ -120,6 +138,7 @@ export class StyleManager {
   setLabelFormatter(fn: LabelFormatter | null): void {
     this.labelFormatter = fn
     this.invalidate()
+    this.flushApplySync()
   }
 
   exportStyle(): string {
@@ -138,7 +157,9 @@ export class StyleManager {
   }
 
   refreshStyles(): void {
-    this.invalidate()
+    this.styleEpoch += 1
+    this.pending = true
+    this.flushApplySync()
   }
 
   setOnApply(fn: () => void): void {

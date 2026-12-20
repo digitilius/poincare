@@ -211,6 +211,9 @@ export interface ResolvedNodePaint {
   haloWidth: number
   visible: boolean
   screenRadiusPx: number
+  /** Hypertree model-space node radius (`circle` `r` before scale). */
+  modelRadius: number
+  sizeFactor: number
 }
 
 export interface ResolvedEdgePaint {

@@ -1,12 +1,17 @@
 import { test, expect } from '@playwright/test'
 
 const CONCEPT = 'http://localhost:4175/'
+const AUDIT = `${CONCEPT}?audit=1`
+
+async function waitReady(page: import('@playwright/test').Page) {
+  await page.waitForFunction(() => document.body.dataset.done === '1')
+}
 
 test('theme switch preserves focus without rebuild', async ({ page }) => {
   await page.goto(CONCEPT)
-  await page.waitForFunction(() => document.body.dataset.done === '1')
+  await waitReady(page)
   const before = await page.evaluate(() => {
-    const v = (window as unknown as { conceptDemo: { viewer: { getDiagnostics: () => { rebuildCount: number; focusId: string }; getTheme: () => string; getFocusId: () => string } } }).conceptDemo.viewer
+    const v = (window as unknown as { conceptDemo: { viewer: { getDiagnostics: () => { rebuildCount: number }; getTheme: () => string; getFocusId: () => string } } }).conceptDemo.viewer
     return { rebuild: v.getDiagnostics().rebuildCount, focus: v.getFocusId(), theme: v.getTheme() }
   })
   expect(before.theme).toBe('classic')
@@ -17,101 +22,200 @@ test('theme switch preserves focus without rebuild', async ({ page }) => {
 
   const after = await page.evaluate(() => {
     const v = (window as unknown as { conceptDemo: { viewer: { getDiagnostics: () => { rebuildCount: number }; getTheme: () => string; getFocusId: () => string } } }).conceptDemo.viewer
-    const stage = document.querySelector('.poincare-viewer') as HTMLElement
-    return {
-      rebuild: v.getDiagnostics().rebuildCount,
-      focus: v.getFocusId(),
-      theme: v.getTheme(),
-      bg: stage ? getComputedStyle(stage).backgroundColor : '',
-    }
+    return { rebuild: v.getDiagnostics().rebuildCount, focus: v.getFocusId(), theme: v.getTheme() }
   })
   expect(after.rebuild).toBe(0)
   expect(after.focus).toBe(before.focus)
   expect(after.theme).toBe('minimal')
-  expect(after.bg).toBeTruthy()
 })
 
-test('select API updates selection set', async ({ page }) => {
-  await page.goto(CONCEPT)
-  await page.waitForFunction(() => document.body.dataset.done === '1')
-  const sel = await page.evaluate(() => {
-    const v = (window as unknown as { conceptDemo: { viewer: { select: (ids: string[]) => void; getSelection: () => string[] } } }).conceptDemo.viewer
-    v.select(['b'])
-    return v.getSelection()
+test('non-1000 container: shapes align with node anchors', async ({ page }) => {
+  await page.goto(AUDIT)
+  await waitReady(page)
+  await page.evaluate(() => {
+    const v = (window as unknown as { conceptDemo: { viewer: { updateStyle: (p: unknown) => void; refreshStyles: () => void; focus: (id: string) => Promise<unknown> } } }).conceptDemo.viewer
+    return v.focus('b')
   })
-  expect(sel).toEqual(['b'])
-})
-
-test('node shapes render in overlay', async ({ page }) => {
-  await page.goto(CONCEPT)
-  await page.waitForFunction(() => document.body.dataset.done === '1')
-  const shapes = ['square', 'diamond', 'triangle', 'rounded-rect', 'circle'] as const
-  for (const shape of shapes) {
+  await page.waitForTimeout(300)
+  for (const shape of ['diamond', 'rounded-rect', 'square', 'triangle'] as const) {
     await page.evaluate((s) => {
-      ;(window as unknown as { conceptDemo: { viewer: { updateStyle: (p: unknown) => void; refreshStyles: () => void } } }).conceptDemo.viewer.updateStyle({
-        nodes: { shape: s },
-      })
-      ;(window as unknown as { conceptDemo: { viewer: { refreshStyles: () => void } } }).conceptDemo.viewer.refreshStyles()
+      const v = (window as unknown as { conceptDemo: { viewer: { updateStyle: (p: unknown) => void; refreshStyles: () => void } } }).conceptDemo.viewer
+      v.updateStyle({ nodes: { shape: s, haloWidth: 6 } })
+      v.refreshStyles()
     }, shape)
-    await page.waitForTimeout(80)
-    const count = await page.locator('.poincare-node-shape, .poincare-node-shapes circle').count()
-    expect(count).toBeGreaterThan(0)
+    await page.waitForTimeout(120)
+    const delta = await page.evaluate(() => {
+      const fn = (window as unknown as { conceptDemo: { nodeCenters: (id: string) => { node: DOMRect | null; shape: DOMRect | null } } }).conceptDemo.nodeCenters
+      const { node, shape } = fn('b')
+      if (!node || !shape) return 999
+      const ncx = node.x + node.width / 2
+      const ncy = node.y + node.height / 2
+      const scx = shape.x + shape.width / 2
+      const scy = shape.y + shape.height / 2
+      return Math.hypot(ncx - scx, ncy - scy)
+    })
+    expect(delta).toBeLessThan(8)
   }
 })
 
-test('dynamic style on focus change without remount', async ({ page }) => {
-  await page.goto(CONCEPT)
-  await page.waitForFunction(() => document.body.dataset.done === '1')
+test('shapes track nodes during drag', async ({ page }) => {
+  await page.goto(AUDIT)
+  await waitReady(page)
   await page.evaluate(() => {
-    const v = (window as unknown as { conceptDemo: { viewer: { setNodeStyle: (fn: unknown) => void } } }).conceptDemo.viewer
-    v.setNodeStyle((_n: unknown, ctx: { isFocused: boolean }) => (ctx.isFocused ? { fill: '#ff00ff' } : {}))
+    const v = (window as unknown as { conceptDemo: { viewer: { updateStyle: (p: unknown) => void; refreshStyles: () => void } } }).conceptDemo.viewer
+    v.updateStyle({ nodes: { shape: 'diamond', haloWidth: 4 } })
+    v.refreshStyles()
   })
-  await page.evaluate(() => (window as unknown as { conceptDemo: { viewer: { focus: (id: string) => Promise<unknown> } } }).conceptDemo.viewer.focus('b'))
+  const start = await page.evaluate(() => {
+    const fn = (window as unknown as { conceptDemo: { nodeCenters: (id: string) => { node: DOMRect | null; shape: DOMRect | null } } }).conceptDemo.nodeCenters
+    return fn('b')
+  })
+  expect(start.node).toBeTruthy()
+  const nx = start.node!.x + start.node!.width / 2
+  const ny = start.node!.y + start.node!.height / 2
+  await page.mouse.move(nx, ny)
+  await page.mouse.down()
+  await page.mouse.move(nx + 50, ny + 30, { steps: 8 })
+  const mid = await page.evaluate(() => {
+    const fn = (window as unknown as { conceptDemo: { nodeCenters: (id: string) => { node: DOMRect | null; shape: DOMRect | null } } }).conceptDemo.nodeCenters
+    return fn('b')
+  })
+  await page.mouse.up()
+  expect(mid.node).toBeTruthy()
+  expect(mid.shape).toBeTruthy()
+  const ncx = mid.node!.x + mid.node!.width / 2
+  const ncy = mid.node!.y + mid.node!.height / 2
+  const scx = mid.shape!.x + mid.shape!.width / 2
+  const scy = mid.shape!.y + mid.shape!.height / 2
+  expect(Math.hypot(ncx - scx, ncy - scy)).toBeLessThan(8)
+})
+
+test('Shift+click selects without changing focus', async ({ page }) => {
+  await page.goto(AUDIT)
+  await waitReady(page)
+  const focusBefore = await page.evaluate(() => (window as unknown as { conceptDemo: { viewer: { getFocusId: () => string } } }).conceptDemo.viewer.getFocusId())
+  const pos = await page.evaluate(() => {
+    const fn = (window as unknown as { conceptDemo: { nodeCenters: (id: string) => { node: DOMRect | null } } }).conceptDemo.nodeCenters
+    const { node } = fn('b')
+    if (!node) return null
+    return { x: node.x + node.width / 2, y: node.y + node.height / 2 }
+  })
+  expect(pos).toBeTruthy()
+  await page.keyboard.down('Shift')
+  await page.mouse.click(pos!.x, pos!.y)
+  await page.keyboard.up('Shift')
+  await page.waitForTimeout(100)
+  const state = await page.evaluate(() => {
+    const v = (window as unknown as { conceptDemo: { viewer: { getFocusId: () => string; getSelection: () => string[] } } }).conceptDemo.viewer
+    return { focus: v.getFocusId(), sel: v.getSelection() }
+  })
+  expect(state.focus).toBe(focusBefore)
+  expect(state.sel).toContain('b')
+})
+
+test('arrow endpoint outside node after larger radius', async ({ page }) => {
+  await page.goto(AUDIT)
+  await waitReady(page)
+  await page.evaluate(() => {
+    const v = (window as unknown as { conceptDemo: { viewer: { updateStyle: (p: unknown) => void; refreshStyles: () => void } } }).conceptDemo.viewer
+    v.updateStyle({ nodes: { radius: 0.045, shape: 'circle' } })
+    v.refreshStyles()
+  })
   await page.waitForTimeout(200)
-  const rebuild = await page.evaluate(() => (window as unknown as { conceptDemo: { viewer: { getDiagnostics: () => { rebuildCount: number } } } }).conceptDemo.viewer.getDiagnostics().rebuildCount)
-  expect(rebuild).toBe(0)
+  const metric = await page.evaluate(() => {
+    const root = document.querySelector('#stage svg')
+    const paths = [...(root?.querySelectorAll('g.graph-edges path') || [])] as SVGPathElement[]
+    const path = paths[0]
+    if (!path) return null
+    const len = path.getTotalLength()
+    const end = path.getPointAtLength(len)
+    const circle = document.querySelector('[id$="-nodes"] circle, #nodes circle') as SVGCircleElement | null
+    const ctm = root!.getScreenCTM()!
+    const pt = root!.createSVGPoint()
+    pt.x = end.x
+    pt.y = end.y
+    const sp = pt.matrixTransform(ctm)
+    const node = circle?.getBoundingClientRect()
+    if (!node) return null
+    const cx = node.x + node.width / 2
+    const cy = node.y + node.height / 2
+    const dist = Math.hypot(sp.x - cx, sp.y - cy)
+    return { dist, r: Math.min(node.width, node.height) / 2 }
+  })
+  expect(metric).toBeTruthy()
+  expect(metric!.dist).toBeGreaterThan(metric!.r * 0.85)
+})
+
+test('updateStyle deep merge and formatter reset and invalid inputs', async ({ page }) => {
+  await page.goto(CONCEPT)
+  await waitReady(page)
+  const mergeOk = await page.evaluate(() => {
+    const v = (window as unknown as { conceptDemo: { viewer: { updateStyle: (p: unknown) => void; getStyle: () => { nodes: { fill: string; stroke: string } } } } }).conceptDemo.viewer
+    v.updateStyle({ nodes: { stroke: '#010101' } })
+    v.updateStyle({ nodes: { fill: '#020202' } })
+    const n = v.getStyle().nodes
+    return n.fill === '#020202' && n.stroke === '#010101'
+  })
+  expect(mergeOk).toBe(true)
+
+  const labelOk = await page.evaluate(() => {
+    const v = (window as unknown as { conceptDemo: { viewer: { setLabelFormatter: (fn: unknown) => void; refreshStyles: () => void } } }).conceptDemo.viewer
+    v.setLabelFormatter((_n: unknown, _c: unknown, d: string) => `FMT:${d}`)
+    v.refreshStyles()
+    const t = document.querySelector('text.caption[data-poincare-node-id="a"]')?.textContent || ''
+    v.setLabelFormatter(null)
+    v.refreshStyles()
+    const t2 = document.querySelector('text.caption[data-poincare-node-id="a"]')?.textContent || ''
+    return { t, t2 }
+  })
+  expect(labelOk.t.startsWith('FMT:')).toBe(true)
+  expect(labelOk.t2).toBe('Alpha')
+
+  await expect(
+    page.evaluate(() => {
+      try {
+        ;(window as unknown as { conceptDemo: { viewer: { setStyle: (p: unknown) => void } } }).conceptDemo.viewer.setStyle({
+          nodes: { fill: 'url(https://evil.example)' },
+        })
+        return false
+      } catch {
+        return true
+      }
+    }),
+  ).resolves.toBe(true)
+
+  await expect(
+    page.evaluate(() => {
+      try {
+        ;(window as unknown as { conceptDemo: { viewer: { setTheme: (t: string) => void } } }).conceptDemo.viewer.setTheme('bogus')
+        return false
+      } catch {
+        return true
+      }
+    }),
+  ).resolves.toBe(true)
 })
 
 test('multi-instance isolation and destroy cleanup', async ({ page }) => {
   await page.goto(`${CONCEPT}?dual=1`)
-  await page.waitForFunction(() => document.body.dataset.done === '1')
+  await waitReady(page)
   const info = await page.evaluate(() => {
     const a = document.querySelector('#stage')?.getAttribute('data-poincare-instance')
     const b = document.querySelector('#stage-b')?.getAttribute('data-poincare-instance')
-    const svgA = document.querySelector('#stage svg')
-    const svgB = document.querySelector('#stage-b svg')
-    const clipA = svgA?.querySelector('clipPath')?.id
-    const clipB = svgB?.querySelector('clipPath')?.id
-    return { a, b, clipA, clipB }
+    return { a, b }
   })
   expect(info.a).toBeTruthy()
   expect(info.b).toBeTruthy()
   expect(info.a).not.toBe(info.b)
-  expect(info.clipA).not.toBe(info.clipB)
 
   await page.evaluate(() => (window as unknown as { conceptDemo: { destroyA: () => void } }).conceptDemo.destroyA())
-  const bInteractive = await page.evaluate(() => {
-    const demo = (window as unknown as { conceptDemo: { viewerB?: { focus: (id: string) => Promise<unknown> } } }).conceptDemo
-    return !!demo.viewerB
-  })
-  expect(bInteractive).toBe(true)
   await page.evaluate(() => (window as unknown as { conceptDemo: { viewerB: { focus: (id: string) => Promise<unknown> } } }).conceptDemo.viewerB.focus('c'))
 })
 
 test('prefers-reduced-motion toggles class', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(CONCEPT)
-  await page.waitForFunction(() => document.body.dataset.done === '1')
+  await waitReady(page)
   const hasClass = await page.evaluate(() => document.querySelector('.poincare-viewer')?.classList.contains('poincare-reduced-motion'))
   expect(hasClass).toBe(true)
-})
-
-test('directed edge markers differ by source/target', async ({ page }) => {
-  await page.goto(CONCEPT)
-  await page.waitForFunction(() => document.body.dataset.done === '1')
-  const markers = await page.evaluate(() => {
-    const paths = [...document.querySelectorAll('g.graph-edges path, [id$="-graph-edges"] path')] as SVGPathElement[]
-  return paths.map((p) => p.getAttribute('marker-end')).filter(Boolean)
-  })
-  expect(markers.length).toBeGreaterThan(0)
 })

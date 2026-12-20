@@ -3,24 +3,31 @@ import type { StyleManager } from '../style/manager.js'
 import { diskRadiusFromCache } from '../style/metrics.js'
 import { graphIdOfNode } from './focus-semantics.js'
 import type { GraphNodeIndex } from './node-index.js'
-import { NodeShapeOverlay } from './node-overlay.js'
 import { nodesLayerSelector, scopedId } from '../instance/svg-ids.js'
 import type { ResolvedEdgePaint, ResolvedNodePaint } from '../style/types.js'
 
+type HypertreeView = {
+  model: { draw: { node: { r: (u: unknown, d: unknown) => number } } }
+  unitdisk: unknown
+}
+
 export class StyleRenderer {
-  private overlay = new NodeShapeOverlay()
   private nodePaintCache = new Map<string, ResolvedNodePaint>()
   private edgePaintCache = new Map<string, ResolvedEdgePaint>()
+  private defaultLabelById = new Map<string, string>()
   private reducedMotion = false
   private mq: MediaQueryList | null = null
   private mqListener: (() => void) | null = null
+  private onMotionChange?: () => void
 
   constructor(
     private container: HTMLElement,
     private instanceId: string,
     private styleManager: StyleManager,
     private resolver: StyleResolver,
+    onMotionChange?: () => void,
   ) {
+    this.onMotionChange = onMotionChange
     this.bindReducedMotion()
   }
 
@@ -30,6 +37,8 @@ export class StyleRenderer {
     const apply = () => {
       this.reducedMotion = this.mq?.matches ?? false
       this.container.classList.toggle('poincare-reduced-motion', this.reducedMotion)
+      this.applyCssVars()
+      this.onMotionChange?.()
     }
     apply()
     this.mqListener = apply
@@ -67,102 +76,162 @@ export class StyleRenderer {
     el.style.setProperty('--pnc-transition-ms', trans ? `${s.animation.duration}ms` : '0ms')
   }
 
-  resolveAll(env: StyleResolverEnv, ht: { data?: { each: (fn: (n: unknown) => void) => void } }, index: GraphNodeIndex, svg: SVGSVGElement): void {
+  resolveAll(
+    env: StyleResolverEnv,
+    ht: { data: { each: (fn: (n: unknown) => void) => void }; model: HypertreeView['model']; unitdisk: unknown },
+    index: GraphNodeIndex,
+    svg: SVGSVGElement,
+  ): void {
+    if (!ht?.model?.draw?.node) return
     this.resolver.refreshCaches(env)
     this.nodePaintCache.clear()
     this.edgePaintCache.clear()
-    this.overlay.ensure(svg, this.instanceId)
-    ht.data?.each((n: unknown) => {
+    const view: HypertreeView = { model: ht.model, unitdisk: ht.unitdisk }
+
+    ht.data.each((n: unknown) => {
       const id = graphIdOfNode(n)
       if (!id) return
-      const cache = (n as { cache?: { x?: number; y?: number; r?: number }; dampedDistScale?: number }).cache
+      const defaultLabel = (n as { precalc?: { label?: string } }).precalc?.label || id
+      this.defaultLabelById.set(id, defaultLabel)
+      const cache = (n as { cache?: { x?: number; y?: number; r?: number; re?: number; im?: number } }).cache
       const scale = (n as { dampedDistScale?: number }).dampedDistScale ?? 1
-      const diskRadius = diskRadiusFromCache(cache)
+      const modelRadius = view.model.draw.node.r(view.unitdisk, n)
+      const screen = this.screenMetrics(cache, scale, modelRadius, svg)
       const paint = this.resolver.resolveNode(env, id, {
-        diskRadius,
+        diskRadius: diskRadiusFromCache(cache),
         projectedScale: scale,
         hyperbolicDistance: this.resolver.hyperbolicFromNode(n),
+        modelRadius,
+        ...screen,
       })
       this.nodePaintCache.set(id, paint)
     })
+
     for (const e of env.graphInput.edges) {
       if (!env.mountedIds.has(e.source) || !env.mountedIds.has(e.target)) continue
       this.edgePaintCache.set(e.id, this.resolver.resolveEdge(env, e, 1))
     }
+
     this.applyCssVars()
     this.paintDom(env, ht, index, svg)
   }
 
-  paintDom(
+  /** Hypertree layer hooks: repaint labels / anchor circles without re-running style functions. */
+  paintDomTransforms(
+    ht: { data?: { each: (fn: (n: unknown) => void) => void } },
+    svg: SVGSVGElement,
+  ): void {
+    this.paintAnchorCircles(ht, svg)
+  }
+
+  private screenMetrics(
+    cache: { re?: number; im?: number; r?: number } | undefined,
+    scale: number,
+    modelRadius: number,
+    svg: SVGSVGElement,
+  ): { screenDistance: number; screenRadiusPx: number } {
+    const rect = svg.getBoundingClientRect()
+    const norm = Math.min(rect.width, rect.height) || 1
+    const re = cache?.re ?? 0
+    const im = cache?.im ?? 0
+    const screenDistance = Math.hypot(re, im) * norm
+    const screenRadiusPx = Math.max(1, modelRadius * scale * norm)
+    return { screenDistance, screenRadiusPx }
+  }
+
+  private paintDom(
     env: StyleResolverEnv,
     ht: { data?: { each: (fn: (n: unknown) => void) => void } },
     index: GraphNodeIndex,
     svg: SVGSVGElement,
   ): void {
-    this.applyCssVars()
+    this.paintAnchorCircles(ht, svg)
+    this.paintLabels(env, ht as Parameters<StyleRenderer['paintLabels']>[1], svg)
+    void index
+  }
+
+  private paintAnchorCircles(
+    ht: { data?: { each: (fn: (n: unknown) => void) => void } },
+    svg: SVGSVGElement,
+  ): void {
     const circles = [...svg.querySelectorAll(`${nodesLayerSelector(this.instanceId)} circle`)] as SVGCircleElement[]
     const circleById = new Map<string, SVGCircleElement>()
     for (const c of circles) {
       const id = graphIdOfNode((c as unknown as { __data__?: unknown }).__data__)
       if (id) circleById.set(id, c)
     }
-
-    this.overlay.clear()
     ht.data?.each((n: unknown) => {
       const id = graphIdOfNode(n)
       if (!id) return
       const paint = this.nodePaintCache.get(id)
       const circle = circleById.get(id)
       if (!paint || !circle) return
-      const isCircle = paint.shape === 'circle'
+      const isCircle = paint.shape === 'circle' && paint.haloWidth <= 0
       circle.setAttribute('fill', isCircle ? paint.fill : 'transparent')
       circle.setAttribute('fill-opacity', isCircle ? String(paint.opacity) : '0')
       circle.setAttribute('stroke', isCircle ? paint.stroke : 'transparent')
       circle.setAttribute('stroke-width', isCircle ? String(paint.strokeWidth) : '0')
       circle.style.visibility = paint.visible ? 'visible' : 'hidden'
+    })
+  }
 
-      const b = circle.getBoundingClientRect()
-      const cx = b.x + b.width / 2
-      const cy = b.y + b.height / 2
-      const svgRect = svg.getBoundingClientRect()
-      const scx = cx - svgRect.x
-      const scy = cy - svgRect.y
-      this.overlay.upsert({ graphId: id, paint, cx: scx, cy: scy })
-
-      const label = this.resolver.resolveLabel(env, id, (n as { precalc?: { label?: string } }).precalc?.label || id, {
-        diskRadius: diskRadiusFromCache((n as { cache?: { r?: number } }).cache),
-        projectedScale: (n as { dampedDistScale?: number }).dampedDistScale ?? 1,
+  private paintLabels(env: StyleResolverEnv, ht: { data?: { each: (fn: (n: unknown) => void) => void }; model: HypertreeView['model']; unitdisk: unknown }, svg: SVGSVGElement): void {
+    const view: HypertreeView = { model: ht.model, unitdisk: ht.unitdisk }
+    ht.data?.each((n: unknown) => {
+      const id = graphIdOfNode(n)
+      if (!id) return
+      const defaultLabel = this.defaultLabelById.get(id) ?? (n as { precalc?: { label?: string } }).precalc?.label ?? id
+      const cache = (n as { cache?: { r?: number; re?: number; im?: number } }).cache
+      const scale = (n as { dampedDistScale?: number }).dampedDistScale ?? 1
+      const modelRadius = view.model.draw.node.r(view.unitdisk, n)
+      const screen = this.screenMetrics(cache, scale, modelRadius, svg)
+      const label = this.resolver.resolveLabel(env, id, defaultLabel, {
+        diskRadius: diskRadiusFromCache(cache),
+        projectedScale: scale,
+        ...screen,
       })
-      const labelEl = findLabelForNode(svg, (n as { precalc?: { label?: string } }).precalc?.label)
-      if (labelEl) {
-        labelEl.textContent = label.text
-        labelEl.setAttribute('fill', label.color)
-        labelEl.setAttribute('font-family', label.fontFamily)
-        labelEl.setAttribute('font-size', `${label.fontSize}px`)
-        labelEl.setAttribute('font-weight', String(label.fontWeight))
-        labelEl.setAttribute('opacity', String(label.opacity))
-        labelEl.style.visibility = label.visible ? 'visible' : 'hidden'
-        labelEl.style.maxWidth = `${label.maxWidth}px`
+      let labelEl = svg.querySelector(`text.caption[data-poincare-node-id="${CSS.escape(id)}"]`) as SVGTextElement | null
+      if (!labelEl) {
+        labelEl = findLabelForNode(svg, id, defaultLabel)
+        if (labelEl) labelEl.setAttribute('data-poincare-node-id', id)
+      }
+      if (!labelEl) return
+      labelEl.textContent = label.text
+      labelEl.setAttribute('fill', label.color)
+      labelEl.setAttribute('font-family', label.fontFamily)
+      labelEl.setAttribute('font-size', `${label.fontSize}px`)
+      labelEl.setAttribute('font-weight', String(label.fontWeight))
+      labelEl.setAttribute('opacity', String(label.opacity))
+      labelEl.style.visibility = label.visible ? 'visible' : 'hidden'
+      labelEl.style.maxWidth = `${label.maxWidth}px`
+      if (label.background) {
+        labelEl.style.paintOrder = 'stroke fill'
+        labelEl.setAttribute('stroke', label.background)
+        labelEl.setAttribute('stroke-width', '4')
+      } else {
+        labelEl.removeAttribute('stroke')
+        labelEl.removeAttribute('stroke-width')
       }
     })
-    void index
-    void ht
   }
 
   destroy(): void {
     this.mq?.removeEventListener('change', this.mqListener!)
     this.mq = null
     this.mqListener = null
-    this.overlay.destroy()
+    this.onMotionChange = undefined
     this.nodePaintCache.clear()
     this.edgePaintCache.clear()
+    this.defaultLabelById.clear()
   }
 }
 
-function findLabelForNode(svg: SVGSVGElement, labelText?: string): SVGTextElement | null {
-  if (!labelText) return null
+function findLabelForNode(svg: SVGSVGElement, graphId: string, fallbackLabel: string): SVGTextElement | null {
+  const byId = svg.querySelector(`text.caption[data-poincare-node-id="${CSS.escape(graphId)}"]`)
+  if (byId) return byId as SVGTextElement
   for (const t of svg.querySelectorAll('text.caption')) {
-    if (t.textContent === labelText) return t as SVGTextElement
+    const el = t as SVGTextElement
+    if (el.textContent === fallbackLabel) return el
   }
   return null
 }

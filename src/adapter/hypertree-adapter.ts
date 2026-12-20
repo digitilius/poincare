@@ -8,6 +8,7 @@ import {
 import type { MountResult } from '../graph/mount.js'
 import type { PoincareMountPolicy, PoincareViewOptions } from '../types.js'
 import { createGraphEdgeLayer } from './graph-edge-layer.js'
+import { createNodeShapeLayer } from './node-shape-layer.js'
 import { ensureGraphEdgeMarkers } from './graph-edge-markers.js'
 import {
   applyFocusSemantics,
@@ -56,6 +57,7 @@ export class HypertreeAdapter {
   private index = new GraphNodeIndex()
   private ht!: any
   private layer: ReturnType<typeof createGraphEdgeLayer>
+  private nodeShapeLayer: ReturnType<typeof createNodeShapeLayer>
   private nodeClickHandler?: NodeClickHandler
   private selectionToggleHandler?: SelectionToggleHandler
   private suppressNextClick = false
@@ -70,6 +72,9 @@ export class HypertreeAdapter {
   private selection = new Set<string>()
   private hoveredId: string | null = null
   private onStyleError?: StyleErrorHandler
+  private pointerTargetId: string | null = null
+  private pointerDownListener: ((ev: PointerEvent) => void) | null = null
+  private pointerMoveListener: ((ev: PointerEvent) => void) | null = null
   private pointerUpListener: ((ev: PointerEvent) => void) | null = null
   private pointerLeaveListener: (() => void) | null = null
 
@@ -89,7 +94,9 @@ export class HypertreeAdapter {
     this.instanceId = instanceId
     this.styleManager = styleManager
     this.onStyleError = onStyleError
-    this.styleRenderer = new StyleRenderer(parent, instanceId, styleManager, this.styleResolver)
+    this.styleRenderer = new StyleRenderer(parent, instanceId, styleManager, this.styleResolver, () => {
+      this.applyInteractionTuning()
+    })
     this.parent = parent
     this.fullGraph = fullGraph
     this.fullGraphInput = fullGraphInput
@@ -109,8 +116,33 @@ export class HypertreeAdapter {
       selected: this.selection,
       highlighted: new Set<string>(),
       getEdgePaint: (edgeId: string) => this.styleRenderer.getEdgePaintCache().get(edgeId),
+      getNodePaint: (graphId: string) => this.styleRenderer.getNodePaintCache().get(graphId),
     }
     this.layer = createGraphEdgeLayer(edgeState)
+    this.nodeShapeLayer = createNodeShapeLayer({
+      instanceId: this.instanceId,
+      getPaint: (graphId) => this.styleRenderer.getNodePaintCache().get(graphId),
+    })
+  }
+
+  private hypertreeDrawContext(): {
+    data: { each: (fn: (n: unknown) => void) => void }
+    model: { draw: { node: { r: (u: unknown, d: unknown) => number } } }
+    unitdisk: unknown
+  } | null {
+    type DrawModel = { draw: { node: { r: (u: unknown, d: unknown) => number } } }
+    const layerView = (this.layer as { view?: { model?: DrawModel } }).view
+    const model = layerView?.model ?? (this.ht as { model?: DrawModel }).model
+    if (!model?.draw?.node || !this.ht?.data) return null
+    return { data: this.ht.data, model, unitdisk: this.ht.unitdisk }
+  }
+
+  applyInteractionTuning(): void {
+    if (!this.ht) return
+    const dur = this.styleRenderer.animationDuration()
+    const anim = this.ht.model?.interaction?.animation
+    if (anim) anim.duration = dur
+    this.styleRenderer.applyCssVars()
   }
 
   getStyleEpoch(): number {
@@ -137,8 +169,14 @@ export class HypertreeAdapter {
     this.scanHover()
     const env = this.styleResolverEnv()
     this.styleResolver.refreshCaches(env)
-    this.styleRenderer.resolveAll(env, this.ht, this.index, svg as SVGSVGElement)
+    const drawCtx = this.hypertreeDrawContext()
+    if (!drawCtx) return
+    this.styleRenderer.resolveAll(env, drawCtx, this.index, svg as SVGSVGElement)
+    this.nodeShapeLayer.update.data()
     this.syncGraphEdges()
+    this.applyInteractionTuning()
+    const stroke = this.styleManager.getResolved().edges.stroke
+    ensureGraphEdgeMarkers(svg as SVGSVGElement, this.instanceId, stroke)
   }
 
   scheduleStyleRefresh(): void {
@@ -176,7 +214,24 @@ export class HypertreeAdapter {
     if (!svg) return
     prefixSvgIds(svg as SVGSVGElement, this.instanceId)
     rewriteGraphEdgeGroupId(svg as SVGSVGElement, this.instanceId)
-    ensureGraphEdgeMarkers(svg as SVGSVGElement, this.instanceId)
+    const stroke = this.styleManager.getResolved().edges.stroke
+    ensureGraphEdgeMarkers(svg as SVGSVGElement, this.instanceId, stroke)
+  }
+
+  private pickGraphIdFromEvent(ev: PointerEvent): string | null {
+    const target = ev.target as Element | null
+    if (target) {
+      const circle = target.closest(`[id$="-nodes"] circle, #nodes circle`)
+      if (circle) {
+        const id = graphIdOfNode((circle as unknown as { __data__?: unknown }).__data__)
+        if (id) return id
+      }
+    }
+    let found: string | null = null
+    this.ht?.data?.each((n: unknown) => {
+      if ((n as { underMouse?: boolean }).underMouse) found = graphIdOfNode(n)
+    })
+    return found
   }
 
   getFocusId(): string {
@@ -226,24 +281,35 @@ export class HypertreeAdapter {
     this.initialMountMs = performance.now() - mountT0
     this.finalizeSvgIds()
     this.rebuildNodeIndex()
+    this.pointerDownListener = (ev: PointerEvent) => {
+      const id = this.pickGraphIdFromEvent(ev)
+      if (id) this.pointerTargetId = id
+    }
+    this.pointerMoveListener = (ev: PointerEvent) => {
+      const id = this.pickGraphIdFromEvent(ev)
+      if (id) {
+        this.pointerTargetId = id
+        this.hoveredId = id
+      }
+    }
     this.pointerUpListener = (ev: PointerEvent) => {
-      if (ev.shiftKey) {
-        this.scanHover()
-        const id = this.hoveredId
-        if (id && this.selectionToggleHandler) {
-          this.suppressNextClick = true
-          this.selectionToggleHandler(id)
-        }
+      if (ev.shiftKey && this.pointerTargetId && this.selectionToggleHandler) {
+        this.suppressNextClick = true
+        this.selectionToggleHandler(this.pointerTargetId)
       }
       requestAnimationFrame(() => {
         this.scanHover()
-        this.applyStylesFromManager()
+        this.nodeShapeLayer.update.transformation()
+        const svg = this.parent.querySelector('svg')
+        if (svg) this.styleRenderer.paintDomTransforms(this.ht, svg as SVGSVGElement)
       })
     }
     this.pointerLeaveListener = () => {
       this.hoveredId = null
-      requestAnimationFrame(() => this.applyStylesFromManager())
+      this.pointerTargetId = null
     }
+    this.parent.addEventListener('pointerdown', this.pointerDownListener, true)
+    this.parent.addEventListener('pointermove', this.pointerMoveListener)
     this.parent.addEventListener('pointerup', this.pointerUpListener)
     this.parent.addEventListener('pointerleave', this.pointerLeaveListener)
     this.applySemanticsAndSync(focusId)
@@ -382,6 +448,11 @@ export class HypertreeAdapter {
       this.layer.bindView(ctx)
       return this.layer
     })
+    const labelsIdx = withEdges.findIndex((x) => typeof x === 'object' && x && (x as { name?: string }).name === 'labels')
+    withEdges.splice(labelsIdx >= 0 ? labelsIdx : withEdges.length, 0, (ctx: unknown) => {
+      this.nodeShapeLayer.bindView(ctx)
+      return this.nodeShapeLayer
+    })
     return withEdges.map((item) => {
       if (typeof item !== 'object' || !item) return item
       const name = (item as { name?: string }).name
@@ -462,9 +533,11 @@ export class HypertreeAdapter {
 
   syncGraphEdges(): void {
     this.flushView()
-    this.layer.update.data()
+    this.nodeShapeLayer.update.transformation()
     this.layer.update.transformation()
     this.layer.update.style()
+    const svg = this.parent.querySelector('svg')
+    if (svg) this.styleRenderer.paintDomTransforms(this.ht, svg as SVGSVGElement)
   }
 
   private applySemanticsAndSync(graphId: string) {
@@ -604,8 +677,12 @@ export class HypertreeAdapter {
   }
 
   destroy(): void {
+    if (this.pointerDownListener) this.parent.removeEventListener('pointerdown', this.pointerDownListener, true)
+    if (this.pointerMoveListener) this.parent.removeEventListener('pointermove', this.pointerMoveListener)
     if (this.pointerUpListener) this.parent.removeEventListener('pointerup', this.pointerUpListener)
     if (this.pointerLeaveListener) this.parent.removeEventListener('pointerleave', this.pointerLeaveListener)
+    this.pointerDownListener = null
+    this.pointerMoveListener = null
     this.pointerUpListener = null
     this.pointerLeaveListener = null
     this.styleRenderer.destroy()
