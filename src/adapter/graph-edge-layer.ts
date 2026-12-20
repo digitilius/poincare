@@ -1,8 +1,14 @@
 import type { PoincareEdge } from '../types.js'
 import { scopedId } from '../instance/svg-ids.js'
 import { arrowMarkerUrl } from './graph-edge-markers.js'
-import type { ResolvedEdgePaint, ResolvedNodePaint } from '../style/types.js'
+import type {
+  EdgeRenderer,
+  EdgeRenderContext,
+  ResolvedEdgeStyle,
+  ResolvedNodeStyle,
+} from '../style/types.js'
 import { boundaryRadiusView } from './node-shape-layer.js'
+import { RendererHostManager } from './renderer-host.js'
 import { trimPathPolyline } from './path-trim.js'
 import { graphIdOfNode } from './focus-semantics.js'
 
@@ -22,8 +28,11 @@ export interface GraphEdgeLayerState {
   resolveNode: (vertexId: string) => unknown | null
   selected: Set<string>
   highlighted: Set<string>
-  getEdgePaint: (edgeId: string) => ResolvedEdgePaint | undefined
-  getNodePaint: (graphId: string) => ResolvedNodePaint | undefined
+  getEdgePaint: (edgeId: string) => ResolvedEdgeStyle | undefined
+  getNodePaint: (graphId: string) => ResolvedNodeStyle | undefined
+  getEdgeRenderContext?: (edge: ResolvedGraphEdge, path: string) => EdgeRenderContext | null
+  getCustomEdgeRenderer?: (name: string) => EdgeRenderer | null
+  onRendererError?: (error: Error) => void
 }
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -37,8 +46,10 @@ export function createGraphEdgeLayer(state: GraphEdgeLayerState) {
     unitdisk: unknown
   }
   let group: SVGGElement
+  const gById = new Map<string, SVGGElement>()
   const pathById = new Map<string, SVGPathElement>()
   const dataById = new Map<string, ResolvedGraphEdge>()
+  const rendererHosts = new RendererHostManager<EdgeRenderContext>()
 
   const resolve = (): ResolvedGraphEdge[] => {
     const out: ResolvedGraphEdge[] = []
@@ -63,7 +74,7 @@ export function createGraphEdgeLayer(state: GraphEdgeLayerState) {
     return out
   }
 
-  const paintFor = (node: unknown): ResolvedNodePaint | undefined => {
+  const paintFor = (node: unknown): ResolvedNodeStyle | undefined => {
     const id = graphIdOfNode(node)
     return id ? state.getNodePaint(id) : undefined
   }
@@ -105,20 +116,32 @@ export function createGraphEdgeLayer(state: GraphEdgeLayerState) {
     if (!group) return
     const data = resolve()
     const nextIds = new Set(data.map((d) => d.id))
-    for (const [id, el] of pathById) {
+    for (const [id, g] of gById) {
       if (!nextIds.has(id)) {
-        el.remove()
+        rendererHosts.release(id, state.onRendererError)
+        g.remove()
+        gById.delete(id)
         pathById.delete(id)
         dataById.delete(id)
       }
     }
     for (const d of data) {
-      let el = pathById.get(d.id)
-      if (!el) {
-        el = document.createElementNS(SVG, 'path')
-        el.setAttribute('class', 'graph-edge')
-        group.appendChild(el)
-        pathById.set(d.id, el)
+      let g = gById.get(d.id)
+      if (!g) {
+        g = document.createElementNS(SVG, 'g')
+        g.setAttribute('class', 'poincare-edge-g')
+        g.setAttribute('data-edge-id', d.id)
+        g.setAttribute('pointer-events', 'none')
+        const path = document.createElementNS(SVG, 'path')
+        path.setAttribute('class', 'graph-edge')
+        const custom = document.createElementNS(SVG, 'g')
+        custom.setAttribute('class', 'poincare-edge-custom')
+        custom.setAttribute('pointer-events', 'none')
+        g.appendChild(path)
+        g.appendChild(custom)
+        group.appendChild(g)
+        gById.set(d.id, g)
+        pathById.set(d.id, path)
       }
       dataById.set(d.id, d)
     }
@@ -138,27 +161,44 @@ export function createGraphEdgeLayer(state: GraphEdgeLayerState) {
     forEachPath((el, d) => {
       if (!d) return
       const paint = state.getEdgePaint(d.id)
+      const wrap = gById.get(d.id)
       if (!paint || !paint.visible) {
-        el.style.display = 'none'
+        if (wrap) wrap.style.display = 'none'
         return
       }
-      el.style.display = ''
-      el.setAttribute('fill', 'none')
-      el.setAttribute('stroke', paint.stroke)
-      const target = d.target as { dampedDistScale?: number }
-      const w = paint.width * (target.dampedDistScale || 1) * (d.selected || d.highlighted ? 1.25 : 1)
-      el.setAttribute('stroke-width', String(w))
-      el.setAttribute('stroke-opacity', String(paint.opacity))
-      if (paint.dashArray) el.setAttribute('stroke-dasharray', paint.dashArray)
-      else el.removeAttribute('stroke-dasharray')
-      if (paint.arrowEnd) {
-        el.setAttribute('marker-end', arrowMarkerUrl(state.instanceId, paint.arrowSize, paint.stroke))
-      } else el.removeAttribute('marker-end')
-      if (paint.arrowStart) {
-        el.setAttribute('marker-start', arrowMarkerUrl(state.instanceId, paint.arrowSize, paint.stroke))
-      } else el.removeAttribute('marker-start')
-      el.classList.toggle('selected', d.selected)
-      el.classList.toggle('highlighted', d.highlighted)
+      if (wrap) wrap.style.display = ''
+      const dPath = pathD(d)
+      const useCustom = paint.renderer !== 'default'
+      el.style.display = useCustom ? 'none' : ''
+      if (!useCustom) {
+        el.setAttribute('fill', 'none')
+        el.setAttribute('stroke', paint.stroke)
+        const target = d.target as { dampedDistScale?: number }
+        const w = paint.width * (target.dampedDistScale || 1) * (d.selected || d.highlighted ? 1.25 : 1)
+        el.setAttribute('stroke-width', String(w))
+        el.setAttribute('stroke-opacity', String(paint.opacity))
+        if (paint.dashArray) el.setAttribute('stroke-dasharray', paint.dashArray)
+        else el.removeAttribute('stroke-dasharray')
+        if (paint.arrowEnd) {
+          el.setAttribute('marker-end', arrowMarkerUrl(state.instanceId, paint.arrowSize, paint.stroke))
+        } else el.removeAttribute('marker-end')
+        if (paint.arrowStart) {
+          el.setAttribute('marker-start', arrowMarkerUrl(state.instanceId, paint.arrowSize, paint.stroke))
+        } else el.removeAttribute('marker-start')
+        el.classList.toggle('selected', d.selected)
+        el.classList.toggle('highlighted', d.highlighted)
+      }
+      const customHost = wrap?.querySelector('.poincare-edge-custom') as SVGGElement | null
+      if (customHost) {
+        customHost.style.display = useCustom ? '' : 'none'
+        const renderer = useCustom ? state.getCustomEdgeRenderer?.(paint.renderer) ?? null : null
+        const ctx = state.getEdgeRenderContext?.(d, dPath)
+        if (useCustom && renderer && ctx) {
+          rendererHosts.sync(d.id, paint.renderer, customHost, renderer, ctx, state.onRendererError)
+        } else {
+          rendererHosts.release(d.id, state.onRendererError)
+        }
+      }
     })
   }
 
@@ -188,6 +228,9 @@ export function createGraphEdgeLayer(state: GraphEdgeLayerState) {
     bindView(ctx: unknown) {
       view = ctx as NonNullable<typeof view>
       ;(this as { view: unknown }).view = ctx
+    },
+    dispose() {
+      rendererHosts.clear(state.onRendererError)
     },
   }
 }

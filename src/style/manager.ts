@@ -8,7 +8,9 @@ import type {
 import { applyUserStyle, mergeUserStylePatch } from './merge.js'
 import { exportStyleJson, parseImportStyle } from './import-export.js'
 import { DEFAULT_THEME, themeStyle } from './themes.js'
+import { RendererRegistry } from './renderer-registry.js'
 import { assertThemeName, rejectUnsafeStyleInput, sanitizeResolvedStyle } from './sanitize.js'
+import type { EdgeRenderer, NodeRenderer } from './types.js'
 
 export class StyleManager {
   private themeName: PoincareThemeName
@@ -22,6 +24,7 @@ export class StyleManager {
   private raf: number | null = null
   private pending = false
   private onApply?: () => void
+  readonly renderers = new RendererRegistry()
 
   constructor(theme?: PoincareThemeName, initialStyle?: PoincareStyleInput, onApply?: () => void) {
     if (theme) assertThemeName(theme)
@@ -138,6 +141,26 @@ export class StyleManager {
     const { themeDefaults, resolved } = this.resolveCandidate(this.themeName, {})
     this.commitState(this.themeName, {}, themeDefaults, resolved)
     this.scheduleApply()
+  }
+
+  registerNodeRenderer(name: string, renderer: NodeRenderer): void {
+    this.renderers.registerNodeRenderer(name, renderer)
+    this.invalidate()
+  }
+
+  unregisterNodeRenderer(name: string): void {
+    this.renderers.unregisterNodeRenderer(name)
+    this.invalidate()
+  }
+
+  registerEdgeRenderer(name: string, renderer: EdgeRenderer): void {
+    this.renderers.registerEdgeRenderer(name, renderer)
+    this.invalidate()
+  }
+
+  unregisterEdgeRenderer(name: string): void {
+    this.renderers.unregisterEdgeRenderer(name)
+    this.invalidate()
   }
 
   setNodeStyle(fn: NodeStyleFn | null): void {

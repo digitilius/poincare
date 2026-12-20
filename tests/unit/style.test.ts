@@ -9,6 +9,8 @@ import { indexGraph } from '../../src/graph/model.js'
 import type { PoincareGraphInput } from '../../src/types.js'
 import { PoincareError } from '../../src/errors.js'
 import { StyleManager } from '../../src/style/manager.js'
+import { RendererRegistry } from '../../src/style/renderer-registry.js'
+import { SemanticZoomLodState } from '../../src/style/semantic-zoom.js'
 import { diskRadiusFromCache, graphDistanceUndirected, hyperbolicDistanceFromRadius } from '../../src/style/metrics.js'
 
 const graph: PoincareGraphInput = {
@@ -132,6 +134,8 @@ describe('7-level style resolver', () => {
     nodeStyleFn: null,
     edgeStyleFn: null,
     labelFormatter: null,
+    semanticZoomLod: new SemanticZoomLodState(),
+    rendererRegistry: new RendererRegistry(),
   })
 
   it('applies type rules and selection state', () => {

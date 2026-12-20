@@ -10,6 +10,9 @@ import {
   treeDepthOf,
 } from './metrics.js'
 import { sanitizeColor } from './colors.js'
+import { sanitizeIconGlyph, sanitizeImageUrl } from './image-url.js'
+import { SemanticZoomLodState } from './semantic-zoom.js'
+import type { RendererRegistry } from './renderer-registry.js'
 import { sanitizeFontFamily } from './sanitize.js'
 import type {
   DeepPartial,
@@ -20,9 +23,10 @@ import type {
   NodeStyleContext,
   NodeStyleFn,
   PoincareStyleConfig,
-  ResolvedEdgePaint,
+  ResolvedEdgeStyle,
   ResolvedLabelPaint,
-  ResolvedNodePaint,
+  ResolvedNodeStyle,
+  SemanticZoomLevelOverride,
 } from './types.js'
 
 type InteractiveState = 'default' | 'focused' | 'selected' | 'hovered' | 'focusRelated' | 'peripheral' | 'disabled'
@@ -71,6 +75,9 @@ export interface StyleResolverEnv {
   edgeStyleFn: EdgeStyleFn | null
   labelFormatter: LabelFormatter | null
   onStyleFnError?: (error: Error) => void
+  semanticZoomLod: SemanticZoomLodState
+  rendererRegistry: RendererRegistry
+  onUnknownRenderer?: (kind: 'node' | 'edge', name: string) => void
 }
 
 function freezeNode(node: PoincareNode): PoincareNode {
@@ -121,7 +128,7 @@ export class StyleResolver {
     const isFocusRelated = isFocused || env.focusNeighborIds.has(id)
     const isPeripheral = !isFocusRelated && graphDistance > 1 && graphDistance !== Infinity
     const isDisabled = !env.mountedIds.has(id)
-  return {
+    const lodScratch: NodeStyleContext = {
       isFocused,
       isSelected,
       isHovered,
@@ -138,14 +145,57 @@ export class StyleResolver {
       degree,
       inDegree,
       outDegree,
+      lod: 'detailed',
     }
+    const lod = env.semanticZoomLod.classify(id, env.style.semanticZoom, lodScratch)
+    return {
+      isFocused,
+      isSelected,
+      isHovered,
+      isFocusRelated,
+      isPeripheral,
+      isDisabled,
+      graphDistance,
+      treeDepth: treeDepthOf(env.persistent, id),
+      hyperbolicDistance: screen.hyperbolicDistance ?? 0,
+      screenDistance: screen.screenDistance ?? 0,
+      diskRadius: screen.diskRadius ?? 0,
+      projectedScale: screen.projectedScale ?? 1,
+      screenRadiusPx: screen.screenRadiusPx ?? 0,
+      degree,
+      inDegree,
+      outDegree,
+      lod,
+    }
+  }
+
+  private applySemanticZoomNodePatch<T extends object>(base: T, patch?: SemanticZoomLevelOverride['nodes']): T {
+    if (!patch) return base
+    const { imageVisible, iconVisible, renderer, ...rest } = patch
+    let out = applyPatch(base, rest as DeepPartial<T>)
+    const rec = out as Record<string, unknown>
+    if (imageVisible === false) rec.image = null
+    if (iconVisible === false) rec.icon = null
+    if (renderer) rec.renderer = renderer
+    return out
+  }
+
+  private applySemanticZoomForNode(env: StyleResolverEnv, base: Record<string, unknown>, ctx: NodeStyleContext) {
+    const sz = env.style.semanticZoom
+    if (!sz.enabled) return base
+    const level = sz.levels?.[ctx.lod]
+    let out = this.applySemanticZoomNodePatch(base, level?.nodes)
+    if (ctx.isFocused && sz.levels?.focus?.nodes) {
+      out = this.applySemanticZoomNodePatch(out, sz.levels.focus.nodes)
+    }
+    return out
   }
 
   resolveNode(
     env: StyleResolverEnv,
     id: string,
     screen: Partial<NodeStyleContext> & { modelRadius?: number },
-  ): ResolvedNodePaint {
+  ): ResolvedNodeStyle {
     const cfg = env.style.nodes
     const ctx = this.nodeContext(env, id, screen)
     const flags = {
@@ -178,14 +228,30 @@ export class StyleResolver {
 
     const statePatch = pickState(cfg.states, flags)
     base = applyPatch(base, statePatch as DeepPartial<typeof base>)
+    base = this.applySemanticZoomForNode(env, base as Record<string, unknown>, ctx) as typeof base
 
     const scale = screen.projectedScale ?? 1
     let screenRadiusPx = screen.screenRadiusPx ?? (base.radius / Math.max(scale, 0.001)) * (base.size || 1) * 1000
     screenRadiusPx = clamp(screenRadiusPx, cfg.minScreenRadiusPx, cfg.maxScreenRadiusPx)
 
-  const fill = sanitizeColor(base.fill, cfg.fill)
-  const stroke = sanitizeColor(base.stroke, cfg.stroke)
-  const haloColor = sanitizeColor(base.haloColor, cfg.haloColor)
+    const fill = sanitizeColor(base.fill, cfg.fill)
+    const stroke = sanitizeColor(base.stroke, cfg.stroke)
+    const haloColor = sanitizeColor(base.haloColor, cfg.haloColor)
+
+    let image: string | null = null
+    try {
+      image = sanitizeImageUrl((base as { image?: unknown }).image, false)
+    } catch {
+      image = null
+    }
+    const icon = sanitizeIconGlyph((base as { icon?: unknown }).icon, false)
+    let renderer = typeof (base as { renderer?: unknown }).renderer === 'string' ? (base as { renderer: string }).renderer : cfg.renderer
+    if (!renderer?.trim()) renderer = 'default'
+    const lookup = env.rendererRegistry.getNodeRenderer(renderer)
+    if (lookup.unknown && env.rendererRegistry.shouldWarnUnknown(`node:${lookup.unknown}`)) {
+      env.onUnknownRenderer?.('node', lookup.unknown)
+    }
+    renderer = lookup.name
 
     return {
       shape: base.shape as NodeShape,
@@ -196,6 +262,9 @@ export class StyleResolver {
       haloColor,
       haloWidth: Number(base.haloWidth),
       visible: base.visible !== false,
+      image,
+      icon,
+      renderer,
       screenRadiusPx,
       modelRadius: screen.modelRadius ?? base.radius,
       sizeFactor: Number(base.size) || 1,
@@ -230,7 +299,7 @@ export class StyleResolver {
     }
   }
 
-  resolveEdge(env: StyleResolverEnv, edge: PoincareEdge, scale = 1): ResolvedEdgePaint {
+  resolveEdge(env: StyleResolverEnv, edge: PoincareEdge, scale = 1): ResolvedEdgeStyle {
     const cfg = env.style.edges
     const ctx = this.edgeContext(env, edge)
     const flags = {
@@ -264,9 +333,29 @@ export class StyleResolver {
 
     base = applyPatch(base, pickState(cfg.states, flags) as DeepPartial<typeof base>)
 
+    const sz = env.style.semanticZoom
+    if (sz.enabled) {
+      const edgeLod: NodeStyleContext['lod'] = ctx.isFocusRelated
+        ? this.nodeContext(env, env.focusId, {}).lod
+        : 'peripheral'
+      const level = sz.levels?.[edgeLod]
+      if (level?.edges) base = applyPatch(base, level.edges as DeepPartial<typeof base>)
+      if (ctx.isFocusRelated && sz.levels?.focus?.edges) {
+        base = applyPatch(base, sz.levels.focus.edges as DeepPartial<typeof base>)
+      }
+    }
+
     let widthPx = (Number(base.width) / Math.max(scale, 0.001)) * 1000
     widthPx = clamp(widthPx, cfg.minScreenWidthPx, cfg.maxScreenWidthPx)
     const width = widthPx / 1000
+
+    let renderer = typeof base.renderer === 'string' ? base.renderer : cfg.renderer
+    if (!renderer?.trim()) renderer = 'default'
+    const lookup = env.rendererRegistry.getEdgeRenderer(renderer)
+    if (lookup.unknown && env.rendererRegistry.shouldWarnUnknown(`edge:${lookup.unknown}`)) {
+      env.onUnknownRenderer?.('edge', lookup.unknown)
+    }
+    renderer = lookup.name
 
     return {
       stroke: sanitizeColor(base.stroke, cfg.stroke),
@@ -277,6 +366,7 @@ export class StyleResolver {
       arrowEnd: edge.directed ? base.arrowEnd !== false : false,
       arrowSize: Number(base.arrowSize),
       visible: base.visible !== false,
+      renderer,
     }
   }
 
@@ -294,6 +384,15 @@ export class StyleResolver {
     let base = { ...cfg, ...pickState(cfg.states, flags) }
     const pub = this.nodeById.get(id) ?? freezeNode({ id, label: defaultLabel })
 
+    const sz = env.style.semanticZoom
+    if (sz.enabled) {
+      const level = sz.levels?.[ctx.lod]
+      if (level?.labels) base = applyPatch(base, level.labels as DeepPartial<typeof base>)
+      if (ctx.isFocused && sz.levels?.focus?.labels) {
+        base = applyPatch(base, sz.levels.focus.labels as DeepPartial<typeof base>)
+      }
+    }
+
     let text = defaultLabel
     if (env.labelFormatter) {
       try {
@@ -306,6 +405,14 @@ export class StyleResolver {
     const scale = screen.projectedScale ?? 1
     let fontSize = Number(base.fontSize) / Math.max(scale, 0.25)
     fontSize = clamp(fontSize, cfg.minScreenFontSizePx, cfg.maxScreenFontSizePx)
+
+    const maxChars = base.maxChars ?? cfg.maxChars
+    const showFull =
+      (ctx.isFocused && (base.showFullOnFocus ?? cfg.showFullOnFocus)) ||
+      (ctx.isHovered && (base.showFullOnHover ?? cfg.showFullOnHover))
+    if (!showFull && typeof maxChars === 'number' && maxChars > 0 && text.length > maxChars) {
+      text = `${text.slice(0, maxChars)}…`
+    }
 
     return {
       fontFamily: sanitizeFontFamily(base.fontFamily, cfg.fontFamily),

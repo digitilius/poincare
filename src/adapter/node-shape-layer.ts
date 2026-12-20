@@ -1,12 +1,21 @@
 import { scopedId } from '../instance/svg-ids.js'
 import { graphIdOfNode } from './focus-semantics.js'
-import type { ResolvedNodePaint, NodeShape } from '../style/types.js'
+import { RendererHostManager } from './renderer-host.js'
+import type {
+  NodeRenderer,
+  NodeRenderContext,
+  NodeShape,
+  ResolvedNodeStyle,
+} from '../style/types.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 
 export interface NodeShapeLayerState {
   instanceId: string
-  getPaint: (graphId: string) => ResolvedNodePaint | undefined
+  getPaint: (graphId: string) => ResolvedNodeStyle | undefined
+  getNodeRenderContext?: (graphId: string, node: HypertreeNode, paint: ResolvedNodeStyle, radius: number) => NodeRenderContext | null
+  getCustomNodeRenderer?: (name: string) => NodeRenderer | null
+  onRendererError?: (error: Error) => void
 }
 
 type HypertreeNode = {
@@ -24,7 +33,9 @@ export function createNodeShapeLayer(state: NodeShapeLayerState) {
     unitdisk: unknown
   }
   let group: SVGGElement
+  let defs: SVGDefsElement | null = null
   const gById = new Map<string, SVGGElement>()
+  const rendererHosts = new RendererHostManager<NodeRenderContext>()
 
   const layerData = (): HypertreeNode[] => view?.cache?.unculledNodes ?? []
 
@@ -37,7 +48,7 @@ export function createNodeShapeLayer(state: NodeShapeLayerState) {
     return `translate(${c.re} ${c.im}) scale(${scale})`
   }
 
-  const radiusOf = (d: HypertreeNode, paint: ResolvedNodePaint): number => {
+  const radiusOf = (d: HypertreeNode, paint: ResolvedNodeStyle): number => {
     if (!view?.model?.draw?.node) return paint.modelRadius
     const base = paint.modelRadius > 0 ? paint.modelRadius : view.model.draw.node.r(view.unitdisk, d)
     return base * (paint.sizeFactor || 1)
@@ -55,6 +66,20 @@ export function createNodeShapeLayer(state: NodeShapeLayerState) {
     group.setAttribute('class', 'poincare-node-shapes')
     group.setAttribute('pointer-events', 'none')
     parentEl.appendChild(group)
+    defs = document.createElementNS(SVG, 'defs')
+    defs.setAttribute('id', scopedId(state.instanceId, 'node-shape-defs'))
+    group.appendChild(defs)
+  }
+
+  const needsShapeGroup = (paint: ResolvedNodeStyle): boolean => {
+    if (!paint.visible) return false
+    return (
+      paint.renderer !== 'default' ||
+      !!paint.image ||
+      !!paint.icon ||
+      paint.shape !== 'circle' ||
+      paint.haloWidth > 0
+    )
   }
 
   const syncElements = () => {
@@ -65,8 +90,7 @@ export function createNodeShapeLayer(state: NodeShapeLayerState) {
       const id = nodeId(d)
       if (!id || d.isOut) continue
       const paint = state.getPaint(id)
-      if (!paint?.visible) continue
-      if (paint.shape === 'circle' && paint.haloWidth <= 0) continue
+      if (!paint || !needsShapeGroup(paint)) continue
       next.add(id)
       let g = gById.get(id)
       if (!g) {
@@ -79,10 +103,37 @@ export function createNodeShapeLayer(state: NodeShapeLayerState) {
     }
     for (const [id, g] of gById) {
       if (!next.has(id)) {
+        rendererHosts.release(id, state.onRendererError)
         g.remove()
         gById.delete(id)
       }
     }
+  }
+
+  const clipIdFor = (id: string, shape: NodeShape): string => scopedId(state.instanceId, `clip-${shape}-${id}`)
+
+  const ensureClipPath = (id: string, shape: NodeShape, r: number): string | null => {
+    if (!defs) return null
+    const clipId = clipIdFor(id, shape)
+    let cp = defs.querySelector(`#${CSS.escape(clipId)}`) as SVGClipPathElement | null
+    if (!cp) {
+      cp = document.createElementNS(SVG, 'clipPath')
+      cp.setAttribute('id', clipId)
+      defs.appendChild(cp)
+    }
+    cp.replaceChildren()
+    if (shape === 'circle') {
+      const c = document.createElementNS(SVG, 'circle')
+      c.setAttribute('cx', '0')
+      c.setAttribute('cy', '0')
+      c.setAttribute('r', String(Math.max(0.0001, r)))
+      cp.appendChild(c)
+    } else {
+      const p = document.createElementNS(SVG, 'path')
+      p.setAttribute('d', pathForShape(shape, 0, 0, Math.max(0.0001, r)))
+      cp.appendChild(p)
+    }
+    return `url(#${clipId})`
   }
 
   const updateTransform = () => {
@@ -99,8 +150,59 @@ export function createNodeShapeLayer(state: NodeShapeLayerState) {
       ensureChildren(g, paint.shape)
       const halo = g.querySelector('.poincare-node-halo') as SVGElement
       const shape = g.querySelector('.poincare-node-shape') as SVGElement
-      applyLocalShape(halo, paint.shape, hr, paint.haloColor, paint.haloWidth > 0 ? 0.35 : 0)
-      applyLocalShape(shape, paint.shape, r, paint.fill, paint.opacity, paint.stroke, paint.strokeWidth)
+      const customHost = g.querySelector('.poincare-node-custom') as SVGGElement
+      const imageEl = g.querySelector('.poincare-node-image') as SVGImageElement
+      const iconEl = g.querySelector('.poincare-node-icon') as SVGTextElement
+      const useCustom = paint.renderer !== 'default'
+      const showDefaultShape = !useCustom || !!paint.image || !!paint.icon
+      halo.style.display = paint.haloWidth > 0 ? '' : 'none'
+      shape.style.display = showDefaultShape ? '' : 'none'
+      if (showDefaultShape) {
+        applyLocalShape(halo, paint.shape, hr, paint.haloColor, paint.haloWidth > 0 ? 0.35 : 0)
+        applyLocalShape(shape, paint.shape, r, paint.fill, paint.opacity, paint.stroke, paint.strokeWidth)
+      }
+      const clip = paint.image ? ensureClipPath(id, paint.shape, r) : null
+      if (imageEl && paint.image && clip) {
+        imageEl.style.display = ''
+        imageEl.setAttribute('href', paint.image)
+        imageEl.setAttribute('width', String(r * 2))
+        imageEl.setAttribute('height', String(r * 2))
+        imageEl.setAttribute('x', String(-r))
+        imageEl.setAttribute('y', String(-r))
+        imageEl.setAttribute('clip-path', clip)
+        imageEl.onerror = () => {
+          imageEl.style.display = 'none'
+          shape.style.display = ''
+          applyLocalShape(shape, paint.shape, r, paint.fill, paint.opacity, paint.stroke, paint.strokeWidth)
+        }
+      } else if (imageEl) {
+        imageEl.style.display = 'none'
+        imageEl.removeAttribute('href')
+      }
+      if (iconEl && paint.icon) {
+        iconEl.style.display = ''
+        iconEl.textContent = paint.icon
+        iconEl.setAttribute('font-size', String(r * 1.5))
+        iconEl.setAttribute('text-anchor', 'middle')
+        iconEl.setAttribute('dominant-baseline', 'central')
+        iconEl.setAttribute('x', '0')
+        iconEl.setAttribute('y', '0')
+        if (clip) iconEl.setAttribute('clip-path', clip)
+        else iconEl.removeAttribute('clip-path')
+      } else if (iconEl) {
+        iconEl.style.display = 'none'
+        iconEl.textContent = ''
+      }
+      const customRenderer = useCustom ? state.getCustomNodeRenderer?.(paint.renderer) ?? null : null
+      if (customHost) {
+        customHost.style.display = useCustom ? '' : 'none'
+        const ctx = state.getNodeRenderContext?.(id, d, paint, r)
+        if (useCustom && ctx && customRenderer) {
+          rendererHosts.sync(id, paint.renderer, customHost, customRenderer, ctx, state.onRendererError)
+        } else {
+          rendererHosts.release(id, state.onRendererError)
+        }
+      }
     }
   }
 
@@ -125,12 +227,18 @@ export function createNodeShapeLayer(state: NodeShapeLayerState) {
       view = ctx as NonNullable<typeof view>
       ;(this as { view: unknown }).view = ctx
     },
+    dispose() {
+      rendererHosts.clear(state.onRendererError)
+    },
   }
 }
 
 function ensureChildren(g: SVGGElement, shape: NodeShape): void {
   let halo = g.querySelector('.poincare-node-halo')
   let sh = g.querySelector('.poincare-node-shape')
+  let custom = g.querySelector('.poincare-node-custom')
+  let image = g.querySelector('.poincare-node-image')
+  let icon = g.querySelector('.poincare-node-icon')
   const tag = shape === 'circle' ? 'circle' : 'path'
   if (!halo) {
     halo = document.createElementNS(SVG, tag)
@@ -141,6 +249,36 @@ function ensureChildren(g: SVGGElement, shape: NodeShape): void {
     sh = document.createElementNS(SVG, tag)
     sh.setAttribute('class', 'poincare-node-shape')
     g.appendChild(sh)
+  }
+  if (!image) {
+    image = document.createElementNS(SVG, 'image')
+    image.setAttribute('class', 'poincare-node-image')
+    image.setAttribute('pointer-events', 'none')
+    g.appendChild(image)
+  }
+  if (!icon) {
+    icon = document.createElementNS(SVG, 'text')
+    icon.setAttribute('class', 'poincare-node-icon')
+    icon.setAttribute('pointer-events', 'none')
+    g.appendChild(icon)
+  }
+  if (!custom) {
+    custom = document.createElementNS(SVG, 'g')
+    custom.setAttribute('class', 'poincare-node-custom')
+    custom.setAttribute('pointer-events', 'none')
+    g.appendChild(custom)
+  }
+  const shapeEl = g.querySelector('.poincare-node-shape')
+  if (shapeEl && shapeEl.tagName.toLowerCase() !== tag) {
+    const repl = document.createElementNS(SVG, tag)
+    repl.setAttribute('class', 'poincare-node-shape')
+    shapeEl.replaceWith(repl)
+  }
+  const haloEl = g.querySelector('.poincare-node-halo')
+  if (haloEl && haloEl.tagName.toLowerCase() !== tag) {
+    const repl = document.createElementNS(SVG, tag)
+    repl.setAttribute('class', 'poincare-node-halo')
+    haloEl.replaceWith(repl)
   }
 }
 
@@ -204,7 +342,7 @@ type BoundaryView = {
   unitdisk?: unknown
 }
 
-export function boundaryRadiusView(d: HypertreeNode, paint: ResolvedNodePaint, view: BoundaryView): number {
+export function boundaryRadiusView(d: HypertreeNode, paint: ResolvedNodeStyle, view: BoundaryView): number {
   const draw = view?.model?.draw?.node
   if (!draw) return paint.modelRadius > 0 ? paint.modelRadius : 0.02
   const base = paint.modelRadius > 0 ? paint.modelRadius : draw.r(view.unitdisk, d)

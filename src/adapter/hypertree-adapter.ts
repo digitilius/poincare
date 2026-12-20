@@ -25,8 +25,17 @@ import { GraphNodeIndex } from './node-index.js'
 import type { PoincareGraphInput } from '../types.js'
 import { nodesLayerSelector, prefixSvgIds } from '../instance/svg-ids.js'
 import { StyleResolver } from '../style/resolve.js'
+import { SemanticZoomLodState } from '../style/semantic-zoom.js'
 import type { StyleManager } from '../style/manager.js'
+import type {
+  EdgeRenderContext,
+  EdgeVisualState,
+  NodeRenderContext,
+  NodeStyleContext,
+  NodeVisualState,
+} from '../style/types.js'
 import { StyleRenderer, rewriteGraphEdgeGroupId } from './style-renderer.js'
+import type { ResolvedGraphEdge } from './graph-edge-layer.js'
 
 export interface NavStepResult {
   mechanism: NavMechanism
@@ -78,6 +87,10 @@ export class HypertreeAdapter {
   private pointerUpListener: ((ev: PointerEvent) => void) | null = null
   private pointerLeaveListener: (() => void) | null = null
   private clickCaptureListener: ((ev: MouseEvent) => void) | null = null
+  private readonly semanticZoomLod = new SemanticZoomLodState()
+  private readonly publicNodeById = new Map<string, Readonly<PoincareGraphInput['nodes'][number]>>()
+  private readonly publicEdgeById = new Map<string, Readonly<PoincareGraphInput['edges'][number]>>()
+  private readonly nodeStyleContextById = new Map<string, NodeStyleContext>()
 
   constructor(
     parent: HTMLElement,
@@ -109,6 +122,14 @@ export class HypertreeAdapter {
     this.viewOptions = { ...viewOptions }
     this.persistent = buildPersistentSpanningTree(this.mountGraph, sessionTreeRoot)
     this.loadedVertexSet = new Set(this.persistent.vertexIds)
+    for (const n of fullGraphInput.nodes) {
+      const meta = n.metadata ? Object.freeze({ ...n.metadata }) : undefined
+      this.publicNodeById.set(n.id, Object.freeze({ ...n, metadata: meta }))
+    }
+    for (const e of fullGraphInput.edges) {
+      const meta = e.metadata ? Object.freeze({ ...e.metadata }) : undefined
+      this.publicEdgeById.set(e.id, Object.freeze({ ...e, metadata: meta }))
+    }
 
     const edgeState = {
       instanceId: this.instanceId,
@@ -118,11 +139,71 @@ export class HypertreeAdapter {
       highlighted: new Set<string>(),
       getEdgePaint: (edgeId: string) => this.styleRenderer.getEdgePaintCache().get(edgeId),
       getNodePaint: (graphId: string) => this.styleRenderer.getNodePaintCache().get(graphId),
+      getEdgeRenderContext: (edge: ResolvedGraphEdge, pathD: string) => this.buildEdgeRenderContext(edge, pathD),
+      getCustomEdgeRenderer: (name: string) => this.styleManager.renderers.getEdgeRenderer(name).renderer,
+      onRendererError: (error: Error) => this.onStyleError?.(error),
     }
     this.layer = createGraphEdgeLayer(edgeState)
     this.nodeShapeLayer = createNodeShapeLayer({
       instanceId: this.instanceId,
       getPaint: (graphId) => this.styleRenderer.getNodePaintCache().get(graphId),
+      getNodeRenderContext: (id, node, paint, radius) => this.buildNodeRenderContext(id, node, paint, radius),
+      getCustomNodeRenderer: (name: string) => this.styleManager.renderers.getNodeRenderer(name).renderer,
+      onRendererError: (error: Error) => this.onStyleError?.(error),
+    })
+  }
+
+  private visualNodeState(ctx: NodeStyleContext): NodeVisualState {
+    if (ctx.isDisabled) return 'disabled'
+    if (ctx.isFocused) return 'focused'
+    if (ctx.isSelected) return 'selected'
+    if (ctx.isHovered) return 'hovered'
+    if (ctx.isFocusRelated) return 'focusRelated'
+    if (ctx.isPeripheral) return 'peripheral'
+    return 'default'
+  }
+
+  private buildNodeRenderContext(
+    id: string,
+    node: unknown,
+    paint: import('../style/types.js').ResolvedNodeStyle,
+    radius: number,
+  ): NodeRenderContext | null {
+    const ctx = this.nodeStyleContextById.get(id)
+    const pub = this.publicNodeById.get(id) ?? Object.freeze({ id, label: id })
+    if (!ctx || !paint) return null
+    const scale = (node as { dampedDistScale?: number }).dampedDistScale ?? 1
+    return Object.freeze({
+      node: pub,
+      style: paint,
+      state: this.visualNodeState(ctx),
+      lod: ctx.lod,
+      radius,
+      screenRadiusPx: paint.screenRadiusPx,
+      projectedScale: scale,
+    })
+  }
+
+  private buildEdgeRenderContext(edge: ResolvedGraphEdge, pathD: string): EdgeRenderContext | null {
+    const input = this.publicEdgeById.get(edge.id)
+    const paint = this.styleRenderer.getEdgePaintCache().get(edge.id)
+    if (!input || !paint) return null
+    const sc = edge.source as { cache?: { re?: number; im?: number } }
+    const tc = edge.target as { cache?: { re?: number; im?: number } }
+    const state: EdgeVisualState = edge.selected
+      ? 'selected'
+      : edge.highlighted
+        ? 'hovered'
+        : edge.source === this.currentFocus || edge.target === this.currentFocus
+          ? 'focused'
+          : 'default'
+    return Object.freeze({
+      edge: input,
+      style: paint,
+      state,
+      pathD,
+      source: { x: sc.cache?.re ?? 0, y: sc.cache?.im ?? 0 },
+      target: { x: tc.cache?.re ?? 0, y: tc.cache?.im ?? 0 },
     })
   }
 
@@ -175,6 +256,7 @@ export class HypertreeAdapter {
     if (!drawCtx) return
     this.refreshLabelLayerBackgrounds()
     this.styleRenderer.resolveAll(env, drawCtx, this.index, svg as SVGSVGElement)
+    this.captureNodeStyleContexts(env, drawCtx, svg as SVGSVGElement)
     this.nodeShapeLayer.update.data()
     this.syncGraphEdges()
     this.applyInteractionTuning()
@@ -201,15 +283,51 @@ export class HypertreeAdapter {
       edgeStyleFn: this.styleManager.getEdgeStyleFn(),
       labelFormatter: this.styleManager.getLabelFormatter(),
       onStyleFnError: (error: Error) => this.onStyleError?.(error),
+      semanticZoomLod: this.semanticZoomLod,
+      rendererRegistry: this.styleManager.renderers,
+      onUnknownRenderer: (kind: 'node' | 'edge', name: string) => {
+        this.onStyleError?.(new Error(`Unknown ${kind} renderer: ${name}`))
+      },
     }
   }
 
-  private scanHover(): void {
-    let found: string | null = null
-    this.ht?.data?.each((n: unknown) => {
-      if ((n as { underMouse?: boolean }).underMouse) found = graphIdOfNode(n)
+  private captureNodeStyleContexts(
+    env: ReturnType<HypertreeAdapter['styleResolverEnv']>,
+    ht: { data: { each: (fn: (n: unknown) => void) => void }; model: { draw: { node: { r: (u: unknown, d: unknown) => number } } }; unitdisk: unknown },
+    svg: SVGSVGElement,
+  ): void {
+    this.nodeStyleContextById.clear()
+    const rect = svg.getBoundingClientRect()
+    const norm = Math.min(rect.width, rect.height) || 1
+    ht.data.each((n: unknown) => {
+      const id = graphIdOfNode(n)
+      if (!id) return
+      const cache = (n as { cache?: { r?: number; re?: number; im?: number } }).cache
+      const scale = (n as { dampedDistScale?: number }).dampedDistScale ?? 1
+      const modelRadius = ht.model.draw.node.r(ht.unitdisk, n)
+      const re = cache?.re ?? 0
+      const im = cache?.im ?? 0
+      const screenDistance = Math.hypot(re, im) * norm
+      const screenRadiusPx = Math.max(1, modelRadius * scale * norm)
+      const ctx = this.styleResolver.nodeContext(env, id, {
+        diskRadius: Math.hypot(re, im),
+        projectedScale: scale,
+        hyperbolicDistance: this.styleResolver.hyperbolicFromNode(n),
+        modelRadius,
+        screenDistance,
+        screenRadiusPx,
+      })
+      this.nodeStyleContextById.set(id, ctx)
     })
-    this.hoveredId = found
+  }
+
+  private scanHover(): void {
+    let underMouse: string | null = null
+    this.ht?.data?.each((n: unknown) => {
+      if ((n as { underMouse?: boolean }).underMouse) underMouse = graphIdOfNode(n)
+    })
+    // Hypertree sets underMouse during live interaction; keep pointer-picked hover otherwise.
+    if (underMouse !== null) this.hoveredId = underMouse
   }
 
   private finalizeSvgIds(): void {
@@ -321,6 +439,7 @@ export class HypertreeAdapter {
     }
     this.pointerMoveListener = (ev: PointerEvent) => {
       const id = this.pickGraphIdFromEvent(ev)
+      const prev = this.hoveredId
       if (id) {
         this.pointerTargetId = id
         this.hoveredId = id
@@ -328,6 +447,7 @@ export class HypertreeAdapter {
         this.pointerTargetId = null
         this.hoveredId = null
       }
+      if (prev !== this.hoveredId) this.scheduleStyleRefresh()
     }
     this.pointerUpListener = (ev: PointerEvent) => {
       if (ev.shiftKey) {
@@ -346,8 +466,10 @@ export class HypertreeAdapter {
       })
     }
     this.pointerLeaveListener = () => {
+      const hadHover = this.hoveredId !== null
       this.hoveredId = null
       this.pointerTargetId = null
+      if (hadHover) this.scheduleStyleRefresh()
     }
     this.clickCaptureListener = (ev: MouseEvent) => {
       if (ev.shiftKey) {
@@ -475,6 +597,8 @@ export class HypertreeAdapter {
 
   private labelFilterConfig() {
     if (this.viewOptions.labels === 'default' || this.viewOptions.labels === 'off') return {}
+    const maxVisible = this.styleManager.getResolved().labels.maxVisible
+    const areaMax = typeof maxVisible === 'number' && maxVisible > 0 ? maxVisible : 8
     return {
       weights: { importance: (n: unknown) => (this.isFocusOrDirectNeighbor(n) ? 1 : 0.15) },
       labels: {
@@ -484,7 +608,7 @@ export class HypertreeAdapter {
           root: { max: 1, show: 'evenIfNotVisible' },
           highlighted: { max: 1, show: 'ifVisible' },
           pinned: { max: 32, show: 'ifVisible', nodes: (nodes: unknown[]) => this.pinnedFocusNeighbors(nodes) },
-          areas: { type: 'rings', bounds: [], max: [8], unusedTo: null },
+          areas: { type: 'rings', bounds: [], max: [areaMax], unusedTo: null },
         },
       },
     }
@@ -752,6 +876,9 @@ export class HypertreeAdapter {
     this.clickCaptureListener = null
     this.pointerLeaveListener = null
     this.styleRenderer.destroy()
+    ;(this.layer as { dispose?: () => void }).dispose?.()
+    ;(this.nodeShapeLayer as { dispose?: () => void }).dispose?.()
+    this.semanticZoomLod.reset()
     this.ht?.stopAnimation?.()
     this.parent.replaceChildren()
   }
