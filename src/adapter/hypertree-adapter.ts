@@ -7,7 +7,8 @@ import {
 } from '../graph/spanning-tree.js'
 import type { MountResult } from '../graph/mount.js'
 import type { PoincareMountPolicy, PoincareViewOptions } from '../types.js'
-import { createGraphEdgeLayer, type ResolvedGraphEdge } from './graph-edge-layer.js'
+import { createGraphEdgeLayer } from './graph-edge-layer.js'
+import { createNodeShapeLayer } from './node-shape-layer.js'
 import { ensureGraphEdgeMarkers } from './graph-edge-markers.js'
 import {
   applyFocusSemantics,
@@ -22,15 +23,10 @@ import {
 } from './focus-semantics.js'
 import { GraphNodeIndex } from './node-index.js'
 import type { PoincareGraphInput } from '../types.js'
-
-const ROLE_STROKE = { outgoing: '#2a9d8f', incoming: '#e76f51', internal: '#888888' }
-const FADED_STROKE = '#c8c8c8'
-
-function edgeRoleRelativeToFocus(focusId: string, source: string, target: string): 'outgoing' | 'incoming' | 'internal' {
-  if (source === focusId) return 'outgoing'
-  if (target === focusId) return 'incoming'
-  return 'internal'
-}
+import { nodesLayerSelector, prefixSvgIds } from '../instance/svg-ids.js'
+import { StyleResolver } from '../style/resolve.js'
+import type { StyleManager } from '../style/manager.js'
+import { StyleRenderer, rewriteGraphEdgeGroupId } from './style-renderer.js'
 
 export interface NavStepResult {
   mechanism: NavMechanism
@@ -41,6 +37,8 @@ export interface NavStepResult {
 }
 
 export type NodeClickHandler = (graphId: string) => void
+export type SelectionToggleHandler = (graphId: string) => void
+export type StyleErrorHandler = (error: Error) => void
 
 export class HypertreeAdapter {
   readonly parent: HTMLElement
@@ -59,11 +57,27 @@ export class HypertreeAdapter {
   private index = new GraphNodeIndex()
   private ht!: any
   private layer: ReturnType<typeof createGraphEdgeLayer>
+  private nodeShapeLayer: ReturnType<typeof createNodeShapeLayer>
   private nodeClickHandler?: NodeClickHandler
+  private selectionToggleHandler?: SelectionToggleHandler
+  private suppressNextClick = false
   private deferGraphEdges = false
   private currentFocusNeighborSet = new Set<string>()
   private lastMechanism: NavMechanism | null = null
   initialMountMs: number | null = null
+  readonly instanceId: string
+  private readonly styleManager: StyleManager
+  private readonly styleResolver = new StyleResolver()
+  private readonly styleRenderer: StyleRenderer
+  private selection = new Set<string>()
+  private hoveredId: string | null = null
+  private onStyleError?: StyleErrorHandler
+  private pointerTargetId: string | null = null
+  private pointerDownListener: ((ev: PointerEvent) => void) | null = null
+  private pointerMoveListener: ((ev: PointerEvent) => void) | null = null
+  private pointerUpListener: ((ev: PointerEvent) => void) | null = null
+  private pointerLeaveListener: (() => void) | null = null
+  private clickCaptureListener: ((ev: MouseEvent) => void) | null = null
 
   constructor(
     parent: HTMLElement,
@@ -73,8 +87,17 @@ export class HypertreeAdapter {
     focusId: string,
     viewOptions: PoincareViewOptions,
     mountPack: MountResult,
-    mountPolicy?: PoincareMountPolicy,
+    mountPolicy: PoincareMountPolicy | undefined,
+    instanceId: string,
+    styleManager: StyleManager,
+    onStyleError?: StyleErrorHandler,
   ) {
+    this.instanceId = instanceId
+    this.styleManager = styleManager
+    this.onStyleError = onStyleError
+    this.styleRenderer = new StyleRenderer(parent, instanceId, styleManager, this.styleResolver, () => {
+      this.applyInteractionTuning()
+    })
     this.parent = parent
     this.fullGraph = fullGraph
     this.fullGraphInput = fullGraphInput
@@ -88,24 +111,157 @@ export class HypertreeAdapter {
     this.loadedVertexSet = new Set(this.persistent.vertexIds)
 
     const edgeState = {
+      instanceId: this.instanceId,
       getGraphEdges: () => (this.deferGraphEdges ? [] : this.filterEdges()),
       resolveNode: (id: string) => this.index.get(id),
-      selected: new Set<string>(),
+      selected: this.selection,
       highlighted: new Set<string>(),
-      strokeForRelation: (_relation: string, edge: ResolvedGraphEdge) => {
-        const fromId = graphIdOfNode(edge.source) || ''
-        const toId = graphIdOfNode(edge.target) || ''
-        const role = edgeRoleRelativeToFocus(this.currentFocus, fromId, toId)
-        return role === 'internal' ? FADED_STROKE : ROLE_STROKE[role]
-      },
-      strokeWidth: (edge: ResolvedGraphEdge) => {
-        const fromId = graphIdOfNode(edge.source) || ''
-        const toId = graphIdOfNode(edge.target) || ''
-        const role = edgeRoleRelativeToFocus(this.currentFocus, fromId, toId)
-        return role === 'internal' ? 0.0025 : 0.008
-      },
+      getEdgePaint: (edgeId: string) => this.styleRenderer.getEdgePaintCache().get(edgeId),
+      getNodePaint: (graphId: string) => this.styleRenderer.getNodePaintCache().get(graphId),
     }
     this.layer = createGraphEdgeLayer(edgeState)
+    this.nodeShapeLayer = createNodeShapeLayer({
+      instanceId: this.instanceId,
+      getPaint: (graphId) => this.styleRenderer.getNodePaintCache().get(graphId),
+    })
+  }
+
+  private hypertreeDrawContext(): {
+    data: { each: (fn: (n: unknown) => void) => void }
+    model: { draw: { node: { r: (u: unknown, d: unknown) => number } } }
+    unitdisk: unknown
+  } | null {
+    type DrawModel = { draw: { node: { r: (u: unknown, d: unknown) => number } } }
+    const layerView = (this.layer as { view?: { model?: DrawModel } }).view
+    const model = layerView?.model ?? (this.ht as { model?: DrawModel }).model
+    if (!model?.draw?.node || !this.ht?.data) return null
+    return { data: this.ht.data, model, unitdisk: this.ht.unitdisk }
+  }
+
+  applyInteractionTuning(): void {
+    if (!this.ht) return
+    const dur = this.styleRenderer.animationDuration()
+    const anim = (this.ht as { args?: { interaction?: { animation?: { duration?: number } } } }).args?.interaction
+      ?.animation
+    if (anim) anim.duration = dur
+    this.styleRenderer.applyCssVars()
+  }
+
+  getStyleEpoch(): number {
+    return this.styleManager.getEpoch()
+  }
+
+  setSelection(ids: Iterable<string>): void {
+    this.selection.clear()
+    for (const id of ids) this.selection.add(id)
+    this.scheduleStyleRefresh()
+  }
+
+  getSelection(): string[] {
+    return [...this.selection].sort()
+  }
+
+  setSelectionToggleHandler(h: SelectionToggleHandler): void {
+    this.selectionToggleHandler = h
+  }
+
+  applyStylesFromManager(): void {
+    const svg = this.parent.querySelector('svg')
+    if (!svg || !this.ht) return
+    this.scanHover()
+    const env = this.styleResolverEnv()
+    this.styleResolver.refreshCaches(env)
+    const drawCtx = this.hypertreeDrawContext()
+    if (!drawCtx) return
+    this.refreshLabelLayerBackgrounds()
+    this.styleRenderer.resolveAll(env, drawCtx, this.index, svg as SVGSVGElement)
+    this.nodeShapeLayer.update.data()
+    this.syncGraphEdges()
+    this.applyInteractionTuning()
+    const stroke = this.styleManager.getResolved().edges.stroke
+    ensureGraphEdgeMarkers(svg as SVGSVGElement, this.instanceId, stroke)
+  }
+
+  scheduleStyleRefresh(): void {
+    this.styleManager.refreshStyles()
+  }
+
+  private styleResolverEnv() {
+    return {
+      graph: this.mountGraph,
+      graphInput: this.fullGraphInput,
+      persistent: this.persistent,
+      focusId: this.currentFocus,
+      selection: this.selection,
+      hoveredId: this.hoveredId,
+      focusNeighborIds: this.currentFocusNeighborSet,
+      mountedIds: this.loadedVertexSet,
+      style: this.styleManager.getResolved(),
+      nodeStyleFn: this.styleManager.getNodeStyleFn(),
+      edgeStyleFn: this.styleManager.getEdgeStyleFn(),
+      labelFormatter: this.styleManager.getLabelFormatter(),
+      onStyleFnError: (error: Error) => this.onStyleError?.(error),
+    }
+  }
+
+  private scanHover(): void {
+    let found: string | null = null
+    this.ht?.data?.each((n: unknown) => {
+      if ((n as { underMouse?: boolean }).underMouse) found = graphIdOfNode(n)
+    })
+    this.hoveredId = found
+  }
+
+  private finalizeSvgIds(): void {
+    const svg = this.parent.querySelector('svg')
+    if (!svg) return
+    prefixSvgIds(svg as SVGSVGElement, this.instanceId)
+    rewriteGraphEdgeGroupId(svg as SVGSVGElement, this.instanceId)
+    const stroke = this.styleManager.getResolved().edges.stroke
+    ensureGraphEdgeMarkers(svg as SVGSVGElement, this.instanceId, stroke)
+  }
+
+  private pickGraphIdFromEvent(ev: PointerEvent): string | null {
+    const target = ev.target as Element | null
+    if (target) {
+      const labeled = target.closest('text.caption[data-poincare-node-id]')
+      if (labeled) {
+        const id = labeled.getAttribute('data-poincare-node-id')
+        if (id) return id
+      }
+      const hit = target.closest(
+        `[id$="-nodes"] circle, #nodes circle, [id$="-nodes"] .mouse-circle, #nodes .mouse-circle`,
+      )
+      if (hit) {
+        const id = graphIdOfNode((hit as unknown as { __data__?: unknown }).__data__)
+        if (id) return id
+      }
+    }
+    return this.pickGraphIdAtClientPoint(ev.clientX, ev.clientY)
+  }
+
+  private pickGraphIdAtClientPoint(clientX: number, clientY: number): string | null {
+    const svg = this.parent.querySelector('svg')
+    if (!svg) return null
+    let best: { id: string; d: number } | null = null
+    for (const c of svg.querySelectorAll(`${nodesLayerSelector(this.instanceId)} circle`)) {
+      const id = graphIdOfNode((c as unknown as { __data__?: unknown }).__data__)
+      if (!id) continue
+      const r = c.getBoundingClientRect()
+      if (r.width < 0.5) continue
+      const cx = r.x + r.width / 2
+      const cy = r.y + r.height / 2
+      const rad = Math.max(r.width, r.height) / 2 + 2
+      const d = Math.hypot(clientX - cx, clientY - cy)
+      if (d <= rad && (!best || d < best.d)) best = { id, d }
+    }
+    return best?.id ?? null
+  }
+
+  private refreshLabelLayerBackgrounds(): void {
+    const layers = (this.ht as { layerStack?: { layers?: Record<string, { update?: { style?: () => void } }> } })
+      ?.layerStack?.layers
+    layers?.labels?.update?.style?.()
   }
 
   getFocusId(): string {
@@ -153,11 +309,58 @@ export class HypertreeAdapter {
     this.ht.stopAnimation?.()
     this.deferGraphEdges = false
     this.initialMountMs = performance.now() - mountT0
-    const svg = this.parent.querySelector('svg')
-    if (svg) ensureGraphEdgeMarkers(svg as SVGSVGElement)
+    this.finalizeSvgIds()
     this.rebuildNodeIndex()
-    this.parent.addEventListener('pointerup', () => requestAnimationFrame(() => this.syncGraphEdges()))
-    this.parent.addEventListener('pointerleave', () => requestAnimationFrame(() => this.syncGraphEdges()))
+    this.pointerDownListener = (ev: PointerEvent) => {
+      if (ev.shiftKey) {
+        this.suppressNextClick = true
+        ev.preventDefault()
+        ev.stopPropagation()
+      }
+      this.pointerTargetId = this.pickGraphIdFromEvent(ev)
+    }
+    this.pointerMoveListener = (ev: PointerEvent) => {
+      const id = this.pickGraphIdFromEvent(ev)
+      if (id) {
+        this.pointerTargetId = id
+        this.hoveredId = id
+      } else {
+        this.pointerTargetId = null
+        this.hoveredId = null
+      }
+    }
+    this.pointerUpListener = (ev: PointerEvent) => {
+      if (ev.shiftKey) {
+        this.suppressNextClick = true
+        ev.preventDefault()
+        ev.stopPropagation()
+        if (this.pointerTargetId && this.selectionToggleHandler) {
+          this.selectionToggleHandler(this.pointerTargetId)
+        }
+      }
+      requestAnimationFrame(() => {
+        this.scanHover()
+        this.nodeShapeLayer.update.transformation()
+        const svg = this.parent.querySelector('svg')
+        if (svg) this.styleRenderer.paintDomTransforms(this.ht, svg as SVGSVGElement)
+      })
+    }
+    this.pointerLeaveListener = () => {
+      this.hoveredId = null
+      this.pointerTargetId = null
+    }
+    this.clickCaptureListener = (ev: MouseEvent) => {
+      if (ev.shiftKey) {
+        this.suppressNextClick = true
+        ev.preventDefault()
+        ev.stopPropagation()
+      }
+    }
+    this.parent.addEventListener('pointerdown', this.pointerDownListener, true)
+    this.parent.addEventListener('pointermove', this.pointerMoveListener)
+    this.parent.addEventListener('pointerup', this.pointerUpListener, true)
+    this.parent.addEventListener('click', this.clickCaptureListener, true)
+    this.parent.addEventListener('pointerleave', this.pointerLeaveListener)
     this.applySemanticsAndSync(focusId)
     const startNode = this.index.get(focusId)
     if (startNode && focusId !== this.sessionTreeRoot) {
@@ -294,6 +497,11 @@ export class HypertreeAdapter {
       this.layer.bindView(ctx)
       return this.layer
     })
+    const labelsIdx = withEdges.findIndex((x) => typeof x === 'object' && x && (x as { name?: string }).name === 'labels')
+    withEdges.splice(labelsIdx >= 0 ? labelsIdx : withEdges.length, 0, (ctx: unknown) => {
+      this.nodeShapeLayer.bindView(ctx)
+      return this.nodeShapeLayer
+    })
     return withEdges.map((item) => {
       if (typeof item !== 'object' || !item) return item
       const name = (item as { name?: string }).name
@@ -306,14 +514,31 @@ export class HypertreeAdapter {
       if (name === 'labels' && this.viewOptions.labels === 'off') {
         return { ...item, options: { ...(item as { options?: object }).options, hidden: true } }
       }
+      if (name === 'labels') {
+        return {
+          ...item,
+          options: {
+            ...(item as { options?: Record<string, unknown> }).options,
+            background: (n: unknown) => {
+              const id = graphIdOfNode(n)
+              if (!id || id !== this.currentFocus) return false
+              const focused = this.styleManager.getResolved().labels.states.focused
+              if (typeof focused.background === 'string' && focused.background) return focused.background
+              return this.styleManager.getTheme() === 'dark' ? '#1e2430' : true
+            },
+          },
+        }
+      }
       return item
     })
   }
 
   private makeModelPersistent() {
-    const stackBase = (hyt.defaultLayers().slice() as unknown[]).filter(
-      (s) => !(typeof s === 'object' && s && (s as { name?: string }).name === 'stem-arc'),
-    )
+    const stackBase = (hyt.defaultLayers().slice() as unknown[]).filter((s) => {
+      if (!(typeof s === 'object' && s)) return true
+      const name = (s as { name?: string }).name
+      return name !== 'stem-arc' && name !== 'link-arcs'
+    })
     const stackPersistent = stackBase.filter(
       (s) =>
         !(
@@ -330,11 +555,12 @@ export class HypertreeAdapter {
       node.precalc.clickable = true
     }
     const stackPersistentWithEdges = this.patchStack(stackPersistent)
+    const anim = this.styleRenderer.animationDuration()
     return {
       view: { renderer: 'svg' as const, transition: false },
       navigation: { start: { type: 'fit' as const }, origin: 'center' as const },
       interaction: {
-        animation: { duration: 350, far: 'geodesic' as const, speed: null },
+        animation: { duration: anim, far: 'geodesic' as const, speed: null },
         highlight: {
           node: this.viewOptions.labels === 'priority' ? ('center' as const) : ('mousehover' as const),
           update: 'live' as const,
@@ -343,6 +569,10 @@ export class HypertreeAdapter {
         click: {
           action: 'none',
           onClick: (node: unknown) => {
+            if (this.suppressNextClick) {
+              this.suppressNextClick = false
+              return
+            }
             const id = graphIdOfNode(node)
             if (!id || !this.nodeClickHandler) return
             void Promise.resolve().then(() => this.nodeClickHandler!(id))
@@ -367,9 +597,11 @@ export class HypertreeAdapter {
 
   syncGraphEdges(): void {
     this.flushView()
-    this.layer.update.data()
+    this.nodeShapeLayer.update.transformation()
     this.layer.update.transformation()
     this.layer.update.style()
+    const svg = this.parent.querySelector('svg')
+    if (svg) this.styleRenderer.paintDomTransforms(this.ht, svg as SVGSVGElement)
   }
 
   private applySemanticsAndSync(graphId: string) {
@@ -378,8 +610,11 @@ export class HypertreeAdapter {
     applyFocusSemantics(this.ht, this.fullGraph, graphId)
     this.ht.api.refreshNodeFlags()
     this.flushView()
-    this.syncGraphEdges()
-    requestAnimationFrame(() => this.syncGraphEdges())
+    this.applyStylesFromManager()
+    requestAnimationFrame(() => {
+      this.syncGraphEdges()
+      this.applyStylesFromManager()
+    })
   }
 
   private async swapModel(): Promise<void> {
@@ -393,6 +628,7 @@ export class HypertreeAdapter {
     this.flushView()
     await waitHypertreeIdle(this.ht)
     this.rebuildNodeIndex()
+    this.finalizeSvgIds()
     this.applySemanticsAndSync(this.currentFocus)
     this.syncGraphEdges()
   }
@@ -429,7 +665,7 @@ export class HypertreeAdapter {
     return {
       mechanism,
       ms,
-      renderedCenterDistance: renderedCenterDistance(this.ht, this.parent, this.index, targetId),
+      renderedCenterDistance: renderedCenterDistance(this.ht, this.parent, this.index, targetId, this.instanceId),
       ...extra,
     }
   }
@@ -505,6 +741,17 @@ export class HypertreeAdapter {
   }
 
   destroy(): void {
+    if (this.pointerDownListener) this.parent.removeEventListener('pointerdown', this.pointerDownListener, true)
+    if (this.pointerMoveListener) this.parent.removeEventListener('pointermove', this.pointerMoveListener)
+    if (this.pointerUpListener) this.parent.removeEventListener('pointerup', this.pointerUpListener, true)
+    if (this.clickCaptureListener) this.parent.removeEventListener('click', this.clickCaptureListener, true)
+    if (this.pointerLeaveListener) this.parent.removeEventListener('pointerleave', this.pointerLeaveListener)
+    this.pointerDownListener = null
+    this.pointerMoveListener = null
+    this.pointerUpListener = null
+    this.clickCaptureListener = null
+    this.pointerLeaveListener = null
+    this.styleRenderer.destroy()
     this.ht?.stopAnimation?.()
     this.parent.replaceChildren()
   }

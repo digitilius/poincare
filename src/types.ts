@@ -89,10 +89,12 @@ export interface PoincareDiagnostics {
   visualCenterId: PoincareNodeId | null
   mountedNodeCount: number
   rebuildCount: number
+  styleEpoch: number
   lastMechanism: string | null
   renderedCenterDistance: number | null
   initialMountMs: number | null
   options: PoincareViewOptions
+  theme: string
 }
 
 export interface PoincareFocusOptions {
@@ -112,6 +114,8 @@ export interface PoincareViewerOptions {
   initialFocus?: PoincareNodeId
   mount?: PoincareMountPolicy
   view?: Partial<PoincareViewOptions>
+  theme?: import('./style/types.js').PoincareThemeName
+  style?: import('./style/types.js').PoincareStyleInput
   width?: number
   height?: number
 }
@@ -122,6 +126,7 @@ export type PoincareEventMap = {
   neighborhoodChanged: PoincareNeighborhood
   historyChanged: { canBack: boolean; canForward: boolean }
   optionsChanged: PoincareViewOptions
+  selectionChange: { selection: PoincareNodeId[] }
   error: { error: Error }
   destroyed: undefined
 }

@@ -1,15 +1,72 @@
 @import 'd3-hypertree/dist/d3-hypertree-light.css';
 
-.poincare-viewer svg {
+.poincare-viewer[data-poincare-instance] {
+  --pnc-disk-bg: #ffffff;
+  --pnc-disk-border: #d0d0d0;
+  --pnc-disk-border-width: 1px;
+  --pnc-label-color: #333333;
+  --pnc-label-font: system-ui, sans-serif;
+  --pnc-label-size: 11px;
+  --pnc-label-focus-bg: #1e2430;
+  --pnc-label-focus-border: #4dabf7;
+  --pnc-label-focus-color: #f8f9fa;
+  --pnc-label-focus-pill-bg: var(--pnc-label-focus-bg);
+  --pnc-label-focus-pill-border: var(--pnc-label-focus-border);
+  --pnc-transition-ms: 0ms;
+  background: var(--pnc-disk-bg);
+}
+
+.poincare-viewer[data-poincare-instance] svg {
   max-width: 100%;
   max-height: 100%;
 }
 
-.poincare-viewer .graph-edges path.graph-edge {
+.poincare-viewer[data-poincare-instance] .graph-edges path.graph-edge {
+  pointer-events: none;
+  transition: stroke-opacity var(--pnc-transition-ms) ease-out;
+}
+
+.poincare-viewer[data-poincare-instance] .poincare-node-shapes {
   pointer-events: none;
 }
 
-/* Hide hypertree stem arcs (overlay edges replace tree stems for graph mode). */
-.poincare-viewer #stem-arcs {
+.poincare-viewer[data-poincare-instance] text.caption {
+  fill: var(--pnc-label-color);
+  font-family: var(--pnc-label-font);
+}
+
+.poincare-viewer[data-poincare-theme='dark'] text.caption {
+  stroke: none;
+  stroke-width: 0;
+  paint-order: fill;
+}
+
+.poincare-viewer[data-poincare-theme='dark'] text.caption.pnc-label-pill {
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+
+.poincare-viewer[data-poincare-theme='dark'] svg rect.caption-background,
+.poincare-viewer[data-poincare-theme='dark'] svg rect.caption-hover {
+  fill: var(--pnc-label-focus-bg, #1e2430);
+  stroke: var(--pnc-label-focus-border, #4dabf7);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.poincare-viewer[data-poincare-theme='dark'] svg text.caption[data-poincare-focus='1'] {
+  fill: var(--pnc-label-focus-color, #f8f9fa);
+}
+
+/* Hide hypertree stem arcs and built-in link arcs (Poincaré graph-edge overlay draws all edges). */
+.poincare-viewer[data-poincare-instance] [id$='-stem-arcs'],
+.poincare-viewer[data-poincare-instance] #stem-arcs,
+.poincare-viewer[data-poincare-instance] [id$='-link-arcs'],
+.poincare-viewer[data-poincare-instance] #link-arcs {
   display: none;
+}
+
+.poincare-viewer.poincare-reduced-motion[data-poincare-instance] * {
+  animation: none !important;
+  transition-duration: 0ms !important;
 }

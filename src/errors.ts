@@ -9,6 +9,7 @@ export type PoincareErrorCode =
   | 'UNKNOWN_FOCUS'
   | 'FOCUS_HIDDEN_HUB'
   | 'DESTROYED'
+  | 'STYLE_INVALID'
 
 export class PoincareError extends Error {
   readonly code: PoincareErrorCode

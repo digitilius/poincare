@@ -1,4 +1,5 @@
 import type { InternalGraph } from '../graph/model.js'
+import { nodesLayerSelector } from '../instance/svg-ids.js'
 import { GraphNodeIndex } from './node-index.js'
 
 export const RENDERED_CENTER_THRESHOLD = 0.05
@@ -104,11 +105,13 @@ export function nodeCircleForGraphId(
   svg: SVGSVGElement,
   index: GraphNodeIndex,
   targetGraphId: string,
+  instanceId?: string,
 ): SVGCircleElement | null {
   lastCircleResolveMethod = null
   const n = index.get(targetGraphId)
   if (!n) return null
-  const circles = [...svg.querySelectorAll('#nodes circle')] as SVGCircleElement[]
+  const nodeSel = instanceId ? `${nodesLayerSelector(instanceId)} circle` : '#nodes circle'
+  const circles = [...svg.querySelectorAll(nodeSel)] as SVGCircleElement[]
   if (!circles.length) return null
   const byDatum = circles.find((c) => {
     const datum = (c as unknown as { __data__?: unknown }).__data__
@@ -165,11 +168,12 @@ export function renderedCenterDistance(
   treeRoot: HTMLElement | null,
   index: GraphNodeIndex,
   targetGraphId: string,
+  instanceId?: string,
 ): number | null {
   if (!treeRoot) return null
   const svg = treeRoot.querySelector('svg')
   if (!svg) return null
-  const circle = nodeCircleForGraphId(svg as SVGSVGElement, index, targetGraphId)
+  const circle = nodeCircleForGraphId(svg as SVGSVGElement, index, targetGraphId, instanceId)
   takeCircleResolveMethod()
   if (!circle) return null
   const svgRect = svg.getBoundingClientRect()
@@ -189,21 +193,39 @@ export function isCaptionVisible(treeRoot: HTMLElement, index: GraphNodeIndex, g
   return [...svg.querySelectorAll('text.caption')].some((t) => t.textContent === label)
 }
 
-export function nodeDiskDiameterPx(treeRoot: HTMLElement, index: GraphNodeIndex, graphId: string): number | null {
+export function nodeDiskDiameterPx(
+  treeRoot: HTMLElement,
+  index: GraphNodeIndex,
+  graphId: string,
+  instanceId?: string,
+): number | null {
   const svg = treeRoot.querySelector('svg')
   if (!svg) return null
-  const circle = nodeCircleForGraphId(svg as SVGSVGElement, index, graphId)
+  const circle = nodeCircleForGraphId(svg as SVGSVGElement, index, graphId, instanceId)
   takeCircleResolveMethod()
   if (!circle) return null
   const b = circle.getBoundingClientRect()
   return Math.min(b.width, b.height)
 }
 
-export function isNodeDiskVisible(treeRoot: HTMLElement, index: GraphNodeIndex, graphId: string): boolean {
-  const d = nodeDiskDiameterPx(treeRoot, index, graphId)
+export function isNodeDiskVisible(
+  treeRoot: HTMLElement,
+  index: GraphNodeIndex,
+  graphId: string,
+  instanceId?: string,
+): boolean {
+  const d = nodeDiskDiameterPx(treeRoot, index, graphId, instanceId)
   return d !== null && d >= MIN_SHOWN_DISK_PX
 }
 
-export function isNeighborShownInView(treeParent: HTMLElement, index: GraphNodeIndex, neighborId: string): boolean {
-  return isCaptionVisible(treeParent, index, neighborId) || isNodeDiskVisible(treeParent, index, neighborId)
+export function isNeighborShownInView(
+  treeParent: HTMLElement,
+  index: GraphNodeIndex,
+  neighborId: string,
+  instanceId?: string,
+): boolean {
+  return (
+    isCaptionVisible(treeParent, index, neighborId) ||
+    isNodeDiskVisible(treeParent, index, neighborId, instanceId)
+  )
 }

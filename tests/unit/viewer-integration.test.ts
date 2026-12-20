@@ -43,6 +43,9 @@ vi.mock('../../src/adapter/hypertree-adapter.js', () => ({
       focusId = startFocus
     }
     setNodeClickHandler() {}
+    setSelectionToggleHandler() {}
+    setSelection() {}
+    applyStylesFromManager() {}
     async init(id: string) {
       focusId = id
     }
@@ -84,6 +87,9 @@ vi.mock('../../src/adapter/hypertree-adapter.js', () => ({
       return { mechanism: 'c-goto' as const, ms: 1, renderedCenterDistance: 0 }
     }
     async applyViewOptionChange() {}
+    getStyleEpoch() {
+      return 0
+    }
     destroy() {}
   },
 }))

@@ -26,3 +26,14 @@ export type {
   PoincareEventMap,
 } from './types.js'
 export type { PoincareErrorCode } from './errors.js'
+export type {
+  PoincareThemeName,
+  PoincareStyleInput,
+  PoincareStyleConfig,
+  NodeStyleFn,
+  EdgeStyleFn,
+  LabelFormatter,
+  NodeStyleContext,
+  EdgeStyleContext,
+  NodeShape,
+} from './style/types.js'

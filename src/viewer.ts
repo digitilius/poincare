@@ -6,6 +6,9 @@ import { indexGraph } from './graph/model.js'
 import { buildNeighborhood } from './graph/neighborhood.js'
 import { validateGraph } from './graph/validate.js'
 import { FocusHistory } from './history.js'
+import { createInstanceId } from './instance/id.js'
+import { StyleManager } from './style/manager.js'
+import type { PoincareStyleInput, PoincareThemeName } from './style/types.js'
 import {
   DEFAULT_VIEW_OPTIONS,
   type PoincareDiagnostics,
@@ -22,6 +25,7 @@ type EventHandler<K extends keyof PoincareEventMap> = (payload: PoincareEventMap
 
 export class PoincareViewer {
   readonly ready: Promise<void>
+  readonly instanceId: string
 
   private destroyed = false
   private graph: PoincareGraphInput
@@ -30,6 +34,8 @@ export class PoincareViewer {
   private sessionRootId: string
   private adapter!: HypertreeAdapter
   private history!: FocusHistory
+  private styleManager!: StyleManager
+  private selection = new Set<string>()
   private lastRenderedCenterDistance: number | null = null
   private lastMechanism: string | null = null
   private queue: Promise<unknown> = Promise.resolve()
@@ -40,7 +46,9 @@ export class PoincareViewer {
 
   constructor(options: PoincareViewerOptions) {
     this.container = options.container
+    this.instanceId = createInstanceId()
     this.container.classList.add('poincare-viewer')
+    this.container.dataset.poincareInstance = this.instanceId
     const w = options.width ?? 900
     const h = options.height ?? 900
     this.container.style.width = `${w}px`
@@ -60,6 +68,7 @@ export class PoincareViewer {
     }
 
     this.history = new FocusHistory(focusId)
+    this.styleManager = new StyleManager(options.theme, options.style)
 
     this.ready = new Promise<void>((res, rej) => {
       this.readyResolve = res
@@ -84,7 +93,18 @@ export class PoincareViewer {
       this.viewOptions,
       pack,
       this.mountPolicy,
+      this.instanceId,
+      this.styleManager,
+      (error) => this.emit('error', { error }),
     )
+    this.styleManager.setOnApply(() => {
+      if (!this.destroyed) this.adapter.applyStylesFromManager()
+    })
+    this.adapter.setSelectionToggleHandler((id) => {
+      void this.enqueue(async () => {
+        this.toggleSelection(id)
+      })
+    })
     this.adapter.setNodeClickHandler((id) => {
       void this.enqueue(() => this.navigateFocus(id).then(() => undefined))
     })
@@ -93,6 +113,17 @@ export class PoincareViewer {
     this.emit('ready', undefined)
     this.emitNeighborhood()
     this.emitHistory()
+  }
+
+  private toggleSelection(id: string): void {
+    if (this.selection.has(id)) this.selection.delete(id)
+    else this.selection.add(id)
+    this.adapter.setSelection(this.selection)
+    this.emitSelection()
+  }
+
+  private emitSelection(): void {
+    this.emit('selectionChange', { selection: this.getSelection() })
   }
 
   private emit<K extends keyof PoincareEventMap>(type: K, payload: PoincareEventMap[K]): void {
@@ -151,10 +182,12 @@ export class PoincareViewer {
       visualCenterId: this.getVisualCenterId(),
       mountedNodeCount: this.adapter?.getMountGraph().nodes.length ?? 0,
       rebuildCount: this.adapter?.getRebuildCount() ?? 0,
+      styleEpoch: this.adapter?.getStyleEpoch() ?? this.styleManager?.getEpoch() ?? 0,
       lastMechanism: this.lastMechanism,
       renderedCenterDistance: this.lastRenderedCenterDistance,
       initialMountMs: this.adapter?.initialMountMs ?? null,
       options: this.getOptions(),
+      theme: this.getTheme(),
     }
   }
 
@@ -174,8 +207,93 @@ export class PoincareViewer {
       mountedSet,
       hubsMode: this.viewOptions.hubs,
       mount: this.mountPolicy,
-      visibleInView: (id) => isNeighborShownInView(this.container, index, id),
+      visibleInView: (id) => isNeighborShownInView(this.container, index, id, this.instanceId),
     })
+  }
+
+  getTheme(): PoincareThemeName {
+    this.assertAlive()
+    return this.styleManager.getTheme()
+  }
+
+  setTheme(theme: PoincareThemeName): void {
+    this.assertAlive()
+    this.styleManager.setTheme(theme)
+  }
+
+  setStyle(style: PoincareStyleInput): void {
+    this.assertAlive()
+    this.styleManager.setStyle(style)
+  }
+
+  updateStyle(partial: PoincareStyleInput): void {
+    this.assertAlive()
+    this.styleManager.updateStyle(partial)
+  }
+
+  getStyle(): import('./style/types.js').PoincareStyleConfig {
+    this.assertAlive()
+    return this.styleManager.getResolved()
+  }
+
+  resetStyle(): void {
+    this.assertAlive()
+    this.styleManager.resetStyle()
+  }
+
+  exportStyle(): string {
+    this.assertAlive()
+    return this.styleManager.exportStyle()
+  }
+
+  importStyle(json: string): void {
+    this.assertAlive()
+    this.styleManager.importStyle(json)
+  }
+
+  setNodeStyle(fn: import('./style/types.js').NodeStyleFn | null): void {
+    this.assertAlive()
+    this.styleManager.setNodeStyle(fn)
+  }
+
+  setEdgeStyle(fn: import('./style/types.js').EdgeStyleFn | null): void {
+    this.assertAlive()
+    this.styleManager.setEdgeStyle(fn)
+  }
+
+  setLabelFormatter(fn: import('./style/types.js').LabelFormatter | null): void {
+    this.assertAlive()
+    this.styleManager.setLabelFormatter(fn)
+  }
+
+  refreshStyles(): void {
+    this.assertAlive()
+    this.styleManager.refreshStyles()
+  }
+
+  select(ids: string[]): void {
+    this.assertAlive()
+    for (const id of ids) this.selection.add(id)
+    this.adapter.setSelection(this.selection)
+    this.emitSelection()
+  }
+
+  deselect(ids: string[]): void {
+    this.assertAlive()
+    for (const id of ids) this.selection.delete(id)
+    this.adapter.setSelection(this.selection)
+    this.emitSelection()
+  }
+
+  clearSelection(): void {
+    this.assertAlive()
+    this.selection.clear()
+    this.adapter.setSelection(this.selection)
+    this.emitSelection()
+  }
+
+  getSelection(): string[] {
+    return [...this.selection].sort()
   }
 
   private emitNeighborhood(): void {
@@ -275,7 +393,21 @@ export class PoincareViewer {
   destroy(): void {
     if (this.destroyed) return
     this.destroyed = true
+    this.styleManager.destroy()
     this.adapter?.destroy()
+    delete this.container.dataset.poincareInstance
+    this.container.classList.remove('poincare-viewer', 'poincare-reduced-motion')
+    for (const prop of [
+      '--pnc-disk-bg',
+      '--pnc-disk-border',
+      '--pnc-disk-border-width',
+      '--pnc-label-color',
+      '--pnc-label-font',
+      '--pnc-label-size',
+      '--pnc-transition-ms',
+    ]) {
+      this.container.style.removeProperty(prop)
+    }
     this.container.replaceChildren()
     this.listeners.clear()
     this.emit('destroyed', undefined)
