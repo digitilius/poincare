@@ -29,15 +29,14 @@ await writeFile(
 
 await writeFile(
   join(smoke, 'smoke.mjs'),
-  `import { PoincareViewer, buildPersistentSpanningTree } from '@digitilius/poincare'
-const g = {
+  `import { PoincareViewer, DEFAULT_VIEW_OPTIONS, validateGraph } from '@digitilius/poincare'
+const g = validateGraph({
   nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }],
   edges: [{ id: 'e', source: 'a', target: 'b', directed: true }],
-}
-const tree = buildPersistentSpanningTree(g, 'a')
-if (tree.vertexIds.length !== 2) throw new Error('spanning tree failed')
+})
+if (DEFAULT_VIEW_OPTIONS.hubs !== 'hide') throw new Error('DEFAULT_VIEW_OPTIONS')
 void PoincareViewer
-console.log('consumer-smoke: ok, tree nodes', tree.vertexIds.length)
+console.log('consumer-smoke: ok, nodes', g.nodes.length)
 `,
 )
 

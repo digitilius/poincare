@@ -11,6 +11,7 @@ import {
   type PoincareDiagnostics,
   type PoincareEventMap,
   type PoincareFocusOptions,
+  type PoincareFocusResult,
   type PoincareGraphInput,
   type PoincareNeighborhood,
   type PoincareViewOptions,
@@ -78,14 +79,14 @@ export class PoincareViewer {
       this.container,
       full,
       this.graph,
-      this.sessionRootId,
+      pack.sessionRootId,
       focusId,
       this.viewOptions,
       pack,
       this.mountPolicy,
     )
     this.adapter.setNodeClickHandler((id) => {
-      void this.enqueue(() => this.navigateFocus(id))
+      void this.enqueue(() => this.navigateFocus(id).then(() => undefined))
     })
     await this.adapter.init(focusId)
     this.readyResolve()
@@ -119,6 +120,19 @@ export class PoincareViewer {
     return run
   }
 
+  private focusResult(): PoincareFocusResult {
+    return {
+      focusId: this.getFocusId(),
+      mechanism: this.lastMechanism,
+      renderedCenterDistance: this.lastRenderedCenterDistance,
+      rebuildCount: this.adapter?.getRebuildCount() ?? 0,
+    }
+  }
+
+  private recordMechanism(adapterMechanism: string, rebuilt: boolean): void {
+    this.lastMechanism = rebuilt || adapterMechanism === 'c-rebuild' ? 'c-rebuild' : adapterMechanism
+  }
+
   getFocusId(): string {
     return this.adapter?.getFocusId() ?? this.history.getCurrent()
   }
@@ -139,6 +153,7 @@ export class PoincareViewer {
       rebuildCount: this.adapter?.getRebuildCount() ?? 0,
       lastMechanism: this.lastMechanism,
       renderedCenterDistance: this.lastRenderedCenterDistance,
+      initialMountMs: this.adapter?.initialMountMs ?? null,
       options: this.getOptions(),
     }
   }
@@ -171,7 +186,7 @@ export class PoincareViewer {
     this.emit('historyChanged', { canBack: this.history.canBack(), canForward: this.history.canForward() })
   }
 
-  private async navigateFocus(id: string, opts?: PoincareFocusOptions): Promise<void> {
+  private async navigateFocus(id: string, opts?: PoincareFocusOptions): Promise<PoincareFocusResult> {
     this.assertAlive()
     if (!indexGraph(this.graph).nodeById.has(id)) {
       throw new PoincareError('UNKNOWN_FOCUS', id)
@@ -179,9 +194,13 @@ export class PoincareViewer {
     if (this.viewOptions.hubs === 'hide' && isHiddenHub(this.graph, id, 'hide', this.mountPolicy)) {
       throw new PoincareError('FOCUS_HIDDEN_HUB', id)
     }
+
+    const rebuildBefore = this.adapter.getRebuildCount()
+    let remounted = false
     if (!this.adapter.isNodeMounted(id)) {
       const pack = buildMountGraphForFocus(this.graph, id, this.viewOptions.hubs, this.mountPolicy)
       await this.adapter.remountFromMountPack(pack, id)
+      remounted = true
     }
 
     const prev = this.getFocusId()
@@ -189,35 +208,42 @@ export class PoincareViewer {
     if (push && id !== prev) this.history.push(id)
 
     const step = await this.adapter.goto(id)
-    this.lastMechanism = step.mechanism
     this.lastRenderedCenterDistance = step.renderedCenterDistance
+    const rebuilt =
+      remounted || this.adapter.getRebuildCount() > rebuildBefore || step.mechanism === 'c-rebuild'
+    this.recordMechanism(step.mechanism, rebuilt)
 
     if (!this.destroyed) {
       this.emit('focusChanged', { focusId: id, previousFocusId: prev })
       this.emitNeighborhood()
       if (push && id !== prev) this.emitHistory()
     }
+    return this.focusResult()
   }
 
-  focus(id: string, opts?: PoincareFocusOptions): Promise<void> {
+  focus(id: string, opts?: PoincareFocusOptions): Promise<PoincareFocusResult> {
     return this.enqueue(() => this.navigateFocus(id, opts))
   }
 
-  back(): Promise<void> {
+  back(): Promise<PoincareFocusResult | null> {
     return this.enqueue(async () => {
       const target = this.history.backStep()
-      if (!target) return
-      await this.navigateFocus(target, { pushHistory: false })
+      if (!target) return null
+      return this.navigateFocus(target, { pushHistory: false })
+    }).then((r) => {
       this.emitHistory()
+      return r
     })
   }
 
-  forward(): Promise<void> {
+  forward(): Promise<PoincareFocusResult | null> {
     return this.enqueue(async () => {
       const target = this.history.forwardStep()
-      if (!target) return
-      await this.navigateFocus(target, { pushHistory: false })
+      if (!target) return null
+      return this.navigateFocus(target, { pushHistory: false })
+    }).then((r) => {
       this.emitHistory()
+      return r
     })
   }
 
@@ -226,6 +252,7 @@ export class PoincareViewer {
       const prev = { ...this.viewOptions }
       const next = { ...this.viewOptions, ...partial }
       this.viewOptions = next
+      const rebuildBefore = this.adapter.getRebuildCount()
 
       if (next.hubs !== prev.hubs) {
         const pack = buildMountGraph(this.graph, this.sessionRootId, next.hubs, this.mountPolicy)
@@ -234,6 +261,10 @@ export class PoincareViewer {
         await this.adapter.remountFromMountPack(pack, preserve)
       } else {
         await this.adapter.applyViewOptionChange(prev, next)
+      }
+
+      if (this.adapter.getRebuildCount() > rebuildBefore) {
+        this.lastMechanism = 'c-rebuild'
       }
 
       this.emit('optionsChanged', this.getOptions())
@@ -248,6 +279,6 @@ export class PoincareViewer {
     this.container.replaceChildren()
     this.listeners.clear()
     this.emit('destroyed', undefined)
-    this.queue = Promise.reject(new PoincareError('DESTROYED'))
+    this.queue = this.queue.catch(() => {})
   }
 }

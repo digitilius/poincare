@@ -22,19 +22,28 @@ describe('static boundaries', () => {
     }
   })
 
-  it('demos do not import d3-hypertree', async () => {
+  async function allDemoStatic(dir: string, out: string[] = []): Promise<string[]> {
+    for (const ent of await readdir(dir, { withFileTypes: true })) {
+      const p = join(dir, ent.name)
+      if (ent.isDirectory()) await allDemoStatic(p, out)
+      else if (ent.name.endsWith('.ts') || ent.name.endsWith('.html') || ent.name.endsWith('.css')) out.push(p)
+    }
+    return out
+  }
+
+  it('demos do not reference d3-hypertree or hypertree internals', async () => {
     const dirs = ['demos', 'consumer-smoke']
+    const forbidden = /d3-hypertree|Hypertree|mergeId|unitdisk|gotoNode/
     for (const d of dirs) {
       let files: string[] = []
       try {
-        files = await allTsFiles(join(process.cwd(), d))
+        files = await allDemoStatic(join(process.cwd(), d))
       } catch {
         continue
       }
       for (const f of files) {
         const text = await readFile(f, 'utf8')
-        expect(text.includes('d3-hypertree')).toBe(false)
-        expect(/Hypertree|mergeId|unitdisk|gotoNode/.test(text)).toBe(false)
+        expect(forbidden.test(text), `forbidden reference in ${f}`).toBe(false)
       }
     }
   })

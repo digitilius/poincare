@@ -1,0 +1,33 @@
+{
+  "source": "star-tree-temp@ee4f622af43d9f5c394fd54b2afd441c3f3727dd",
+  "viewport": "1280x960",
+  "initialMountMs": 176.29999999981374,
+  "mountedVertexCount": 1555,
+  "rebuildCountAfterMount": 0,
+  "focusId": "org.springframework.context.support.AbstractApplicationContext",
+  "transitions": {
+    "aacToArac": {
+      "target": "org.springframework.context.support.AbstractRefreshableApplicationContext",
+      "wallMs": 745,
+      "ms": 736.5,
+      "gotoSettleMs": 500,
+      "mechanism": "c-goto",
+      "rebuildCount": 0,
+      "renderedCenterDistance": 0,
+      "visibleNodes": 1309,
+      "visibleEdgePaths": 16
+    },
+    "aacToDlbf": {
+      "target": "org.springframework.beans.factory.support.DefaultListableBeanFactory",
+      "wallMs": 984,
+      "ms": 973.1000000000931,
+      "gotoSettleMs": 705.6999999997206,
+      "mechanism": "c-goto",
+      "rebuildCount": 0,
+      "renderedCenterDistance": 0,
+      "visibleNodes": 1074,
+      "visibleEdgePaths": 101
+    }
+  },
+  "continuityRetention": true
+}

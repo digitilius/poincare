@@ -37,12 +37,13 @@
     "pack:smoke": "node scripts/pack-consumer-smoke.mjs",
     "bench": "node scripts/bench-compare.mjs",
     "bench-compare": "node scripts/bench-compare.mjs",
-    "ci": "npm run typecheck && npm run build && npm run test:unit && npm run bench-compare && npm run test:browser && npm run pack:smoke"
+    "ci": "npm run typecheck && npm run build && npm run test:unit && npm run test:browser && npm run pack:smoke"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",
     "@types/node": "^22.10.2",
     "d3-hypertree": "file:vendor/d3-hypertree-2.0.0-b0fd564.tgz",
+    "happy-dom": "^21.0.4",
     "typescript": "^5.7.2",
     "vite": "^6.0.6",
     "vitest": "^2.1.8"

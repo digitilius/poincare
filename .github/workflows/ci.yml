@@ -14,5 +14,6 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npm run vendor
+      - run: cd vendor && sha256sum -c d3-hypertree.sha256
+      - run: npx playwright install --with-deps chromium
       - run: npm run ci

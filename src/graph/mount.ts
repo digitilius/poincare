@@ -49,22 +49,19 @@ export function buildMountGraph(
   }
   droppedHubIds.sort()
 
-  let mountIds: Set<PoincareNodeId>
+  if (hubsMode === 'hide' && !kept.has(sessionRootId)) {
+    throw new PoincareError('SESSION_ROOT_FILTERED', `session root filtered as hub: ${sessionRootId}`)
+  }
+
+  let mountIds: Set<PoincareNodeId> = kept
   const disconnectedAfterFilter: PoincareNodeId[] = []
 
-  if (hubsMode === 'show') {
-    mountIds = kept
-  } else {
-    if (!kept.has(sessionRootId)) {
-      throw new PoincareError('SESSION_ROOT_FILTERED', `session root filtered as hub: ${sessionRootId}`)
-    }
+  if (mount?.restrictToSessionComponent !== false && kept.has(sessionRootId)) {
     mountIds = weakComponentContaining(fullGraph, sessionRootId, kept)
-    if (mount?.restrictToSessionComponent !== false) {
-      for (const id of kept) {
-        if (!mountIds.has(id)) disconnectedAfterFilter.push(id)
-      }
-      disconnectedAfterFilter.sort()
+    for (const id of kept) {
+      if (!mountIds.has(id)) disconnectedAfterFilter.push(id)
     }
+    disconnectedAfterFilter.sort()
   }
 
   return {

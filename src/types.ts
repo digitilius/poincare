@@ -91,11 +91,19 @@ export interface PoincareDiagnostics {
   rebuildCount: number
   lastMechanism: string | null
   renderedCenterDistance: number | null
+  initialMountMs: number | null
   options: PoincareViewOptions
 }
 
 export interface PoincareFocusOptions {
   pushHistory?: boolean
+}
+
+export interface PoincareFocusResult {
+  focusId: PoincareNodeId
+  mechanism: string | null
+  renderedCenterDistance: number | null
+  rebuildCount: number
 }
 
 export interface PoincareViewerOptions {

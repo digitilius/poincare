@@ -59,8 +59,8 @@ test('spring spike4 smoke', async ({ page }) => {
   await page.selectOption('#sel-hubs', 'show')
   await page.waitForFunction(
     () => {
-      const d = (window as unknown as { poincareDemo: { getMountedCount: () => number; getRebuildCount: () => number } }).poincareDemo
-      return d.getMountedCount() === 1575 && d.getRebuildCount() === 1
+      const d = (window as unknown as { poincareDemo: { getMountedCount: () => number; getRebuildCount: () => number; getLastMechanism: () => string | null } }).poincareDemo
+      return d.getMountedCount() === 1575 && d.getRebuildCount() === 1 && d.getLastMechanism() === 'c-rebuild'
     },
     { timeout: 120_000 },
   )
@@ -68,8 +68,8 @@ test('spring spike4 smoke', async ({ page }) => {
   await page.selectOption('#sel-hubs', 'hide')
   await page.waitForFunction(
     () => {
-      const d = (window as unknown as { poincareDemo: { getMountedCount: () => number; getRebuildCount: () => number } }).poincareDemo
-      return d.getMountedCount() === 1555 && d.getRebuildCount() === 2
+      const d = (window as unknown as { poincareDemo: { getMountedCount: () => number; getRebuildCount: () => number; getLastMechanism: () => string | null } }).poincareDemo
+      return d.getMountedCount() === 1555 && d.getRebuildCount() === 2 && d.getLastMechanism() === 'c-rebuild'
     },
     { timeout: 120_000 },
   )

@@ -67,7 +67,7 @@ export function mount(el: HTMLElement) {
 
 await writeFile(
   join(outDir, 'index.html'),
-  `<!DOCTYPE html><html><body><div id="root"></div><script type="module">
+  `<!DOCTYPE html><html><head><link rel="icon" href="data:,"></head><body><div id="root"></div><script type="module">
 import { mount } from './src/app.ts'
 void (async () => {
   const v = mount(document.getElementById('root'))

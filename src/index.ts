@@ -2,9 +2,8 @@ import './poincare.css'
 
 export { PoincareViewer } from './viewer.js'
 export { validateGraph } from './graph/validate.js'
-export { buildPersistentSpanningTree } from './graph/spanning-tree.js'
-export { indexGraph } from './graph/model.js'
 export { PoincareError, PoincareGraphError } from './errors.js'
+export { DEFAULT_VIEW_OPTIONS } from './types.js'
 export type {
   PoincareNode,
   PoincareEdge,
@@ -23,7 +22,7 @@ export type {
   PoincareAbsenceReason,
   PoincareDiagnostics,
   PoincareFocusOptions,
+  PoincareFocusResult,
   PoincareEventMap,
-  DEFAULT_VIEW_OPTIONS,
 } from './types.js'
 export type { PoincareErrorCode } from './errors.js'
