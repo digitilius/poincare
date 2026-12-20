@@ -7,9 +7,11 @@
   --pnc-label-color: #333333;
   --pnc-label-font: system-ui, sans-serif;
   --pnc-label-size: 11px;
-  --pnc-label-focus-pill-bg: #1e2430;
-  --pnc-label-focus-pill-border: #4dabf7;
+  --pnc-label-focus-bg: #1e2430;
+  --pnc-label-focus-border: #4dabf7;
   --pnc-label-focus-color: #f8f9fa;
+  --pnc-label-focus-pill-bg: var(--pnc-label-focus-bg);
+  --pnc-label-focus-pill-border: var(--pnc-label-focus-border);
   --pnc-transition-ms: 0ms;
   background: var(--pnc-disk-bg);
 }
@@ -44,15 +46,16 @@
   stroke-linejoin: round;
 }
 
-.poincare-viewer[data-poincare-theme='dark'] svg rect.caption-background {
-  fill: var(--pnc-label-focus-pill-bg);
-  stroke: var(--pnc-label-focus-pill-border);
+.poincare-viewer[data-poincare-theme='dark'] svg rect.caption-background,
+.poincare-viewer[data-poincare-theme='dark'] svg rect.caption-hover {
+  fill: var(--pnc-label-focus-bg, #1e2430);
+  stroke: var(--pnc-label-focus-border, #4dabf7);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
-.poincare-viewer[data-poincare-theme='dark'] svg rect.caption-background + text.caption {
-  fill: var(--pnc-label-focus-color);
+.poincare-viewer[data-poincare-theme='dark'] svg text.caption[data-poincare-focus='1'] {
+  fill: var(--pnc-label-focus-color, #f8f9fa);
 }
 
 /* Hide hypertree stem arcs and built-in link arcs (Poincaré graph-edge overlay draws all edges). */

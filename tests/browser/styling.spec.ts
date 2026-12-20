@@ -116,22 +116,24 @@ test('Shift+click selects without changing focus', async ({ page }) => {
 test('dark theme focus label pill rect is not white', async ({ page }) => {
   await page.goto(CONCEPT)
   await waitReady(page)
-  const fill = await page.evaluate(() => {
-    const v = (window as unknown as { conceptDemo: { viewer: { setTheme: (t: string) => void; refreshStyles: () => void; getFocusId: () => string } } }).conceptDemo.viewer
+  const fills = await page.evaluate(() => {
+    const v = (window as unknown as { conceptDemo: { viewer: { setTheme: (t: string) => void; refreshStyles: () => void } } }).conceptDemo.viewer
     v.setTheme('dark')
     v.refreshStyles()
-    const focusId = v.getFocusId()
-    const text = document.querySelector(`text.caption[data-poincare-node-id="${focusId}"]`) as SVGTextElement | null
-    let rect: Element | null = text?.previousElementSibling ?? null
-    if (!rect?.classList.contains('caption-background')) {
-      rect = document.querySelector('rect.caption-background')
-    }
-    if (!rect) return null
-    return window.getComputedStyle(rect).fill
+    const white = new Set(['rgb(255, 255, 255)', '#ffffff', '#fff', 'white'])
+    const rects = [
+      ...document.querySelectorAll('rect.caption-background, rect.caption-hover'),
+    ] as SVGRectElement[]
+    return rects
+      .filter((r) => {
+        const b = r.getBoundingClientRect()
+        return b.width > 0.5 && b.height > 0.5
+      })
+      .map((r) => window.getComputedStyle(r).fill)
+      .map((fill) => ({ fill, white: white.has(fill) }))
   })
-  expect(fill).toBeTruthy()
-  expect(fill).not.toBe('rgb(255, 255, 255)')
-  expect(fill).not.toBe('#ffffff')
+  expect(fills.length).toBeGreaterThan(0)
+  expect(fills.every((x) => !x.white)).toBe(true)
 })
 
 test('Shift+click on empty disk does not toggle selection', async ({ page }) => {
@@ -157,6 +159,9 @@ test('Shift+click on empty disk does not toggle selection', async ({ page }) => 
 test('Shift+click after leaving node does not toggle stale selection', async ({ page }) => {
   await page.goto(AUDIT)
   await waitReady(page)
+  const focusBefore = await page.evaluate(() =>
+    (window as unknown as { conceptDemo: { viewer: { getFocusId: () => string } } }).conceptDemo.viewer.getFocusId(),
+  )
   const pos = await page.evaluate(() => {
     const fn = (window as unknown as { conceptDemo: { nodeCenters: (id: string) => { node: DOMRect | null } } }).conceptDemo.nodeCenters
     const { node } = fn('b')
@@ -172,10 +177,12 @@ test('Shift+click after leaving node does not toggle stale selection', async ({ 
   await page.mouse.click(pos!.x + 250, pos!.y + 250)
   await page.keyboard.up('Shift')
   await page.waitForTimeout(80)
-  const sel = await page.evaluate(() =>
-    (window as unknown as { conceptDemo: { viewer: { getSelection: () => string[] } } }).conceptDemo.viewer.getSelection(),
-  )
-  expect(sel).toEqual([])
+  const state = await page.evaluate(() => {
+    const v = (window as unknown as { conceptDemo: { viewer: { getSelection: () => string[]; getFocusId: () => string } } }).conceptDemo.viewer
+    return { sel: [...v.getSelection()].sort(), focus: v.getFocusId() }
+  })
+  expect(state.sel).toEqual([])
+  expect(state.focus).toBe(focusBefore)
 })
 
 test('arrow endpoint outside node after larger radius', async ({ page }) => {

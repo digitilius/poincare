@@ -77,6 +77,7 @@ export class HypertreeAdapter {
   private pointerMoveListener: ((ev: PointerEvent) => void) | null = null
   private pointerUpListener: ((ev: PointerEvent) => void) | null = null
   private pointerLeaveListener: (() => void) | null = null
+  private clickCaptureListener: ((ev: MouseEvent) => void) | null = null
 
   constructor(
     parent: HTMLElement,
@@ -311,6 +312,11 @@ export class HypertreeAdapter {
     this.finalizeSvgIds()
     this.rebuildNodeIndex()
     this.pointerDownListener = (ev: PointerEvent) => {
+      if (ev.shiftKey) {
+        this.suppressNextClick = true
+        ev.preventDefault()
+        ev.stopPropagation()
+      }
       this.pointerTargetId = this.pickGraphIdFromEvent(ev)
     }
     this.pointerMoveListener = (ev: PointerEvent) => {
@@ -324,9 +330,13 @@ export class HypertreeAdapter {
       }
     }
     this.pointerUpListener = (ev: PointerEvent) => {
-      if (ev.shiftKey && this.pointerTargetId && this.selectionToggleHandler) {
+      if (ev.shiftKey) {
         this.suppressNextClick = true
-        this.selectionToggleHandler(this.pointerTargetId)
+        ev.preventDefault()
+        ev.stopPropagation()
+        if (this.pointerTargetId && this.selectionToggleHandler) {
+          this.selectionToggleHandler(this.pointerTargetId)
+        }
       }
       requestAnimationFrame(() => {
         this.scanHover()
@@ -339,9 +349,17 @@ export class HypertreeAdapter {
       this.hoveredId = null
       this.pointerTargetId = null
     }
+    this.clickCaptureListener = (ev: MouseEvent) => {
+      if (ev.shiftKey) {
+        this.suppressNextClick = true
+        ev.preventDefault()
+        ev.stopPropagation()
+      }
+    }
     this.parent.addEventListener('pointerdown', this.pointerDownListener, true)
     this.parent.addEventListener('pointermove', this.pointerMoveListener)
-    this.parent.addEventListener('pointerup', this.pointerUpListener)
+    this.parent.addEventListener('pointerup', this.pointerUpListener, true)
+    this.parent.addEventListener('click', this.clickCaptureListener, true)
     this.parent.addEventListener('pointerleave', this.pointerLeaveListener)
     this.applySemanticsAndSync(focusId)
     const startNode = this.index.get(focusId)
@@ -725,11 +743,13 @@ export class HypertreeAdapter {
   destroy(): void {
     if (this.pointerDownListener) this.parent.removeEventListener('pointerdown', this.pointerDownListener, true)
     if (this.pointerMoveListener) this.parent.removeEventListener('pointermove', this.pointerMoveListener)
-    if (this.pointerUpListener) this.parent.removeEventListener('pointerup', this.pointerUpListener)
+    if (this.pointerUpListener) this.parent.removeEventListener('pointerup', this.pointerUpListener, true)
+    if (this.clickCaptureListener) this.parent.removeEventListener('click', this.clickCaptureListener, true)
     if (this.pointerLeaveListener) this.parent.removeEventListener('pointerleave', this.pointerLeaveListener)
     this.pointerDownListener = null
     this.pointerMoveListener = null
     this.pointerUpListener = null
+    this.clickCaptureListener = null
     this.pointerLeaveListener = null
     this.styleRenderer.destroy()
     this.ht?.stopAnimation?.()

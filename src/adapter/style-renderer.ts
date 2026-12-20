@@ -73,9 +73,14 @@ export class StyleRenderer {
     el.style.setProperty('--pnc-label-font', s.labels.fontFamily)
     el.style.setProperty('--pnc-label-size', `${s.labels.fontSize}px`)
     const focused = s.labels.states.focused
-    el.style.setProperty('--pnc-label-focus-pill-bg', focused.background ?? '#1e2430')
-    el.style.setProperty('--pnc-label-focus-pill-border', '#4dabf7')
-    el.style.setProperty('--pnc-label-focus-color', focused.color ?? '#f8f9fa')
+    const focusBg = focused.background ?? '#1e2430'
+    const focusBorder = '#4dabf7'
+    const focusColor = focused.color ?? '#f8f9fa'
+    el.style.setProperty('--pnc-label-focus-bg', focusBg)
+    el.style.setProperty('--pnc-label-focus-border', focusBorder)
+    el.style.setProperty('--pnc-label-focus-color', focusColor)
+    el.style.setProperty('--pnc-label-focus-pill-bg', focusBg)
+    el.style.setProperty('--pnc-label-focus-pill-border', focusBorder)
     const trans = !this.reducedMotion && s.animation.enableTransitions
     el.style.setProperty('--pnc-transition-ms', trans ? `${s.animation.duration}ms` : '0ms')
     el.dataset.poincareTheme = this.styleManager.getTheme()
@@ -206,6 +211,8 @@ export class StyleRenderer {
       }
       if (!labelEl) return
       const isFocus = id === env.focusId
+      if (isFocus) labelEl.setAttribute('data-poincare-focus', '1')
+      else labelEl.removeAttribute('data-poincare-focus')
       labelEl.textContent = label.text
       labelEl.setAttribute('fill', isFocus && this.styleManager.getTheme() === 'dark' ? env.style.labels.states.focused.color ?? label.color : label.color)
       labelEl.setAttribute('font-family', label.fontFamily)
@@ -235,17 +242,20 @@ export class StyleRenderer {
     if (!dark) return
     const bg = env.style.labels.states.focused.background ?? '#1e2430'
     const border = '#4dabf7'
-    for (const rect of svg.querySelectorAll('rect.caption-background')) {
+    for (const rect of svg.querySelectorAll('rect.caption-background, rect.caption-hover')) {
       const id = graphIdOfNode((rect as unknown as { __data__?: unknown }).__data__)
       if (id !== env.focusId) continue
-      const el = rect as SVGRectElement
-      el.setAttribute('fill', bg)
-      el.style.fill = bg
-      el.setAttribute('stroke', border)
-      el.setAttribute('stroke-width', '1')
-      el.style.stroke = border
-      el.style.vectorEffect = 'non-scaling-stroke'
+      this.applyFocusPillRectStyle(rect as SVGRectElement, bg, border)
     }
+  }
+
+  private applyFocusPillRectStyle(rect: SVGRectElement, bg: string, border: string): void {
+    rect.setAttribute('fill', bg)
+    rect.style.fill = bg
+    rect.setAttribute('stroke', border)
+    rect.setAttribute('stroke-width', '1')
+    rect.style.stroke = border
+    rect.style.vectorEffect = 'non-scaling-stroke'
   }
 
   destroy(): void {
