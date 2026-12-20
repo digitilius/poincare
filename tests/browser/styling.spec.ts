@@ -113,6 +113,27 @@ test('Shift+click selects without changing focus', async ({ page }) => {
   expect(state.sel).toContain('b')
 })
 
+test('dark theme focus label pill rect is not white', async ({ page }) => {
+  await page.goto(CONCEPT)
+  await waitReady(page)
+  const fill = await page.evaluate(() => {
+    const v = (window as unknown as { conceptDemo: { viewer: { setTheme: (t: string) => void; refreshStyles: () => void; getFocusId: () => string } } }).conceptDemo.viewer
+    v.setTheme('dark')
+    v.refreshStyles()
+    const focusId = v.getFocusId()
+    const text = document.querySelector(`text.caption[data-poincare-node-id="${focusId}"]`) as SVGTextElement | null
+    let rect: Element | null = text?.previousElementSibling ?? null
+    if (!rect?.classList.contains('caption-background')) {
+      rect = document.querySelector('rect.caption-background')
+    }
+    if (!rect) return null
+    return window.getComputedStyle(rect).fill
+  })
+  expect(fill).toBeTruthy()
+  expect(fill).not.toBe('rgb(255, 255, 255)')
+  expect(fill).not.toBe('#ffffff')
+})
+
 test('Shift+click on empty disk does not toggle selection', async ({ page }) => {
   await page.goto(AUDIT)
   await waitReady(page)
@@ -131,6 +152,30 @@ test('Shift+click on empty disk does not toggle selection', async ({ page }) => 
     return [...v.getSelection()].sort()
   })
   expect(after).toEqual(before)
+})
+
+test('Shift+click after leaving node does not toggle stale selection', async ({ page }) => {
+  await page.goto(AUDIT)
+  await waitReady(page)
+  const pos = await page.evaluate(() => {
+    const fn = (window as unknown as { conceptDemo: { nodeCenters: (id: string) => { node: DOMRect | null } } }).conceptDemo.nodeCenters
+    const { node } = fn('b')
+    if (!node) return null
+    return { x: node.x + node.width / 2, y: node.y + node.height / 2 }
+  })
+  expect(pos).toBeTruthy()
+  await page.mouse.move(pos!.x, pos!.y)
+  await page.waitForTimeout(80)
+  await page.mouse.move(pos!.x + 250, pos!.y + 250, { steps: 12 })
+  await page.waitForTimeout(80)
+  await page.keyboard.down('Shift')
+  await page.mouse.click(pos!.x + 250, pos!.y + 250)
+  await page.keyboard.up('Shift')
+  await page.waitForTimeout(80)
+  const sel = await page.evaluate(() =>
+    (window as unknown as { conceptDemo: { viewer: { getSelection: () => string[] } } }).conceptDemo.viewer.getSelection(),
+  )
+  expect(sel).toEqual([])
 })
 
 test('arrow endpoint outside node after larger radius', async ({ page }) => {

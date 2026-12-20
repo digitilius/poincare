@@ -72,6 +72,10 @@ export class StyleRenderer {
     el.style.setProperty('--pnc-label-color', s.labels.color)
     el.style.setProperty('--pnc-label-font', s.labels.fontFamily)
     el.style.setProperty('--pnc-label-size', `${s.labels.fontSize}px`)
+    const focused = s.labels.states.focused
+    el.style.setProperty('--pnc-label-focus-pill-bg', focused.background ?? '#1e2430')
+    el.style.setProperty('--pnc-label-focus-pill-border', '#4dabf7')
+    el.style.setProperty('--pnc-label-focus-color', focused.color ?? '#f8f9fa')
     const trans = !this.reducedMotion && s.animation.enableTransitions
     el.style.setProperty('--pnc-transition-ms', trans ? `${s.animation.duration}ms` : '0ms')
     el.dataset.poincareTheme = this.styleManager.getTheme()
@@ -121,8 +125,10 @@ export class StyleRenderer {
   paintDomTransforms(
     ht: { data?: { each: (fn: (n: unknown) => void) => void } },
     svg: SVGSVGElement,
+    env?: StyleResolverEnv,
   ): void {
     this.paintAnchorCircles(ht, svg)
+    if (env) this.paintFocusCaptionBackgrounds(env, svg)
   }
 
   private screenMetrics(
@@ -148,6 +154,7 @@ export class StyleRenderer {
   ): void {
     this.paintAnchorCircles(ht, svg)
     this.paintLabels(env, ht as Parameters<StyleRenderer['paintLabels']>[1], svg)
+    this.paintFocusCaptionBackgrounds(env, svg)
     void index
   }
 
@@ -198,8 +205,9 @@ export class StyleRenderer {
         if (labelEl) labelEl.setAttribute('data-poincare-node-id', id)
       }
       if (!labelEl) return
+      const isFocus = id === env.focusId
       labelEl.textContent = label.text
-      labelEl.setAttribute('fill', label.color)
+      labelEl.setAttribute('fill', isFocus && this.styleManager.getTheme() === 'dark' ? env.style.labels.states.focused.color ?? label.color : label.color)
       labelEl.setAttribute('font-family', label.fontFamily)
       labelEl.setAttribute('font-size', `${label.fontSize}px`)
       labelEl.setAttribute('font-weight', String(label.fontWeight))
@@ -220,6 +228,24 @@ export class StyleRenderer {
         labelEl.removeAttribute('stroke-linejoin')
       }
     })
+  }
+
+  private paintFocusCaptionBackgrounds(env: StyleResolverEnv, svg: SVGSVGElement): void {
+    const dark = this.styleManager.getTheme() === 'dark'
+    if (!dark) return
+    const bg = env.style.labels.states.focused.background ?? '#1e2430'
+    const border = '#4dabf7'
+    for (const rect of svg.querySelectorAll('rect.caption-background')) {
+      const id = graphIdOfNode((rect as unknown as { __data__?: unknown }).__data__)
+      if (id !== env.focusId) continue
+      const el = rect as SVGRectElement
+      el.setAttribute('fill', bg)
+      el.style.fill = bg
+      el.setAttribute('stroke', border)
+      el.setAttribute('stroke-width', '1')
+      el.style.stroke = border
+      el.style.vectorEffect = 'non-scaling-stroke'
+    }
   }
 
   destroy(): void {

@@ -7,6 +7,9 @@
   --pnc-label-color: #333333;
   --pnc-label-font: system-ui, sans-serif;
   --pnc-label-size: 11px;
+  --pnc-label-focus-pill-bg: #1e2430;
+  --pnc-label-focus-pill-border: #4dabf7;
+  --pnc-label-focus-color: #f8f9fa;
   --pnc-transition-ms: 0ms;
   background: var(--pnc-disk-bg);
 }
@@ -39,6 +42,17 @@
 .poincare-viewer[data-poincare-theme='dark'] text.caption.pnc-label-pill {
   paint-order: stroke fill;
   stroke-linejoin: round;
+}
+
+.poincare-viewer[data-poincare-theme='dark'] svg rect.caption-background {
+  fill: var(--pnc-label-focus-pill-bg);
+  stroke: var(--pnc-label-focus-pill-border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.poincare-viewer[data-poincare-theme='dark'] svg rect.caption-background + text.caption {
+  fill: var(--pnc-label-focus-color);
 }
 
 /* Hide hypertree stem arcs and built-in link arcs (Poincaré graph-edge overlay draws all edges). */

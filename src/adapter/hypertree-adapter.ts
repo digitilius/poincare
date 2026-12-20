@@ -23,7 +23,7 @@ import {
 } from './focus-semantics.js'
 import { GraphNodeIndex } from './node-index.js'
 import type { PoincareGraphInput } from '../types.js'
-import { prefixSvgIds } from '../instance/svg-ids.js'
+import { nodesLayerSelector, prefixSvgIds } from '../instance/svg-ids.js'
 import { StyleResolver } from '../style/resolve.js'
 import type { StyleManager } from '../style/manager.js'
 import { StyleRenderer, rewriteGraphEdgeGroupId } from './style-renderer.js'
@@ -172,6 +172,7 @@ export class HypertreeAdapter {
     this.styleResolver.refreshCaches(env)
     const drawCtx = this.hypertreeDrawContext()
     if (!drawCtx) return
+    this.refreshLabelLayerBackgrounds()
     this.styleRenderer.resolveAll(env, drawCtx, this.index, svg as SVGSVGElement)
     this.nodeShapeLayer.update.data()
     this.syncGraphEdges()
@@ -222,17 +223,44 @@ export class HypertreeAdapter {
   private pickGraphIdFromEvent(ev: PointerEvent): string | null {
     const target = ev.target as Element | null
     if (target) {
-      const circle = target.closest(`[id$="-nodes"] circle, #nodes circle`)
-      if (circle) {
-        const id = graphIdOfNode((circle as unknown as { __data__?: unknown }).__data__)
+      const labeled = target.closest('text.caption[data-poincare-node-id]')
+      if (labeled) {
+        const id = labeled.getAttribute('data-poincare-node-id')
+        if (id) return id
+      }
+      const hit = target.closest(
+        `[id$="-nodes"] circle, #nodes circle, [id$="-nodes"] .mouse-circle, #nodes .mouse-circle`,
+      )
+      if (hit) {
+        const id = graphIdOfNode((hit as unknown as { __data__?: unknown }).__data__)
         if (id) return id
       }
     }
-    let found: string | null = null
-    this.ht?.data?.each((n: unknown) => {
-      if ((n as { underMouse?: boolean }).underMouse) found = graphIdOfNode(n)
-    })
-    return found
+    return this.pickGraphIdAtClientPoint(ev.clientX, ev.clientY)
+  }
+
+  private pickGraphIdAtClientPoint(clientX: number, clientY: number): string | null {
+    const svg = this.parent.querySelector('svg')
+    if (!svg) return null
+    let best: { id: string; d: number } | null = null
+    for (const c of svg.querySelectorAll(`${nodesLayerSelector(this.instanceId)} circle`)) {
+      const id = graphIdOfNode((c as unknown as { __data__?: unknown }).__data__)
+      if (!id) continue
+      const r = c.getBoundingClientRect()
+      if (r.width < 0.5) continue
+      const cx = r.x + r.width / 2
+      const cy = r.y + r.height / 2
+      const rad = Math.max(r.width, r.height) / 2 + 2
+      const d = Math.hypot(clientX - cx, clientY - cy)
+      if (d <= rad && (!best || d < best.d)) best = { id, d }
+    }
+    return best?.id ?? null
+  }
+
+  private refreshLabelLayerBackgrounds(): void {
+    const layers = (this.ht as { layerStack?: { layers?: Record<string, { update?: { style?: () => void } }> } })
+      ?.layerStack?.layers
+    layers?.labels?.update?.style?.()
   }
 
   getFocusId(): string {
@@ -467,6 +495,21 @@ export class HypertreeAdapter {
       }
       if (name === 'labels' && this.viewOptions.labels === 'off') {
         return { ...item, options: { ...(item as { options?: object }).options, hidden: true } }
+      }
+      if (name === 'labels') {
+        return {
+          ...item,
+          options: {
+            ...(item as { options?: Record<string, unknown> }).options,
+            background: (n: unknown) => {
+              const id = graphIdOfNode(n)
+              if (!id || id !== this.currentFocus) return false
+              const focused = this.styleManager.getResolved().labels.states.focused
+              if (typeof focused.background === 'string' && focused.background) return focused.background
+              return this.styleManager.getTheme() === 'dark' ? '#1e2430' : true
+            },
+          },
+        }
       }
       return item
     })
