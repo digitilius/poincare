@@ -85,7 +85,10 @@ async function measureSpike4(page) {
         rebuildCount: window.spike4.getRebuildCount(),
         renderedCenterDistance: s.renderedCenterDistance,
         visibleNodes: window.spike4Results?.mount?.visibleNodes,
-        visibleEdgePaths: document.querySelectorAll('#graph-edges path').length,
+        visibleEdgePaths: (() => {
+          const stage = document.querySelector('.poincare-viewer') || document.body
+          return stage.querySelectorAll('g.graph-edges path, [id$="-graph-edges"] path').length
+        })(),
       }
     }, id)
     return { target: id, wallMs: Date.now() - t0, ...sample }
@@ -125,7 +128,10 @@ async function measurePoincare(page) {
         mechanism: d.getLastMechanism(),
         rebuildCount: d.getRebuildCount(),
         mountedVertexCount: d.getMountedCount(),
-        visibleEdgePaths: document.querySelectorAll('#graph-edges path').length,
+        visibleEdgePaths: (() => {
+          const stage = document.querySelector('.poincare-viewer') || document.body
+          return stage.querySelectorAll('g.graph-edges path, [id$="-graph-edges"] path').length
+        })(),
         renderedCenterDistance: result?.renderedCenterDistance ?? null,
       }
     }, id)

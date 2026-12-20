@@ -1,4 +1,7 @@
 import type { PoincareEdge } from '../types.js'
+import { scopedId } from '../instance/svg-ids.js'
+import { arrowMarkerUrl } from './graph-edge-markers.js'
+import type { ResolvedEdgePaint } from '../style/types.js'
 
 export interface ResolvedGraphEdge {
   id: string
@@ -11,18 +14,12 @@ export interface ResolvedGraphEdge {
 }
 
 export interface GraphEdgeLayerState {
+  instanceId: string
   getGraphEdges: () => PoincareEdge[]
   resolveNode: (vertexId: string) => unknown | null
   selected: Set<string>
   highlighted: Set<string>
-  strokeForRelation: (relation: string, edge: ResolvedGraphEdge) => string
-  strokeWidth?: (edge: ResolvedGraphEdge) => number
-}
-
-const RELATION_COLORS: Record<string, string> = {
-  link: '#4a90d9',
-  depends: '#7b68a6',
-  calls: '#2a9d8f',
+  getEdgePaint: (edgeId: string) => ResolvedEdgePaint | undefined
 }
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -75,7 +72,7 @@ export function createGraphEdgeLayer(state: GraphEdgeLayerState) {
         : (view.parent as Element)
     if (!parentEl) return
     group = document.createElementNS(SVG, 'g')
-    group.setAttribute('id', 'graph-edges')
+    group.setAttribute('id', scopedId(state.instanceId, 'graph-edges'))
     group.setAttribute('class', 'graph-edges')
     parentEl.appendChild(group)
   }
@@ -83,7 +80,7 @@ export function createGraphEdgeLayer(state: GraphEdgeLayerState) {
   const updateData = () => {
     if (!group) return
     const data = resolve()
-    const nextIds = new Set(data.map(d => d.id))
+    const nextIds = new Set(data.map((d) => d.id))
     for (const [id, el] of pathById) {
       if (!nextIds.has(id)) {
         el.remove()
@@ -116,21 +113,26 @@ export function createGraphEdgeLayer(state: GraphEdgeLayerState) {
   const updateStyle = () => {
     forEachPath((el, d) => {
       if (!d) return
+      const paint = state.getEdgePaint(d.id)
+      if (!paint || !paint.visible) {
+        el.style.display = 'none'
+        return
+      }
+      el.style.display = ''
       el.setAttribute('fill', 'none')
-      el.setAttribute(
-        'stroke',
-        state.strokeForRelation(d.relation, d) || RELATION_COLORS[d.relation] || '#888',
-      )
+      el.setAttribute('stroke', paint.stroke)
       const target = d.target as { dampedDistScale?: number }
-      const w =
-        (state.strokeWidth ? state.strokeWidth(d) : 0.004) *
-        (target.dampedDistScale || 1) *
-        (d.selected || d.highlighted ? 1.6 : 1)
+      const w = paint.width * (target.dampedDistScale || 1) * (d.selected || d.highlighted ? 1.25 : 1)
       el.setAttribute('stroke-width', String(w))
-      el.setAttribute('stroke-opacity', d.selected || d.highlighted ? '1' : '0.55')
-      el.setAttribute('stroke-dasharray', d.directed ? '' : '0.02 0.01')
-      if (d.directed) el.setAttribute('marker-end', 'url(#graph-edge-arrow)')
-      else el.removeAttribute('marker-end')
+      el.setAttribute('stroke-opacity', String(paint.opacity))
+      if (paint.dashArray) el.setAttribute('stroke-dasharray', paint.dashArray)
+      else el.removeAttribute('stroke-dasharray')
+      if (paint.arrowEnd) {
+        el.setAttribute('marker-end', arrowMarkerUrl(state.instanceId, paint.arrowSize))
+      } else el.removeAttribute('marker-end')
+      if (paint.arrowStart) {
+        el.setAttribute('marker-start', arrowMarkerUrl(state.instanceId, paint.arrowSize))
+      } else el.removeAttribute('marker-start')
       el.classList.toggle('selected', d.selected)
       el.classList.toggle('highlighted', d.highlighted)
     })

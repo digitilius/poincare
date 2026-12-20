@@ -1,6 +1,6 @@
 {
   "name": "@digitilius/poincare",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Digitilius Poincaré — hyperbolic graph viewer (PoincareViewer)",
   "type": "module",
   "license": "PolyForm-Small-Business-1.0.0",

@@ -1,13 +1,17 @@
+import { scopedId } from '../instance/svg-ids.js'
+
 const SVG = 'http://www.w3.org/2000/svg'
 
-export function ensureGraphEdgeMarkers(svg: SVGSVGElement): void {
+export function ensureGraphEdgeMarkers(svg: SVGSVGElement, instanceId: string): void {
   let defs = svg.querySelector('defs')
   if (!defs) {
     defs = document.createElementNS(SVG, 'defs')
     svg.insertBefore(defs, svg.firstChild)
   }
+  const arrowId = scopedId(instanceId, 'graph-edge-arrow')
+  const arrowLgId = scopedId(instanceId, 'graph-edge-arrow-lg')
   const addMarker = (id: string, scale: number) => {
-    const old = defs!.querySelector(`#${id}`)
+    const old = defs!.querySelector(`#${CSS.escape(id)}`)
     old?.remove()
     const m = document.createElementNS(SVG, 'marker')
     m.setAttribute('id', id)
@@ -23,6 +27,11 @@ export function ensureGraphEdgeMarkers(svg: SVGSVGElement): void {
     m.appendChild(path)
     defs!.appendChild(m)
   }
-  addMarker('graph-edge-arrow', 8)
-  addMarker('graph-edge-arrow-lg', 11)
+  addMarker(arrowId, 8)
+  addMarker(arrowLgId, 11)
+}
+
+export function arrowMarkerUrl(instanceId: string, size: number): string {
+  const id = size > 9 ? scopedId(instanceId, 'graph-edge-arrow-lg') : scopedId(instanceId, 'graph-edge-arrow')
+  return `url(#${id})`
 }
