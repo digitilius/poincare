@@ -113,6 +113,26 @@ test('Shift+click selects without changing focus', async ({ page }) => {
   expect(state.sel).toContain('b')
 })
 
+test('Shift+click on empty disk does not toggle selection', async ({ page }) => {
+  await page.goto(AUDIT)
+  await waitReady(page)
+  const before = await page.evaluate(() => {
+    const v = (window as unknown as { conceptDemo: { viewer: { getSelection: () => string[] } } }).conceptDemo.viewer
+    return [...v.getSelection()].sort()
+  })
+  const box = await page.locator('#stage').boundingBox()
+  expect(box).toBeTruthy()
+  await page.keyboard.down('Shift')
+  await page.mouse.click(box!.x + 12, box!.y + 12)
+  await page.keyboard.up('Shift')
+  await page.waitForTimeout(80)
+  const after = await page.evaluate(() => {
+    const v = (window as unknown as { conceptDemo: { viewer: { getSelection: () => string[] } } }).conceptDemo.viewer
+    return [...v.getSelection()].sort()
+  })
+  expect(after).toEqual(before)
+})
+
 test('arrow endpoint outside node after larger radius', async ({ page }) => {
   await page.goto(AUDIT)
   await waitReady(page)
@@ -171,18 +191,20 @@ test('updateStyle deep merge and formatter reset and invalid inputs', async ({ p
   expect(labelOk.t.startsWith('FMT:')).toBe(true)
   expect(labelOk.t2).toBe('Alpha')
 
-  await expect(
-    page.evaluate(() => {
-      try {
-        ;(window as unknown as { conceptDemo: { viewer: { setStyle: (p: unknown) => void } } }).conceptDemo.viewer.setStyle({
-          nodes: { fill: 'url(https://evil.example)' },
-        })
-        return false
-      } catch {
-        return true
-      }
-    }),
-  ).resolves.toBe(true)
+  for (const bad of ['url(https://evil.example)', 'url("http://evil.example")', 'url(//evil.example)']) {
+    await expect(
+      page.evaluate((fill) => {
+        try {
+          ;(window as unknown as { conceptDemo: { viewer: { setStyle: (p: unknown) => void } } }).conceptDemo.viewer.setStyle({
+            nodes: { fill },
+          })
+          return false
+        } catch {
+          return true
+        }
+      }, bad),
+    ).resolves.toBe(true)
+  }
 
   await expect(
     page.evaluate(() => {

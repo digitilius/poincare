@@ -9,7 +9,7 @@ import { indexGraph } from '../../src/graph/model.js'
 import type { PoincareGraphInput } from '../../src/types.js'
 import { PoincareError } from '../../src/errors.js'
 import { StyleManager } from '../../src/style/manager.js'
-import { graphDistanceUndirected } from '../../src/style/metrics.js'
+import { diskRadiusFromCache, graphDistanceUndirected, hyperbolicDistanceFromRadius } from '../../src/style/metrics.js'
 
 const graph: PoincareGraphInput = {
   nodes: [
@@ -61,6 +61,26 @@ describe('style validation entry points', () => {
   it('rejects unsafe colors in setStyle', () => {
     const mgr = new StyleManager('classic')
     expect(() => mgr.setStyle({ nodes: { fill: 'url(https://evil.example/x)' } })).toThrow(PoincareError)
+    expect(() => mgr.setStyle({ nodes: { fill: 'url("http://evil.example/x")' } })).toThrow(PoincareError)
+    expect(() => mgr.setStyle({ nodes: { fill: 'url( //evil.example/x)' } })).toThrow(PoincareError)
+  })
+
+  it('rejected setStyle does not wedge subsequent setTheme', () => {
+    const mgr = new StyleManager('classic')
+    expect(mgr.getTheme()).toBe('classic')
+    expect(() => mgr.setStyle({ nodes: { fill: 'url(//evil)' } })).toThrow(PoincareError)
+    expect(() => mgr.setTheme('dark')).not.toThrow()
+    expect(mgr.getTheme()).toBe('dark')
+  })
+})
+
+describe('disk radius from hypertree cache', () => {
+  it('reads re/im and yields hyperbolic distance', () => {
+    const r = diskRadiusFromCache({ re: 0.3, im: 0.4 })
+    expect(r).toBeCloseTo(0.5, 5)
+    expect(hyperbolicDistanceFromRadius(r)).toBeGreaterThan(0)
+    const resolver = new StyleResolver()
+    expect(resolver.hyperbolicFromNode({ cache: { re: 0.3, im: 0.4 } })).toBeGreaterThan(0)
   })
 })
 

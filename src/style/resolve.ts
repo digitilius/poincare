@@ -5,6 +5,7 @@ import { clamp } from './merge.js'
 import {
   buildAllNodeDegrees,
   buildGraphDistanceMap,
+  diskRadiusFromCache,
   hyperbolicDistanceFromRadius,
   treeDepthOf,
 } from './metrics.js'
@@ -291,7 +292,7 @@ export class StyleResolver {
       peripheral: ctx.isPeripheral,
     }
     let base = { ...cfg, ...pickState(cfg.states, flags) }
-    const pub = this.nodeById.get(id) || { id, label: defaultLabel }
+    const pub = this.nodeById.get(id) ?? freezeNode({ id, label: defaultLabel })
 
     let text = defaultLabel
     if (env.labelFormatter) {
@@ -310,8 +311,8 @@ export class StyleResolver {
       fontFamily: sanitizeFontFamily(base.fontFamily, cfg.fontFamily),
       fontSize,
       fontWeight: base.fontWeight ?? 400,
-      color: String(base.color),
-      background: base.background ?? null,
+      color: sanitizeColor(base.color, cfg.color),
+      background: base.background ? sanitizeColor(base.background, cfg.color) : null,
       opacity: Number(base.opacity),
       maxWidth: Number(base.maxWidth),
       visible: base.visible !== false,
@@ -320,8 +321,7 @@ export class StyleResolver {
   }
 
   hyperbolicFromNode(n: unknown): number {
-    const cache = (n as { cache?: { r?: number; x?: number; y?: number } }).cache
-    const r = cache?.r ?? Math.hypot(cache?.x ?? 0, cache?.y ?? 0)
-    return hyperbolicDistanceFromRadius(r)
+    const cache = (n as { cache?: { r?: number; x?: number; y?: number; re?: number; im?: number } }).cache
+    return hyperbolicDistanceFromRadius(diskRadiusFromCache(cache))
   }
 }

@@ -30,6 +30,17 @@
   font-family: var(--pnc-label-font);
 }
 
+.poincare-viewer[data-poincare-theme='dark'] text.caption {
+  stroke: none;
+  stroke-width: 0;
+  paint-order: fill;
+}
+
+.poincare-viewer[data-poincare-theme='dark'] text.caption.pnc-label-pill {
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+
 /* Hide hypertree stem arcs and built-in link arcs (Poincaré graph-edge overlay draws all edges). */
 .poincare-viewer[data-poincare-instance] [id$='-stem-arcs'],
 .poincare-viewer[data-poincare-instance] #stem-arcs,

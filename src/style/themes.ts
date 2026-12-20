@@ -75,11 +75,11 @@ const darkOverrides: DeepPartial<PoincareStyleConfig> = {
     },
   },
   labels: {
-    color: '#e9ecef',
+    color: '#ced4da',
     states: {
       default: {},
-      focused: { color: '#f1f3f5', background: '#343a40' },
-      selected: { color: '#fff9db', background: '#495057' },
+      focused: { color: '#f8f9fa', background: '#1e2430', fontWeight: 600 },
+      selected: { color: '#fff9db', background: '#2b3038', fontWeight: 600 },
       hovered: {},
       focusRelated: {},
       peripheral: { opacity: 0.75 },

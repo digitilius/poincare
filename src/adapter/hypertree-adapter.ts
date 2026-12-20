@@ -140,7 +140,8 @@ export class HypertreeAdapter {
   applyInteractionTuning(): void {
     if (!this.ht) return
     const dur = this.styleRenderer.animationDuration()
-    const anim = this.ht.model?.interaction?.animation
+    const anim = (this.ht as { args?: { interaction?: { animation?: { duration?: number } } } }).args?.interaction
+      ?.animation
     if (anim) anim.duration = dur
     this.styleRenderer.applyCssVars()
   }
@@ -282,14 +283,16 @@ export class HypertreeAdapter {
     this.finalizeSvgIds()
     this.rebuildNodeIndex()
     this.pointerDownListener = (ev: PointerEvent) => {
-      const id = this.pickGraphIdFromEvent(ev)
-      if (id) this.pointerTargetId = id
+      this.pointerTargetId = this.pickGraphIdFromEvent(ev)
     }
     this.pointerMoveListener = (ev: PointerEvent) => {
       const id = this.pickGraphIdFromEvent(ev)
       if (id) {
         this.pointerTargetId = id
         this.hoveredId = id
+      } else {
+        this.pointerTargetId = null
+        this.hoveredId = null
       }
     }
     this.pointerUpListener = (ev: PointerEvent) => {

@@ -74,6 +74,7 @@ export class StyleRenderer {
     el.style.setProperty('--pnc-label-size', `${s.labels.fontSize}px`)
     const trans = !this.reducedMotion && s.animation.enableTransitions
     el.style.setProperty('--pnc-transition-ms', trans ? `${s.animation.duration}ms` : '0ms')
+    el.dataset.poincareTheme = this.styleManager.getTheme()
   }
 
   resolveAll(
@@ -188,6 +189,7 @@ export class StyleRenderer {
       const label = this.resolver.resolveLabel(env, id, defaultLabel, {
         diskRadius: diskRadiusFromCache(cache),
         projectedScale: scale,
+        hyperbolicDistance: this.resolver.hyperbolicFromNode(n),
         ...screen,
       })
       let labelEl = svg.querySelector(`text.caption[data-poincare-node-id="${CSS.escape(id)}"]`) as SVGTextElement | null
@@ -204,13 +206,18 @@ export class StyleRenderer {
       labelEl.setAttribute('opacity', String(label.opacity))
       labelEl.style.visibility = label.visible ? 'visible' : 'hidden'
       labelEl.style.maxWidth = `${label.maxWidth}px`
+      const dark = this.styleManager.getTheme() === 'dark'
       if (label.background) {
+        labelEl.classList.add('pnc-label-pill')
         labelEl.style.paintOrder = 'stroke fill'
         labelEl.setAttribute('stroke', label.background)
-        labelEl.setAttribute('stroke-width', '4')
+        labelEl.setAttribute('stroke-width', dark ? '3' : '4')
+        labelEl.setAttribute('stroke-linejoin', 'round')
       } else {
+        labelEl.classList.remove('pnc-label-pill')
         labelEl.removeAttribute('stroke')
         labelEl.removeAttribute('stroke-width')
+        labelEl.removeAttribute('stroke-linejoin')
       }
     })
   }

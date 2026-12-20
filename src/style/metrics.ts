@@ -115,10 +115,15 @@ export function hyperbolicDistanceFromRadius(diskRadius: number): number {
   return 2 * Math.atanh(r)
 }
 
-export function diskRadiusFromCache(cache: { x?: number; y?: number; r?: number } | null | undefined): number {
+export function diskRadiusFromCache(
+  cache: { x?: number; y?: number; r?: number; re?: number; im?: number } | null | undefined,
+): number {
   if (!cache) return 0
-  if (typeof cache.r === 'number') return cache.r
+  if (typeof cache.re === 'number' || typeof cache.im === 'number') {
+    return Math.min(Math.hypot(cache.re ?? 0, cache.im ?? 0), 0.999999)
+  }
+  if (typeof cache.r === 'number' && cache.r > 0) return Math.min(cache.r, 0.999999)
   const x = cache.x ?? 0
   const y = cache.y ?? 0
-  return Math.hypot(x, y)
+  return Math.min(Math.hypot(x, y), 0.999999)
 }

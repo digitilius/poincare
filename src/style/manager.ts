@@ -28,14 +28,34 @@ export class StyleManager {
     this.themeName = theme ?? DEFAULT_THEME
     this.themeDefaults = themeStyle(this.themeName)
     this.userStyle = initialStyle ?? {}
-    this.resolved = this.computeResolved()
+    const { themeDefaults, resolved } = this.resolveCandidate(this.themeName, this.userStyle)
+    this.themeDefaults = themeDefaults
+    this.resolved = resolved
     this.onApply = onApply
   }
 
-  private computeResolved(): PoincareStyleConfig {
-    const merged = applyUserStyle(this.themeDefaults, this.userStyle, this.themeDefaults)
+  private resolveCandidate(
+    themeName: PoincareThemeName,
+    userStyle: PoincareStyleInput,
+  ): { themeDefaults: PoincareStyleConfig; resolved: PoincareStyleConfig } {
+    const themeDefaults = themeStyle(themeName)
+    const merged = applyUserStyle(themeDefaults, userStyle, themeDefaults)
     rejectUnsafeStyleInput(merged)
-    return sanitizeResolvedStyle(merged)
+    const resolved = sanitizeResolvedStyle(merged)
+    return { themeDefaults, resolved }
+  }
+
+  private commitState(
+    themeName: PoincareThemeName,
+    userStyle: PoincareStyleInput,
+    themeDefaults: PoincareStyleConfig,
+    resolved: PoincareStyleConfig,
+  ): void {
+    this.themeName = themeName
+    this.themeDefaults = themeDefaults
+    this.userStyle = userStyle
+    this.resolved = resolved
+    this.styleEpoch += 1
   }
 
   getEpoch(): number {
@@ -66,12 +86,6 @@ export class StyleManager {
     return this.labelFormatter
   }
 
-  private recompute(): void {
-    this.themeDefaults = themeStyle(this.themeName)
-    this.resolved = this.computeResolved()
-    this.styleEpoch += 1
-  }
-
   private scheduleApply(): void {
     if (!this.onApply) return
     this.pending = true
@@ -99,29 +113,30 @@ export class StyleManager {
 
   setTheme(theme: PoincareThemeName): void {
     assertThemeName(theme)
-    this.themeName = theme
-    this.recompute()
+    const { themeDefaults, resolved } = this.resolveCandidate(theme, this.userStyle)
+    this.commitState(theme, this.userStyle, themeDefaults, resolved)
     this.scheduleApply()
   }
 
   setStyle(style: PoincareStyleInput): void {
-    this.userStyle = style
-    this.recompute()
+    const { themeDefaults, resolved } = this.resolveCandidate(this.themeName, style)
+    this.commitState(this.themeName, style, themeDefaults, resolved)
     this.scheduleApply()
   }
 
   updateStyle(partial: PoincareStyleInput): void {
-    this.userStyle = mergeUserStylePatch(this.userStyle, partial, this.themeDefaults)
-    this.recompute()
+    const nextUser = mergeUserStylePatch(this.userStyle, partial, this.themeDefaults)
+    const { themeDefaults, resolved } = this.resolveCandidate(this.themeName, nextUser)
+    this.commitState(this.themeName, nextUser, themeDefaults, resolved)
     this.scheduleApply()
   }
 
   resetStyle(): void {
-    this.userStyle = {}
     this.nodeStyleFn = null
     this.edgeStyleFn = null
     this.labelFormatter = null
-    this.recompute()
+    const { themeDefaults, resolved } = this.resolveCandidate(this.themeName, {})
+    this.commitState(this.themeName, {}, themeDefaults, resolved)
     this.scheduleApply()
   }
 
@@ -146,13 +161,10 @@ export class StyleManager {
   }
 
   importStyle(json: string): void {
-    const parsed = JSON.parse(json) as { style?: PoincareStyleInput }
     const { theme, style } = parseImportStyle(json, this.themeName)
-    this.themeName = theme
-    this.themeDefaults = themeStyle(theme)
-    this.userStyle = (parsed.style as PoincareStyleInput) ?? {}
-    this.resolved = style
-    this.styleEpoch += 1
+    const parsed = JSON.parse(json) as { style?: PoincareStyleInput }
+    const userStyle = parsed.style ?? {}
+    this.commitState(theme, userStyle, themeStyle(theme), style)
     this.scheduleApply()
   }
 

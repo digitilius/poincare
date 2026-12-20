@@ -1,5 +1,6 @@
 import type { DeepPartial, PoincareStyleConfig, PoincareStyleInput } from './types.js'
 import { isSafeCssColor, sanitizeColor } from './colors.js'
+import { LIBRARY_DEFAULT_STYLE } from './defaults.js'
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v)
@@ -62,11 +63,12 @@ export function sanitizeStyleColors(style: PoincareStyleConfig): PoincareStyleCo
   if (s.disk.backgroundGradient !== null) {
     s.disk.backgroundGradient = isSafeCssColor(s.disk.backgroundGradient) ? s.disk.backgroundGradient : null
   }
-  s.nodes.fill = sanitizeColor(s.nodes.fill, s.nodes.fill)
-  s.nodes.stroke = sanitizeColor(s.nodes.stroke, s.nodes.stroke)
+  const D = LIBRARY_DEFAULT_STYLE
+  s.nodes.fill = sanitizeColor(s.nodes.fill, D.nodes.fill)
+  s.nodes.stroke = sanitizeColor(s.nodes.stroke, D.nodes.stroke)
   s.nodes.haloColor = sanitizeColor(s.nodes.haloColor, 'transparent')
-  s.edges.stroke = sanitizeColor(s.edges.stroke, s.edges.stroke)
-  s.labels.color = sanitizeColor(s.labels.color, s.labels.color)
+  s.edges.stroke = sanitizeColor(s.edges.stroke, D.edges.stroke)
+  s.labels.color = sanitizeColor(s.labels.color, D.labels.color)
   if (s.labels.background) s.labels.background = sanitizeColor(s.labels.background, s.labels.color)
   return s
 }
