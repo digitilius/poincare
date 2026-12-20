@@ -1,0 +1,21 @@
+{
+  "nodes": [
+    { "id": "a", "label": "Alpha" },
+    { "id": "b", "label": "Beta" },
+    { "id": "c", "label": "Gamma" },
+    { "id": "d", "label": "Delta" },
+    { "id": "iso", "label": "Isolated" },
+    { "id": "x", "label": "Comp2-X" },
+    { "id": "y", "label": "Comp2-Y" }
+  ],
+  "edges": [
+    { "id": "ab", "source": "a", "target": "b", "directed": true, "relation": "implies" },
+    { "id": "bc", "source": "b", "target": "c", "directed": true, "relation": "implies" },
+    { "id": "ca", "source": "c", "target": "a", "directed": true, "relation": "implies" },
+    { "id": "ba", "source": "b", "target": "a", "directed": true, "relation": "contradicts" },
+    { "id": "ab2", "source": "a", "target": "b", "directed": true, "relation": "relates" },
+    { "id": "self", "source": "a", "target": "a", "directed": true, "relation": "reflexive" },
+    { "id": "ad", "source": "a", "target": "d", "directed": false, "relation": "peer" },
+    { "id": "xy", "source": "x", "target": "y", "directed": true, "relation": "links" }
+  ]
+}

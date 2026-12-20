@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Poincaré — spring-spike4</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; font-size: 14px; }
+    header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #ccc; }
+    main { display: grid; grid-template-columns: 900px 1fr; min-height: calc(100vh - 48px); }
+    #stage { width: 900px; height: 900px; position: relative; background: #fafafa; border-right: 1px solid #ccc; }
+    #panel { padding: 12px; overflow: auto; }
+    #panel ul { list-style: none; padding: 0; }
+    #panel li button { width: 100%; text-align: left; padding: 4px 6px; cursor: pointer; }
+    #panel li button:disabled { opacity: 0.45; cursor: default; }
+    #panel li.hidden-hub { color: #a50; }
+    #search-wrap { position: relative; min-width: 280px; }
+    #search { width: 100%; padding: 4px 8px; box-sizing: border-box; }
+    #search-dropdown { position: absolute; left: 0; right: 0; top: 100%; max-height: 240px; overflow: auto; background: #fff; border: 1px solid #888; z-index: 20; display: none; }
+    #search-dropdown.open { display: block; }
+    #search-dropdown button { display: block; width: 100%; text-align: left; border: none; background: none; padding: 6px 8px; cursor: pointer; font: inherit; }
+    #search-dropdown button:hover { background: #eef; }
+    #search-dropdown .status { color: #666; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <button type="button" id="btn-back">Back</button>
+    <button type="button" id="btn-forward">Forward</button>
+    <label>Hubs <select id="sel-hubs"><option value="hide">hide (H4)</option><option value="hide-plus">hide-plus (H4+)</option><option value="show">show</option></select></label>
+    <div id="search-wrap">
+      <input id="search" placeholder="Search class…" autocomplete="off" />
+      <div id="search-dropdown"></div>
+    </div>
+  </header>
+  <main>
+    <div id="stage"></div>
+    <aside id="panel"><h3>Neighbors</h3><ul id="neighbor-list"></ul><h3>Hidden hubs</h3><ul id="hidden-hub-list"></ul></aside>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

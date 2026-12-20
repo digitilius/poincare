@@ -1,0 +1,284 @@
+import { HypertreeAdapter } from './adapter/hypertree-adapter.js'
+import { isNeighborShownInView } from './adapter/focus-semantics.js'
+import { PoincareError } from './errors.js'
+import { buildMountGraph, buildMountGraphForFocus, isHiddenHub, resolveSessionRoot } from './graph/mount.js'
+import { indexGraph } from './graph/model.js'
+import { buildNeighborhood } from './graph/neighborhood.js'
+import { validateGraph } from './graph/validate.js'
+import { FocusHistory } from './history.js'
+import {
+  DEFAULT_VIEW_OPTIONS,
+  type PoincareDiagnostics,
+  type PoincareEventMap,
+  type PoincareFocusOptions,
+  type PoincareFocusResult,
+  type PoincareGraphInput,
+  type PoincareNeighborhood,
+  type PoincareViewOptions,
+  type PoincareViewerOptions,
+} from './types.js'
+
+type EventHandler<K extends keyof PoincareEventMap> = (payload: PoincareEventMap[K]) => void
+
+export class PoincareViewer {
+  readonly ready: Promise<void>
+
+  private destroyed = false
+  private graph: PoincareGraphInput
+  private mountPolicy: PoincareViewerOptions['mount']
+  private viewOptions: PoincareViewOptions
+  private sessionRootId: string
+  private adapter!: HypertreeAdapter
+  private history!: FocusHistory
+  private lastRenderedCenterDistance: number | null = null
+  private lastMechanism: string | null = null
+  private queue: Promise<unknown> = Promise.resolve()
+  private listeners = new Map<keyof PoincareEventMap, Set<EventHandler<keyof PoincareEventMap>>>()
+  private readyResolve!: () => void
+  private readyReject!: (e: Error) => void
+  private container: HTMLElement
+
+  constructor(options: PoincareViewerOptions) {
+    this.container = options.container
+    this.container.classList.add('poincare-viewer')
+    const w = options.width ?? 900
+    const h = options.height ?? 900
+    this.container.style.width = `${w}px`
+    this.container.style.height = `${h}px`
+    this.container.style.position = 'relative'
+
+    this.mountPolicy = options.mount
+    this.viewOptions = { ...DEFAULT_VIEW_OPTIONS, ...options.view }
+    this.graph = validateGraph(options.graph, options.initialFocus)
+
+    const ig = indexGraph(this.graph)
+    this.sessionRootId = resolveSessionRoot(ig, this.mountPolicy, options.initialFocus)
+    const focusId = options.initialFocus ?? this.sessionRootId
+
+    if (this.viewOptions.hubs === 'hide' && isHiddenHub(this.graph, this.sessionRootId, 'hide', this.mountPolicy)) {
+      throw new PoincareError('SESSION_ROOT_FILTERED')
+    }
+
+    this.history = new FocusHistory(focusId)
+
+    this.ready = new Promise<void>((res, rej) => {
+      this.readyResolve = res
+      this.readyReject = rej
+    })
+
+    void this.bootstrap(focusId).catch((e) => {
+      this.emit('error', { error: e instanceof Error ? e : new Error(String(e)) })
+      this.readyReject(e)
+    })
+  }
+
+  private async bootstrap(focusId: string): Promise<void> {
+    const full = indexGraph(this.graph)
+    const pack = buildMountGraph(this.graph, this.sessionRootId, this.viewOptions.hubs, this.mountPolicy)
+    this.adapter = new HypertreeAdapter(
+      this.container,
+      full,
+      this.graph,
+      pack.sessionRootId,
+      focusId,
+      this.viewOptions,
+      pack,
+      this.mountPolicy,
+    )
+    this.adapter.setNodeClickHandler((id) => {
+      void this.enqueue(() => this.navigateFocus(id).then(() => undefined))
+    })
+    await this.adapter.init(focusId)
+    this.readyResolve()
+    this.emit('ready', undefined)
+    this.emitNeighborhood()
+    this.emitHistory()
+  }
+
+  private emit<K extends keyof PoincareEventMap>(type: K, payload: PoincareEventMap[K]): void {
+    const set = this.listeners.get(type)
+    if (!set) return
+    for (const fn of set) (fn as EventHandler<K>)(payload)
+  }
+
+  on<K extends keyof PoincareEventMap>(type: K, fn: EventHandler<K>): () => void {
+    if (!this.listeners.has(type)) this.listeners.set(type, new Set())
+    this.listeners.get(type)!.add(fn as EventHandler<keyof PoincareEventMap>)
+    return () => this.listeners.get(type)?.delete(fn as EventHandler<keyof PoincareEventMap>)
+  }
+
+  private assertAlive(): void {
+    if (this.destroyed) throw new PoincareError('DESTROYED')
+  }
+
+  private enqueue<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(() => {
+      this.assertAlive()
+      return fn()
+    })
+    this.queue = run.catch(() => {})
+    return run
+  }
+
+  private focusResult(): PoincareFocusResult {
+    return {
+      focusId: this.getFocusId(),
+      mechanism: this.lastMechanism,
+      renderedCenterDistance: this.lastRenderedCenterDistance,
+      rebuildCount: this.adapter?.getRebuildCount() ?? 0,
+    }
+  }
+
+  private recordMechanism(adapterMechanism: string, rebuilt: boolean): void {
+    this.lastMechanism = rebuilt || adapterMechanism === 'c-rebuild' ? 'c-rebuild' : adapterMechanism
+  }
+
+  getFocusId(): string {
+    return this.adapter?.getFocusId() ?? this.history.getCurrent()
+  }
+
+  getVisualCenterId(): string | null {
+    return this.adapter?.getVisualCenterId() ?? null
+  }
+
+  getOptions(): PoincareViewOptions {
+    return { ...this.viewOptions }
+  }
+
+  getDiagnostics(): PoincareDiagnostics {
+    return {
+      focusId: this.getFocusId(),
+      visualCenterId: this.getVisualCenterId(),
+      mountedNodeCount: this.adapter?.getMountGraph().nodes.length ?? 0,
+      rebuildCount: this.adapter?.getRebuildCount() ?? 0,
+      lastMechanism: this.lastMechanism,
+      renderedCenterDistance: this.lastRenderedCenterDistance,
+      initialMountMs: this.adapter?.initialMountMs ?? null,
+      options: this.getOptions(),
+    }
+  }
+
+  getHistory(): ReturnType<FocusHistory['snapshot']> {
+    return this.history.snapshot()
+  }
+
+  getMountedNodeIds(): string[] {
+    return this.adapter?.getMountedNodeIds() ?? []
+  }
+
+  getNeighborhood(): PoincareNeighborhood {
+    const focusId = this.getFocusId()
+    const mountedSet = new Set(this.adapter.getMountedNodeIds())
+    const index = this.adapter.getNodeIndex()
+    return buildNeighborhood(this.graph, focusId, {
+      mountedSet,
+      hubsMode: this.viewOptions.hubs,
+      mount: this.mountPolicy,
+      visibleInView: (id) => isNeighborShownInView(this.container, index, id),
+    })
+  }
+
+  private emitNeighborhood(): void {
+    this.emit('neighborhoodChanged', this.getNeighborhood())
+  }
+
+  private emitHistory(): void {
+    this.emit('historyChanged', { canBack: this.history.canBack(), canForward: this.history.canForward() })
+  }
+
+  private async navigateFocus(id: string, opts?: PoincareFocusOptions): Promise<PoincareFocusResult> {
+    this.assertAlive()
+    if (!indexGraph(this.graph).nodeById.has(id)) {
+      throw new PoincareError('UNKNOWN_FOCUS', id)
+    }
+    if (this.viewOptions.hubs === 'hide' && isHiddenHub(this.graph, id, 'hide', this.mountPolicy)) {
+      throw new PoincareError('FOCUS_HIDDEN_HUB', id)
+    }
+
+    const rebuildBefore = this.adapter.getRebuildCount()
+    let remounted = false
+    if (!this.adapter.isNodeMounted(id)) {
+      const pack = buildMountGraphForFocus(this.graph, id, this.viewOptions.hubs, this.mountPolicy)
+      await this.adapter.remountFromMountPack(pack, id)
+      remounted = true
+    }
+
+    const prev = this.getFocusId()
+    const push = opts?.pushHistory !== false
+    if (push && id !== prev) this.history.push(id)
+
+    const step = await this.adapter.goto(id)
+    this.lastRenderedCenterDistance = step.renderedCenterDistance
+    const rebuilt =
+      remounted || this.adapter.getRebuildCount() > rebuildBefore || step.mechanism === 'c-rebuild'
+    this.recordMechanism(step.mechanism, rebuilt)
+
+    if (!this.destroyed) {
+      this.emit('focusChanged', { focusId: id, previousFocusId: prev })
+      this.emitNeighborhood()
+      if (push && id !== prev) this.emitHistory()
+    }
+    return this.focusResult()
+  }
+
+  focus(id: string, opts?: PoincareFocusOptions): Promise<PoincareFocusResult> {
+    return this.enqueue(() => this.navigateFocus(id, opts))
+  }
+
+  back(): Promise<PoincareFocusResult | null> {
+    return this.enqueue(async () => {
+      const target = this.history.backStep()
+      if (!target) return null
+      return this.navigateFocus(target, { pushHistory: false })
+    }).then((r) => {
+      this.emitHistory()
+      return r
+    })
+  }
+
+  forward(): Promise<PoincareFocusResult | null> {
+    return this.enqueue(async () => {
+      const target = this.history.forwardStep()
+      if (!target) return null
+      return this.navigateFocus(target, { pushHistory: false })
+    }).then((r) => {
+      this.emitHistory()
+      return r
+    })
+  }
+
+  setOptions(partial: Partial<PoincareViewOptions>): Promise<void> {
+    return this.enqueue(async () => {
+      const prev = { ...this.viewOptions }
+      const next = { ...this.viewOptions, ...partial }
+      this.viewOptions = next
+      const rebuildBefore = this.adapter.getRebuildCount()
+
+      if (next.hubs !== prev.hubs) {
+        const pack = buildMountGraph(this.graph, this.sessionRootId, next.hubs, this.mountPolicy)
+        const preserve = this.getFocusId()
+        await this.adapter.applyViewOptionChange(prev, next)
+        await this.adapter.remountFromMountPack(pack, preserve)
+      } else {
+        await this.adapter.applyViewOptionChange(prev, next)
+      }
+
+      if (this.adapter.getRebuildCount() > rebuildBefore) {
+        this.lastMechanism = 'c-rebuild'
+      }
+
+      this.emit('optionsChanged', this.getOptions())
+      this.emitNeighborhood()
+    })
+  }
+
+  destroy(): void {
+    if (this.destroyed) return
+    this.destroyed = true
+    this.adapter?.destroy()
+    this.container.replaceChildren()
+    this.listeners.clear()
+    this.emit('destroyed', undefined)
+    this.queue = this.queue.catch(() => {})
+  }
+}

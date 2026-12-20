@@ -1,0 +1,8 @@
+Digitilius Poincaré (@digitilius/poincare) — Copyright 2025-2026 Digitilius.
+
+Required Notice: Copyright 2018-2026 Michael Glatzhofer (https://github.com/glouwa/d3-hypertree)
+
+Upstream `d3-hypertree` vendored at commit `b0fd56441df9d8aa2b4dab170c35d52bc7b32daf` (see `vendor/d3-hypertree.sha256`).
+
+Original code in this repository is licensed under the PolyForm Small Business License 1.0.0 (`LICENSE`).
+Borrowed and third-party components retain their original licenses as preserved in `licenses/`, `THIRD_PARTY_LICENSES`, and upstream `d3-hypertree` attribution.

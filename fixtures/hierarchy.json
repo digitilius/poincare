@@ -1,0 +1,17 @@
+{
+  "nodes": [
+    { "id": "root", "label": "Root" },
+    { "id": "a", "label": "Branch A" },
+    { "id": "b", "label": "Branch B" },
+    { "id": "a1", "label": "A-1" },
+    { "id": "a2", "label": "A-2" },
+    { "id": "b1", "label": "B-1" }
+  ],
+  "edges": [
+    { "id": "r-a", "source": "root", "target": "a", "directed": false, "relation": "contains" },
+    { "id": "r-b", "source": "root", "target": "b", "directed": false, "relation": "contains" },
+    { "id": "a-a1", "source": "a", "target": "a1", "directed": false, "relation": "contains" },
+    { "id": "a-a2", "source": "a", "target": "a2", "directed": false, "relation": "contains" },
+    { "id": "b-b1", "source": "b", "target": "b1", "directed": false, "relation": "contains" }
+  ]
+}

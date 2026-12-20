@@ -1,0 +1,29 @@
+{
+  "nodes": [
+    { "id": "ceo", "label": "CEO" },
+    { "id": "cto", "label": "CTO" },
+    { "id": "cfo", "label": "CFO" },
+    { "id": "eng-dir", "label": "Eng Director" },
+    { "id": "fin-dir", "label": "Finance Director" },
+    { "id": "team-a", "label": "Team A Lead" },
+    { "id": "team-b", "label": "Team B Lead" },
+    { "id": "dev-1", "label": "Dev 1" },
+    { "id": "dev-2", "label": "Dev 2" },
+    { "id": "dev-3", "label": "Dev 3" },
+    { "id": "acct-1", "label": "Accountant" },
+    { "id": "acct-2", "label": "Analyst" }
+  ],
+  "edges": [
+    { "id": "e1", "source": "cto", "target": "ceo", "directed": true, "relation": "reports-to" },
+    { "id": "e2", "source": "cfo", "target": "ceo", "directed": true, "relation": "reports-to" },
+    { "id": "e3", "source": "eng-dir", "target": "cto", "directed": true, "relation": "reports-to" },
+    { "id": "e4", "source": "fin-dir", "target": "cfo", "directed": true, "relation": "reports-to" },
+    { "id": "e5", "source": "team-a", "target": "eng-dir", "directed": true, "relation": "reports-to" },
+    { "id": "e6", "source": "team-b", "target": "eng-dir", "directed": true, "relation": "reports-to" },
+    { "id": "e7", "source": "dev-1", "target": "team-a", "directed": true, "relation": "reports-to" },
+    { "id": "e8", "source": "dev-2", "target": "team-a", "directed": true, "relation": "reports-to" },
+    { "id": "e9", "source": "dev-3", "target": "team-b", "directed": true, "relation": "reports-to" },
+    { "id": "e10", "source": "acct-1", "target": "fin-dir", "directed": true, "relation": "reports-to" },
+    { "id": "e11", "source": "acct-2", "target": "fin-dir", "directed": true, "relation": "reports-to" }
+  ]
+}

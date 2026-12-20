@@ -1,0 +1,51 @@
+{
+  "name": "@digitilius/poincare",
+  "version": "0.1.0",
+  "description": "Digitilius Poincaré — hyperbolic graph viewer (PoincareViewer)",
+  "type": "module",
+  "license": "PolyForm-Small-Business-1.0.0",
+  "author": "Digitilius",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/digitilius/poincare.git"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_LICENSES",
+    "licenses"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/poincare.d.ts",
+      "import": "./dist/poincare.mjs"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "vendor": "node scripts/vendor-hypertree.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "vite build && node scripts/build-types.mjs && node scripts/check-hypertree-scope.mjs && node scripts/check-no-spring-in-src.mjs",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:browser": "playwright test",
+    "pack:smoke": "node scripts/pack-consumer-smoke.mjs",
+    "bench": "node scripts/bench-compare.mjs",
+    "bench-compare": "node scripts/bench-compare.mjs",
+    "ci": "npm run typecheck && npm run build && npm run test:unit && npm run test:browser && npm run pack:smoke"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
+    "d3-hypertree": "file:vendor/d3-hypertree-2.0.0-b0fd564.tgz",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.6",
+    "vitest": "^2.1.8"
+  }
+}
