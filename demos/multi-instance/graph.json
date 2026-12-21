@@ -1,0 +1,14 @@
+{
+  "nodes": [
+    { "id": "a", "label": "Alpha" },
+    { "id": "b", "label": "Beta" },
+    { "id": "c", "label": "Gamma" },
+    { "id": "d", "label": "Delta" }
+  ],
+  "edges": [
+    { "id": "ab", "source": "a", "target": "b", "directed": true, "relation": "implies" },
+    { "id": "bc", "source": "b", "target": "c", "directed": true, "relation": "implies" },
+    { "id": "cd", "source": "c", "target": "d", "directed": true, "relation": "implies" },
+    { "id": "ad", "source": "a", "target": "d", "directed": false, "relation": "peer" }
+  ]
+}

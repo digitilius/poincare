@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Style Playground — Poincaré</title>
+    <link rel="stylesheet" href="./playground.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside id="sidebar">
+        <h1>Style Playground</h1>
+        <label class="dataset-row">Dataset
+          <select id="dataset">
+            <option value="hierarchy">hierarchy</option>
+            <option value="concept-graph">concept-graph</option>
+            <option value="spring">spring</option>
+          </select>
+        </label>
+
+        <section data-section="theme">
+          <h2>Theme</h2>
+          <select id="theme">
+            <option value="classic">classic</option>
+            <option value="light">light</option>
+            <option value="dark">dark</option>
+            <option value="minimal">minimal</option>
+          </select>
+        </section>
+
+        <section data-section="disk">
+          <h2>Disk</h2>
+          <label>Background <input type="color" id="disk-bg" /></label>
+          <label>Border <input type="color" id="disk-border" /></label>
+          <label>Border width <input type="range" id="disk-border-width" min="0" max="8" step="1" /></label>
+          <label><input type="checkbox" id="disk-border-visible" checked /> Border visible</label>
+        </section>
+
+        <section data-section="nodes">
+          <h2>Nodes</h2>
+          <label>Shape
+            <select id="node-shape">
+              <option value="circle">circle</option>
+              <option value="square">square</option>
+              <option value="diamond">diamond</option>
+              <option value="triangle">triangle</option>
+              <option value="rounded-rect">rounded-rect</option>
+            </select>
+          </label>
+          <label>Radius <input type="range" id="node-radius" min="0.01" max="0.06" step="0.001" /></label>
+          <label>Fill <input type="color" id="node-fill" /></label>
+          <label>Stroke <input type="color" id="node-stroke" /></label>
+          <label>Opacity <input type="range" id="node-opacity" min="0.1" max="1" step="0.05" /></label>
+          <label>Halo <input type="range" id="node-halo" min="0" max="12" step="1" /></label>
+        </section>
+
+        <section data-section="edges">
+          <h2>Edges</h2>
+          <label>Stroke <input type="color" id="edge-stroke" /></label>
+          <label>Width <input type="range" id="edge-width" min="0.5" max="4" step="0.1" /></label>
+          <label>Opacity <input type="range" id="edge-opacity" min="0.1" max="1" step="0.05" /></label>
+          <label>Dash <input type="text" id="edge-dash" placeholder="4 3" /></label>
+          <label><input type="checkbox" id="edge-arrow-start" /> Arrow start</label>
+          <label><input type="checkbox" id="edge-arrow-end" checked /> Arrow end</label>
+          <label>Arrow size <input type="range" id="edge-arrow-size" min="4" max="16" step="1" /></label>
+        </section>
+
+        <section data-section="labels">
+          <h2>Labels</h2>
+          <label>Font <input type="text" id="label-font" value="system-ui, sans-serif" /></label>
+          <label>Size <input type="range" id="label-size" min="8" max="18" step="1" /></label>
+          <label>Color <input type="color" id="label-color" /></label>
+          <label>Max chars <input type="number" id="label-max-chars" min="4" max="64" /></label>
+          <label>Max visible <input type="number" id="label-max-visible" min="1" max="200" /></label>
+          <label><input type="checkbox" id="label-visible" checked /> Visible</label>
+        </section>
+
+        <section data-section="lod">
+          <h2>Semantic zoom</h2>
+          <label><input type="checkbox" id="sz-enabled" /> Enabled</label>
+          <label>Metric
+            <select id="sz-metric">
+              <option value="diskRadius">diskRadius</option>
+              <option value="hyperbolicDistance">hyperbolicDistance</option>
+              <option value="screenRadiusPx">screenRadiusPx</option>
+              <option value="graphDistance">graphDistance</option>
+            </select>
+          </label>
+          <label>Detailed threshold <input type="range" id="sz-detailed" min="0.1" max="0.9" step="0.02" /></label>
+          <label>Near threshold <input type="range" id="sz-near" min="0.1" max="0.95" step="0.02" /></label>
+          <label>Hysteresis <input type="range" id="sz-hysteresis" min="0" max="0.15" step="0.01" /></label>
+        </section>
+
+        <section data-section="animation">
+          <h2>Animation</h2>
+          <label>Duration ms <input type="range" id="anim-duration" min="0" max="800" step="20" /></label>
+          <label><input type="checkbox" id="anim-disable-optional" /> Disable optional</label>
+        </section>
+      </aside>
+
+      <div class="main-col">
+        <div id="telemetry">
+          <span id="tel-rebuild">rebuildCount: —</span>
+          <span id="tel-epoch">styleEpoch: —</span>
+          <span id="tel-focus">focusId: —</span>
+          <span id="tel-selection">selection: —</span>
+        </div>
+        <div id="stage"></div>
+        <div id="json-panel">
+            <div class="json-toolbar">
+              <button type="button" id="btn-reset">Reset style</button>
+              <button type="button" id="btn-copy">Copy JSON</button>
+              <button type="button" id="btn-download">Download .json</button>
+              <label class="import-label">Import JSON <input type="file" id="btn-import" accept="application/json,.json" /></label>
+            </div>
+            <pre id="json-out"></pre>
+            <p id="json-error" class="json-error" hidden></p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

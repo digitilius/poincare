@@ -1,0 +1,111 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #0b0c10;
+  color: #e8eaed;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) 1fr;
+  min-height: 100vh;
+}
+#sidebar {
+  border-right: 1px solid #2a2f3a;
+  padding: 0.75rem 1rem;
+  overflow-y: auto;
+  max-height: 100vh;
+}
+#sidebar h1 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+#sidebar h2 {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
+  margin: 0.75rem 0 0.35rem;
+}
+#sidebar section label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.72rem;
+  gap: 0.2rem;
+  margin-bottom: 0.45rem;
+}
+#sidebar input[type='text'],
+#sidebar select {
+  font: inherit;
+  padding: 0.25rem;
+  border-radius: 4px;
+  border: 1px solid #3d4452;
+  background: #141820;
+  color: inherit;
+}
+.dataset-row {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  margin-bottom: 0.75rem !important;
+}
+.main-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.75rem;
+  gap: 0.5rem;
+}
+#telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  width: 100%;
+  max-width: 920px;
+  padding: 0.35rem 0.5rem;
+  background: #141820;
+  border-radius: 6px;
+  border: 1px solid #2a2f3a;
+}
+#json-panel {
+  width: 100%;
+  max-width: 920px;
+}
+.json-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+.json-toolbar button,
+.import-label {
+  font-size: 0.72rem;
+  background: #1a1f2a;
+  border: 1px solid #3d4452;
+  color: inherit;
+  padding: 0.3rem 0.55rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.import-label input {
+  max-width: 140px;
+}
+#json-out {
+  margin: 0;
+  padding: 0.5rem;
+  background: #0f1218;
+  border: 1px solid #2a2f3a;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  max-height: 160px;
+  overflow: auto;
+}
+.json-error {
+  color: #ff6b6b;
+  font-size: 0.75rem;
+  margin: 0.35rem 0 0;
+}

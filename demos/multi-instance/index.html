@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Multi-instance isolation</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #111;
+        color: #eee;
+      }
+      h1 {
+        font-size: 1rem;
+        padding: 0.75rem 1rem;
+        margin: 0;
+        border-bottom: 1px solid #333;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        padding: 1rem;
+      }
+      .panel {
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 0.75rem;
+      }
+      .panel h2 {
+        margin: 0 0 0.5rem;
+        font-size: 0.9rem;
+      }
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-bottom: 0.5rem;
+      }
+      button {
+        background: #222;
+        border: 1px solid #444;
+        color: inherit;
+        padding: 0.3rem 0.55rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.75rem;
+      }
+      #stage-a,
+      #stage-b {
+        margin: 0 auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Two Poincaré viewers — independent focus, selection, and lifecycle</h1>
+    <div class="row">
+      <div class="panel">
+        <h2>Instance A — dark</h2>
+        <div class="tools">
+          <button type="button" id="a-focus-b">Focus Beta</button>
+          <button type="button" id="a-back">Back</button>
+          <button type="button" id="a-destroy">Destroy A</button>
+          <button type="button" id="a-reinit">Re-init A</button>
+        </div>
+        <div id="stage-a"></div>
+      </div>
+      <div class="panel">
+        <h2>Instance B — light</h2>
+        <div class="tools">
+          <button type="button" id="b-focus-c">Focus Gamma</button>
+          <button type="button" id="b-forward">Forward</button>
+        </div>
+        <div id="stage-b"></div>
+      </div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

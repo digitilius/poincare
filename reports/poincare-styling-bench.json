@@ -1,0 +1,87 @@
+{
+  "package": "@digitilius/poincare@0.2.0",
+  "hypertree": "b0fd56441df9d8aa2b4dab170c35d52bc7b32daf",
+  "viewport": "1280x960",
+  "graph": "Spring Framework (1575 classes, H4 hubs hide, ~1555 mounted)",
+  "scenario": {
+    "initialFocus": "org.springframework.context.support.AbstractApplicationContext",
+    "transitions": [
+      "AAC → ARAC",
+      "AAC → ARAC → DLBF",
+      "mid-session theme light+minimal"
+    ]
+  },
+  "modes": {
+    "A": {
+      "mode": "A",
+      "initialMountMs": 188.59999999962747,
+      "aacToAracMs": 1425.2999999998137,
+      "aacToDlbfMs": 2186.399999999441,
+      "themeSwitchMs": 1.099999999627471,
+      "rebuildCount": 0,
+      "visibleNodes": 2,
+      "visibleEdges": 101,
+      "styleResolveMs": 199.6000000005588,
+      "frameStyleMsP50": 16.699999999254942,
+      "frameStyleMsP95": 16.700000000186265,
+      "mountedVertexCount": 1555
+    },
+    "B": {
+      "mode": "B",
+      "initialMountMs": 158.80000000074506,
+      "aacToAracMs": 1140.4000000003725,
+      "aacToDlbfMs": 1708.2999999998137,
+      "themeSwitchMs": 0.7999999998137355,
+      "rebuildCount": 0,
+      "visibleNodes": 2,
+      "visibleEdges": 101,
+      "styleResolveMs": 169,
+      "frameStyleMsP50": 16.600000000558794,
+      "frameStyleMsP95": 16.799999999813735,
+      "mountedVertexCount": 1555
+    },
+    "C": {
+      "mode": "C",
+      "initialMountMs": 230.09999999962747,
+      "aacToAracMs": 1742.300000000745,
+      "aacToDlbfMs": 2191.5,
+      "themeSwitchMs": 0.7000000001862645,
+      "rebuildCount": 0,
+      "visibleNodes": 1236,
+      "visibleEdges": 101,
+      "styleResolveMs": 189.70000000018626,
+      "frameStyleMsP50": 16.699999999254942,
+      "frameStyleMsP95": 16.799999999813735,
+      "mountedVertexCount": 1555
+    },
+    "D": {
+      "mode": "D",
+      "initialMountMs": 237.29999999981374,
+      "aacToAracMs": 1494.6000000005588,
+      "aacToDlbfMs": 1765.7999999998137,
+      "themeSwitchMs": 0.900000000372529,
+      "rebuildCount": 0,
+      "visibleNodes": 2,
+      "visibleEdges": 101,
+      "styleResolveMs": 169.59999999962747,
+      "frameStyleMsP50": 16.700000000186265,
+      "frameStyleMsP95": 16.799999999813735,
+      "mountedVertexCount": 1555
+    },
+    "E": {
+      "mode": "E",
+      "initialMountMs": 174.70000000018626,
+      "aacToAracMs": 2264.100000000559,
+      "aacToDlbfMs": 2280.4000000003725,
+      "themeSwitchMs": 0.900000000372529,
+      "rebuildCount": 0,
+      "visibleNodes": 2148,
+      "visibleEdges": 101,
+      "styleResolveMs": 370.70000000018626,
+      "frameStyleMsP50": 16.600000000558794,
+      "frameStyleMsP95": 16.799999999813735,
+      "mountedVertexCount": 1555
+    }
+  },
+  "recordedAt": "2026-12-21T12:04:14.952Z"
+}
