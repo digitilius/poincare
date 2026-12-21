@@ -24,6 +24,7 @@ npm run test:unit
 npm run test:browser   # builds demos; Playwright on Chromium
 npm run pack:smoke     # npm pack consumer import
 npm run bench          # headless compare vs star-tree-temp Spike 4 @ ee4f622 (local; writes reports/*.json)
+npm run bench-styling  # 5-mode styling benchmark → reports/poincare-styling-bench.json
 npm run ci             # typecheck + build + unit + browser + pack:smoke
 ```
 
@@ -31,12 +32,15 @@ npm run ci             # typecheck + build + unit + browser + pack:smoke
 
 | Export | Role |
 |--------|------|
-| `PoincareViewer` | Main viewer: `ready`, `focus`, `back`, `forward`, `setOptions`, `getNeighborhood`, `getDiagnostics`, `getHistory`, `on` / events |
+| `PoincareViewer` | Viewer: navigation, `setOptions`, selection, **styling** (`setTheme`, `setStyle`, `updateStyle`, `resetStyle`, `exportStyle` / `importStyle`, `setNodeStyle`, `setEdgeStyle`, `registerNodeRenderer`, …), `getDiagnostics`, events |
 | `DEFAULT_VIEW_OPTIONS` | Default `PoincareViewOptions` object |
 | `validateGraph` | Normalize / validate `PoincareGraphInput` |
+| `sanitizeImageUrl` | Safe `data:` / `https:` image URLs for node `image` style |
 | `PoincareError` | Typed errors (`FOCUS_HIDDEN_HUB`, `DESTROYED`, `SESSION_ROOT_FILTERED`, …) |
 
-Types: `PoincareGraphInput`, `PoincareViewOptions`, `PoincareMountPolicy`, `PoincareHubPolicy`, `PoincareNeighborhood`, `PoincareDiagnostics`, `PoincareFocusResult`, event map types.
+Types: `PoincareGraphInput`, `PoincareViewOptions`, `PoincareStyleInput`, `PoincareThemeName`, `NodeShape`, `NodeRenderer`, `SemanticZoomStyle`, `PoincareDiagnostics` (includes `styleEpoch`, `theme`), styling context types.
+
+Themes: `classic`, `light`, `dark`, `minimal`. Node shapes: `circle`, `square`, `diamond`, `triangle`, `rounded-rect`.
 
 ```ts
 import { PoincareViewer, DEFAULT_VIEW_OPTIONS, validateGraph } from '@digitilius/poincare'
@@ -56,9 +60,16 @@ const viewer = new PoincareViewer({
     },
   },
   view: { ...DEFAULT_VIEW_OPTIONS, hubs: 'hide' },
+  theme: 'dark',
+  style: {
+    nodes: { shape: 'diamond', radius: 0.03 },
+    semanticZoom: { enabled: true, metric: 'diskRadius', detailedThreshold: 0.35, nearThreshold: 0.72 },
+  },
 })
 
 await viewer.ready
+viewer.setNodeStyle((node, ctx) => (ctx.degree > 10 ? { strokeWidth: 2 } : {}))
+viewer.updateStyle({ edges: { arrowEnd: true } })
 const result = await viewer.focus('other-id') // PoincareFocusResult | mechanism c-goto / c-rebuild
 await viewer.setOptions({ labels: 'off', hubs: 'show' })
 viewer.destroy()
@@ -75,11 +86,18 @@ Hubs are **not** removed from the input graph. When `view.hubs === 'hide'`, node
 | `demos/spring-spike4` | Spring Framework class graph (~1.5k nodes), Spike 4 parity UI: search, back/forward, hubs hide/show, neighborhood panel |
 | `demos/hierarchy` | Small tree for layout smoke |
 | `demos/concept-graph` | Multi-component graph, weak-component restriction, cross-component focus rebuild |
+| `demos/style-playground` | Interactive styling controls, datasets, live telemetry, JSON import/export |
+| `demos/themes-four` | Four themes × five node shapes (visual regression target) |
+| `demos/code-explorer` | Spring dependency graph with demo-side package styling and semantic zoom |
+| `demos/tree-of-life` | Taxonomy fixture, clade colors, raster icons, custom node renderer |
+| `demos/multi-instance` | Side-by-side viewers; destroy / re-init isolation |
 
 ```bash
-npx vite --config demos/spring-spike4/vite.config.ts
-npx vite --config demos/hierarchy/vite.config.ts
-npx vite --config demos/concept-graph/vite.config.ts
+npx vite demos/style-playground
+npx vite demos/themes-four
+npx vite demos/code-explorer
+npx vite demos/tree-of-life
+npx vite demos/multi-instance
 ```
 
 Demos import only `@digitilius/poincare` (no direct `d3-hypertree` references).
@@ -91,4 +109,4 @@ Demos import only `@digitilius/poincare` (no direct `d3-hypertree` references).
 - **Borrowed MIT portions** (from glouwa/d3-hypertree 1.x): [licenses/MIT-LICENSE](licenses/MIT-LICENSE) (Copyright © 2018 Michael Glatzhofer)
 - Full notices: [NOTICE](NOTICE), [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)
 
-Russian technical report for v0.1: [reports/00-отчёт-v0.1.md](reports/00-отчёт-v0.1.md) (metrics in `reports/baseline-spike4.json` and `reports/poincare-v0.1.json`).
+Russian technical reports: [v0.1 navigation baseline](reports/00-отчёт-v0.1.md) (`reports/poincare-v0.1.json`), [v0.2 styling & rendering](reports/01-отчёт-styling.md) (`reports/poincare-styling-bench.json`).

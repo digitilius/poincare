@@ -31,6 +31,7 @@ export type {
   PoincareStyleInput,
   PoincareStyleConfig,
   SemanticZoomLevel,
+  SemanticZoomMetric,
   SemanticZoomStyle,
   NodeStyleFn,
   EdgeStyleFn,

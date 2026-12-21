@@ -29,7 +29,8 @@
   },
   "scripts": {
     "vendor": "node scripts/vendor-hypertree.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.demos.json --noEmit",
+    "bench:styling": "node scripts/bench-styling.mjs",
     "build": "vite build && node scripts/build-types.mjs && node scripts/check-hypertree-scope.mjs && node scripts/check-no-spring-in-src.mjs",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
@@ -37,13 +38,17 @@
     "pack:smoke": "node scripts/pack-consumer-smoke.mjs",
     "bench": "node scripts/bench-compare.mjs",
     "bench-compare": "node scripts/bench-compare.mjs",
-    "ci": "npm run typecheck && npm run build && npm run test:unit && npm run test:browser && npm run pack:smoke"
+    "bench-styling": "node scripts/bench-styling.mjs",
+    "verify:visual-pairs": "node scripts/verify-visual-baseline-pairs.mjs",
+    "ci": "npm run typecheck && npm run build && npm run test:unit && npm run verify:visual-pairs && npm run test:browser && npm run pack:smoke"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",
     "@types/node": "^22.10.2",
     "d3-hypertree": "file:vendor/d3-hypertree-2.0.0-b0fd564.tgz",
     "happy-dom": "^21.0.4",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.6",
     "vitest": "^2.1.8"

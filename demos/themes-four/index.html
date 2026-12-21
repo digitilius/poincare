@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Poincaré — four themes</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #0f1115;
+        color: #e8eaed;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        padding: 0.75rem 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        align-items: center;
+        border-bottom: 1px solid #2a2f3a;
+      }
+      h1 {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0 1rem 0 0;
+      }
+      .group {
+        display: flex;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .group label {
+        font-size: 0.75rem;
+        opacity: 0.75;
+        margin-right: 0.25rem;
+      }
+      button {
+        border: 1px solid #3d4452;
+        background: #1a1f2a;
+        color: inherit;
+        padding: 0.35rem 0.65rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.8rem;
+      }
+      button.active {
+        border-color: #4dabf7;
+        background: #1c2a3d;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem;
+      }
+      #stage {
+        flex-shrink: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Themes &amp; shapes</h1>
+      <div class="group" id="theme-group">
+        <label>Theme</label>
+        <button type="button" data-theme="classic" class="active">classic</button>
+        <button type="button" data-theme="light">light</button>
+        <button type="button" data-theme="dark">dark</button>
+        <button type="button" data-theme="minimal">minimal</button>
+      </div>
+      <div class="group" id="shape-group">
+        <label>Shape</label>
+        <button type="button" data-shape="circle" class="active">circle</button>
+        <button type="button" data-shape="square">square</button>
+        <button type="button" data-shape="diamond">diamond</button>
+        <button type="button" data-shape="triangle">triangle</button>
+        <button type="button" data-shape="rounded-rect">rounded-rect</button>
+      </div>
+    </header>
+    <main>
+      <div id="stage"></div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

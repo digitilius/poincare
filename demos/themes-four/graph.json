@@ -1,0 +1,19 @@
+{
+  "nodes": [
+    { "id": "core", "label": "Core" },
+    { "id": "alpha", "label": "Alpha" },
+    { "id": "beta", "label": "Beta" },
+    { "id": "gamma", "label": "Gamma" },
+    { "id": "delta", "label": "Delta" },
+    { "id": "epsilon", "label": "Epsilon" }
+  ],
+  "edges": [
+    { "id": "c-a", "source": "core", "target": "alpha", "directed": true, "relation": "link" },
+    { "id": "c-b", "source": "core", "target": "beta", "directed": true, "relation": "link" },
+    { "id": "c-g", "source": "core", "target": "gamma", "directed": true, "relation": "link" },
+    { "id": "c-d", "source": "core", "target": "delta", "directed": true, "relation": "link" },
+    { "id": "c-e", "source": "core", "target": "epsilon", "directed": true, "relation": "link" },
+    { "id": "a-b", "source": "alpha", "target": "beta", "directed": false, "relation": "peer" },
+    { "id": "g-d", "source": "gamma", "target": "delta", "directed": false, "relation": "peer" }
+  ]
+}
