@@ -94,6 +94,7 @@ export class HypertreeAdapter {
   private readonly publicEdgeById = new Map<string, Readonly<PoincareGraphInput['edges'][number]>>()
   private readonly nodeStyleContextById = new Map<string, NodeStyleContext>()
   private readonly rendererErrorDeduper = new RendererErrorDeduper()
+  private lastLabelAreaMax: number | null = null
   private readonly handleRendererError: RendererErrorHandler = (phase, error, info) => {
     if (
       !this.rendererErrorDeduper.shouldEmit(
@@ -400,21 +401,45 @@ export class HypertreeAdapter {
     return best?.id ?? null
   }
 
+  private labelAreaMaxFromStyle(): number {
+    const maxVisible = this.styleManager.getResolved().labels.maxVisible
+    return typeof maxVisible === 'number' && maxVisible > 0 ? maxVisible : 8
+  }
+
   private syncLabelQuotaFromStyle(): void {
     if (this.viewOptions.labels === 'default' || this.viewOptions.labels === 'off' || !this.ht) return
-    const maxVisible = this.styleManager.getResolved().labels.maxVisible
-    const areaMax = typeof maxVisible === 'number' && maxVisible > 0 ? maxVisible : 8
-    const model = (this.ht as { args?: { model?: { filter?: { labels?: { quotas?: { areas?: { max?: number[] } } } } } } })
-      ?.args?.model
-    const areas = model?.filter?.labels?.quotas?.areas
-    if (!areas) return
-    const prev = areas.max?.[0]
-    if (prev === areaMax) return
-    areas.max = [areaMax]
-    const layers = (this.ht as { layerStack?: { layers?: Record<string, { update?: { data?: () => void; style?: () => void } }> } })
-      ?.layerStack?.layers
+    const areaMax = this.labelAreaMaxFromStyle()
+    if (this.lastLabelAreaMax === areaMax) return
+    this.lastLabelAreaMax = areaMax
+
+    type HtRuntime = {
+      args?: { filter?: { labels?: { quotas?: { areas?: { max?: number[]; type?: string } } } } }
+      configure?: (overlay: unknown) => unknown
+      layerStack?: { layers?: Record<string, { update?: { data?: () => void; style?: () => void } }> }
+      update?: { transformation?: () => void; data?: () => void }
+    }
+    const ht = this.ht as HtRuntime
+    const overlay = {
+      filter: {
+        labels: {
+          quotas: {
+            areas: { max: [areaMax] },
+          },
+        },
+      },
+    }
+
+    if (typeof ht.configure === 'function') {
+      ht.configure(overlay)
+    } else {
+      const areas = ht.args?.filter?.labels?.quotas?.areas
+      if (areas) areas.max = [areaMax]
+    }
+
+    const layers = ht.layerStack?.layers
     layers?.labels?.update?.data?.()
     layers?.labels?.update?.style?.()
+    ht.update?.transformation?.()
     this.flushView()
   }
 
@@ -922,6 +947,7 @@ export class HypertreeAdapter {
     ;(this.nodeShapeLayer as { dispose?: () => void }).dispose?.()
     this.semanticZoomLod.reset()
     this.rendererErrorDeduper.reset()
+    this.lastLabelAreaMax = null
     this.ht?.stopAnimation?.()
     this.parent.replaceChildren()
   }

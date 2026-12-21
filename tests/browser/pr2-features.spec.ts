@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 const AUDIT = 'http://localhost:4175/?audit=1'
+const HIERARCHY = 'http://localhost:4174/'
 
 const PNG1 =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
@@ -180,4 +181,54 @@ test('label truncation expands on hover and focus', async ({ page }) => {
   await page.waitForTimeout(120)
   const afterLeave = await page.evaluate(() => document.querySelector('text.caption[data-poincare-node-id="a"]')?.textContent)
   expect(afterLeave?.endsWith('…')).toBe(true)
+})
+
+test('labels.maxVisible updates at runtime without rebuild', async ({ page }) => {
+  await page.goto(HIERARCHY)
+  await page.waitForFunction(() => document.body.dataset.done === '1')
+  await page.evaluate(() => {
+    const el = document.getElementById('stage')
+    if (el) {
+      el.style.width = '620px'
+      el.style.height = '700px'
+    }
+  })
+  await page.waitForTimeout(150)
+  const result = await page.evaluate(async () => {
+    const v = (window as unknown as {
+      hierarchyDemo: {
+        viewer: {
+          updateStyle: (p: unknown) => void
+          refreshStyles: () => void
+          getDiagnostics: () => { rebuildCount: number }
+        }
+      }
+    }).hierarchyDemo.viewer
+    const visibleCaptionCount = () =>
+      [...document.querySelectorAll('text.caption')].filter((el) => {
+        const bb = el.getBoundingClientRect()
+        if (bb.width < 1 || bb.height < 1) return false
+        const st = window.getComputedStyle(el)
+        return st.visibility !== 'hidden' && st.display !== 'none' && Number(st.opacity) > 0.05
+      }).length
+    const settle = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+    const rebuildStart = v.getDiagnostics().rebuildCount
+    v.updateStyle({ labels: { maxVisible: 2 } })
+    v.refreshStyles()
+    await settle()
+    const low = visibleCaptionCount()
+    v.updateStyle({ labels: { maxVisible: 30 } })
+    v.refreshStyles()
+    await settle()
+    const high = visibleCaptionCount()
+    v.updateStyle({ labels: { maxVisible: null } })
+    v.refreshStyles()
+    await settle()
+    const reset = visibleCaptionCount()
+    return { rebuildStart, rebuildEnd: v.getDiagnostics().rebuildCount, low, high, reset }
+  })
+  expect(result.rebuildStart).toBe(0)
+  expect(result.rebuildEnd).toBe(0)
+  expect(result.high).toBeGreaterThan(result.low)
+  expect(result.reset).toBeGreaterThan(result.low)
 })
