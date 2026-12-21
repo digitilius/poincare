@@ -123,6 +123,15 @@ describe('style import/export safety', () => {
     ).toThrow(PoincareError)
   })
 
+  it('rejects missing version and unknown top-level keys', () => {
+    expect(() => parseImportStyle('{"theme":"classic"}', 'classic')).toThrow(
+      /Missing or unsupported "version"/,
+    )
+    expect(() => parseImportStyle('{"version":1,"theme":"classic","extra":true}', 'classic')).toThrow(
+      /Unknown top-level key: extra/,
+    )
+  })
+
   it('export marks functions omitted', () => {
     const mgr = new StyleManager('classic')
     mgr.setNodeStyle(() => ({ fill: '#000' }))

@@ -1,6 +1,7 @@
 import '@digitilius/poincare/style.css'
 import {
   PoincareViewer,
+  type NodeRenderContext,
   type NodeRenderer,
   type PoincareGraphInput,
   type PoincareNode,
@@ -13,13 +14,17 @@ const graphInput = graph as PoincareGraphInput
 
 declare global {
   interface Window {
+    __pncViewerErrors: string[]
     treeOfLifeDemo: {
       viewer: PoincareViewer
       leafIconCount: () => number
+      visibleLeafImageCount: () => number
       customRendererMounted: () => number
     }
   }
 }
+
+window.__pncViewerErrors = []
 
 function cladeOf(node: PoincareNode): string {
   const m = node.metadata as { clade?: string } | undefined
@@ -27,7 +32,7 @@ function cladeOf(node: PoincareNode): string {
 }
 
 const taxonRenderer: NodeRenderer = {
-  mount(host) {
+  mount(host, ctx) {
     host.dataset.taxonRenderer = 'mounted'
     const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
     ring.setAttribute('class', 'tol-taxa-ring')
@@ -41,8 +46,10 @@ const taxonRenderer: NodeRenderer = {
     glyph.setAttribute('dominant-baseline', 'central')
     glyph.setAttribute('font-size', '0.018')
     host.appendChild(glyph)
+    taxonRenderer.update(host, ctx)
   },
-  update(host, node, style) {
+  update(host, ctx: NodeRenderContext) {
+    const { node, style } = ctx
     const clade = cladeOf(node)
     const ring = host.querySelector('.tol-taxa-ring') as SVGCircleElement | null
     const glyph = host.querySelector('.tol-taxa-glyph') as SVGTextElement | null
@@ -123,15 +130,29 @@ viewer.setNodeStyle((node, ctx: NodeStyleContext) => {
   return patch
 })
 
+viewer.on('error', ({ error }) => {
+  window.__pncViewerErrors.push(error.message)
+})
+
 await viewer.ready
 viewer.refreshStyles()
 
 document.body.dataset.done = '1'
 
+function visibleNodeImages(): SVGImageElement[] {
+  return [...document.querySelectorAll('#stage image.poincare-node-image')].filter((img) => {
+    const el = img as SVGImageElement
+    return el.style.display !== 'none' && Boolean(el.getAttribute('href'))
+  }) as SVGImageElement[]
+}
+
 window.treeOfLifeDemo = {
   viewer,
   leafIconCount() {
-    return document.querySelectorAll('#stage image[data-poincare-node-image]').length
+    return visibleNodeImages().length
+  },
+  visibleLeafImageCount() {
+    return visibleNodeImages().length
   },
   customRendererMounted() {
     return document.querySelectorAll('#stage [data-taxon-renderer="mounted"]').length

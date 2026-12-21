@@ -2,6 +2,7 @@ import '@digitilius/poincare/style.css'
 import {
   PoincareViewer,
   type PoincareGraphInput,
+  type NodeShape,
   type PoincareThemeName,
   type SemanticZoomMetric,
 } from '@digitilius/poincare'
@@ -28,6 +29,7 @@ type DatasetId = 'hierarchy' | 'concept-graph' | 'spring'
 const stage = document.getElementById('stage')!
 let viewer: PoincareViewer | null = null
 let springCache: PoincareGraphInput | null = null
+let mountGeneration = 0
 
 async function loadGraph(id: DatasetId): Promise<{ graph: PoincareGraphInput; focus: string; root: string }> {
   if (id === 'hierarchy') {
@@ -60,7 +62,7 @@ function readControls() {
       borderVisible: (g('disk-border-visible') as HTMLInputElement).checked,
     },
     nodes: {
-      shape: g('node-shape').value,
+      shape: g('node-shape').value as NodeShape,
       radius: Number((g('node-radius') as HTMLInputElement).value),
       fill: hexFromColorInput(g('node-fill') as HTMLInputElement, '#4dabf7'),
       stroke: hexFromColorInput(g('node-stroke') as HTMLInputElement, '#212529'),
@@ -129,6 +131,45 @@ function refreshJsonPanel() {
   document.getElementById('json-out')!.textContent = viewer.exportStyle()
 }
 
+function restoreControlState(c: ReturnType<typeof readControls>) {
+  const set = (id: string, value: string | number | boolean) => {
+    const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement
+    if (el.type === 'checkbox') (el as HTMLInputElement).checked = Boolean(value)
+    else el.value = String(value)
+  }
+  set('theme', c.theme)
+  set('disk-bg', c.disk.background)
+  set('disk-border', c.disk.borderColor)
+  set('disk-border-width', c.disk.borderWidth)
+  set('disk-border-visible', c.disk.borderVisible)
+  set('node-shape', c.nodes.shape)
+  set('node-radius', c.nodes.radius)
+  set('node-fill', c.nodes.fill)
+  set('node-stroke', c.nodes.stroke)
+  set('node-opacity', c.nodes.opacity)
+  set('node-halo', c.nodes.haloWidth)
+  set('edge-stroke', c.edges.stroke)
+  set('edge-width', c.edges.width)
+  set('edge-opacity', c.edges.opacity)
+  set('edge-dash', c.edges.dashArray)
+  set('edge-arrow-start', c.edges.arrowStart)
+  set('edge-arrow-end', c.edges.arrowEnd)
+  set('edge-arrow-size', c.edges.arrowSize)
+  set('label-font', c.labels.fontFamily)
+  set('label-size', c.labels.fontSize)
+  set('label-color', c.labels.color)
+  set('label-max-chars', c.labels.maxChars)
+  set('label-max-visible', c.labels.maxVisible)
+  set('label-visible', c.labels.visible)
+  set('sz-enabled', c.semanticZoom.enabled)
+  set('sz-metric', c.semanticZoom.metric)
+  set('sz-detailed', c.semanticZoom.detailedThreshold)
+  set('sz-near', c.semanticZoom.nearThreshold)
+  set('sz-hysteresis', c.semanticZoom.hysteresis)
+  set('anim-duration', c.animation.duration)
+  set('anim-disable-optional', c.animation.disableOptional)
+}
+
 function seedControlDefaults(v: PoincareViewer) {
   const s = v.getStyle()
   const set = (id: string, value: string | number | boolean) => {
@@ -170,12 +211,15 @@ function seedControlDefaults(v: PoincareViewer) {
 }
 
 async function mountViewer(dataset: DatasetId) {
+  const gen = ++mountGeneration
+  const preservedControls = viewer ? readControls() : null
   if (viewer) {
     viewer.destroy()
     viewer = null
     stage.replaceChildren()
   }
   const { graph, focus, root } = await loadGraph(dataset)
+  if (gen !== mountGeneration) return
   const hubs = dataset === 'spring' ? 'hide' : 'show'
   viewer = new PoincareViewer({
     container: stage,
@@ -187,7 +231,13 @@ async function mountViewer(dataset: DatasetId) {
     height: 880,
   })
   await viewer.ready
-  seedControlDefaults(viewer)
+  if (gen !== mountGeneration) {
+    viewer.destroy()
+    viewer = null
+    return
+  }
+  if (preservedControls) restoreControlState(preservedControls)
+  else seedControlDefaults(viewer)
   applyControlsToViewer()
   viewer.on('focusChanged', syncTelemetry)
   viewer.on('selectionChange', syncTelemetry)

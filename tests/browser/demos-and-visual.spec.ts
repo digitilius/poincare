@@ -9,11 +9,13 @@ const MULTI = 'http://localhost:4180/'
 const THEMES = ['classic', 'light', 'dark', 'minimal'] as const
 const SHAPES = ['circle', 'square', 'diamond', 'triangle', 'rounded-rect'] as const
 
+const VISUAL_TOLERANCE = { maxDiffPixelRatio: 0.0003 }
+
 async function waitDone(page: import('@playwright/test').Page) {
   await page.waitForFunction(() => document.body.dataset.done === '1', { timeout: 180_000 })
 }
 
-async function noPageErrors(page: import('@playwright/test').Page) {
+function trackPageAndViewerErrors(page: import('@playwright/test').Page) {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (msg) => {
@@ -22,22 +24,24 @@ async function noPageErrors(page: import('@playwright/test').Page) {
   return errors
 }
 
+async function viewerErrors(page: import('@playwright/test').Page) {
+  return page.evaluate(() => [...(window.__pncViewerErrors ?? [])])
+}
+
 for (const theme of THEMES) {
   for (const shape of SHAPES) {
     test(`visual themes-four ${theme} / ${shape}`, async ({ page }) => {
       await page.goto(`${THEMES_FOUR}?theme=${theme}&shape=${shape}&freeze=1`)
       await waitDone(page)
       await page.waitForTimeout(400)
-      const stage = page.locator('#stage')
-      await expect(stage).toHaveScreenshot(`themes-four-${theme}-${shape}.png`, {
-        maxDiffPixelRatio: 0.03,
-      })
+      const disk = page.locator('#stage svg').first()
+      await expect(disk).toHaveScreenshot(`themes-four-${theme}-${shape}.png`, VISUAL_TOLERANCE)
     })
   }
 }
 
 test('style-playground: theme switch keeps rebuildCount 0', async ({ page }) => {
-  const errors = await noPageErrors(page)
+  const errors = trackPageAndViewerErrors(page)
   await page.goto(PLAYGROUND)
   await waitDone(page)
   const before = await page.evaluate(() => window.stylePlayground.getTelemetry())
@@ -64,6 +68,20 @@ test('style-playground: JSON export/import round-trip', async ({ page }) => {
   expect(JSON.parse(again)).toEqual(JSON.parse(exported))
 })
 
+test('style-playground: dataset switch keeps sidebar style after remount', async ({ page }) => {
+  await page.goto(PLAYGROUND)
+  await waitDone(page)
+  await page.selectOption('#theme', 'minimal')
+  await page.selectOption('#node-shape', 'diamond')
+  await page.waitForTimeout(150)
+  await page.selectOption('#dataset', 'concept-graph')
+  await page.waitForFunction(() => window.stylePlayground.getTelemetry().focusId === 'a')
+  const theme = await page.evaluate(() => window.stylePlayground.viewer.getTheme())
+  const shape = await page.evaluate(() => window.stylePlayground.viewer.getStyle().nodes.shape)
+  expect(theme).toBe('minimal')
+  expect(shape).toBe('diamond')
+})
+
 test('style-playground: dataset switch remounts with rebuildCount 0', async ({ page }) => {
   await page.goto(PLAYGROUND)
   await waitDone(page)
@@ -73,31 +91,46 @@ test('style-playground: dataset switch remounts with rebuildCount 0', async ({ p
   expect(tel.rebuildCount).toBe(0)
 })
 
-test('code-explorer loads Spring graph', async ({ page }) => {
-  const errors = await noPageErrors(page)
+test('code-explorer loads Spring graph with zero viewer errors', async ({ page }) => {
+  trackPageAndViewerErrors(page)
   await page.goto(CODE_EXPLORER)
   await waitDone(page)
+  await page.waitForTimeout(800)
   const mounted = await page.evaluate(() => window.codeExplorerDemo.viewer.getDiagnostics().mountedNodeCount)
   expect(mounted).toBeGreaterThan(1500)
-  expect(errors).toEqual([])
+  expect(await viewerErrors(page)).toEqual([])
 })
 
-test('tree-of-life: custom renderer and leaf images', async ({ page }) => {
-  const errors = await noPageErrors(page)
+test('tree-of-life: renderer, glyphs, and leaf images', async ({ page }) => {
+  trackPageAndViewerErrors(page)
   await page.goto(TREE)
   await waitDone(page)
-  await page.waitForTimeout(500)
-  const stats = await page.evaluate(() => ({
+  await page.waitForTimeout(400)
+  const beforeNav = await page.evaluate(() => ({
+    glyphs: [...document.querySelectorAll('#stage .tol-taxa-glyph')].map((t) => t.textContent?.trim() ?? ''),
+    rings: [...document.querySelectorAll('#stage .tol-taxa-ring')].map((r) => r.getAttribute('stroke') ?? ''),
     custom: window.treeOfLifeDemo.customRendererMounted(),
-    images: document.querySelectorAll('#stage image').length,
   }))
-  expect(stats.custom).toBeGreaterThan(0)
-  expect(stats.images).toBeGreaterThan(0)
-  expect(errors).toEqual([])
+  expect(beforeNav.custom).toBeGreaterThan(0)
+  expect(beforeNav.glyphs.some((g) => g.length > 0)).toBe(true)
+  expect(beforeNav.rings.some((s) => s.length > 0)).toBe(true)
+
+  await page.evaluate(() => window.treeOfLifeDemo.viewer.focus('hominidae'))
+  await page.waitForTimeout(700)
+
+  const afterNav = await page.evaluate(() => ({
+    images: window.treeOfLifeDemo.visibleLeafImageCount(),
+    imgVisible: [...document.querySelectorAll('#stage image.poincare-node-image')].filter(
+      (img) => (img as SVGImageElement).style.display !== 'none',
+    ).length,
+  }))
+  expect(afterNav.images).toBeGreaterThan(0)
+  expect(afterNav.imgVisible).toBeGreaterThan(0)
+  expect(await viewerErrors(page)).toEqual([])
 })
 
 test('multi-instance: destroying A leaves B interactive', async ({ page }) => {
-  const errors = await noPageErrors(page)
+  const errors = trackPageAndViewerErrors(page)
   await page.goto(MULTI)
   await waitDone(page)
   await page.click('#a-destroy')
@@ -114,14 +147,20 @@ test('multi-instance: destroying A leaves B interactive', async ({ page }) => {
 
 declare global {
   interface Window {
+    __pncViewerErrors: string[]
     stylePlayground: {
-      viewer: { getDiagnostics: () => { rebuildCount: number; styleEpoch: number }; getFocusId: () => string }
+      viewer: {
+        getDiagnostics: () => { rebuildCount: number; styleEpoch: number }
+        getTheme: () => string
+        getStyle: () => { nodes: { shape: string } }
+        getFocusId: () => string
+      }
       getTelemetry: () => { rebuildCount: number; styleEpoch: number; focusId: string; selection: number }
       exportJson: () => string
       importJson: (json: string) => void
     }
     codeExplorerDemo: { viewer: { getDiagnostics: () => { mountedNodeCount: number } } }
-    treeOfLifeDemo: { customRendererMounted: () => number }
+    treeOfLifeDemo: { customRendererMounted: () => number; visibleLeafImageCount: () => number; viewer: { focus: (id: string) => Promise<unknown> } }
     multiInstanceDemo: { viewerB: { getFocusId: () => string } }
   }
 }

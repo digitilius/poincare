@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 5-mode styling benchmark on Spring code-explorer (1280×960 Chromium).
- * Writes reports/poincare-styling-bench.json
+ * Three samples per mode; writes reports/poincare-styling-bench.json
  */
 import { chromium } from '@playwright/test'
 import { spawn, execSync } from 'node:child_process'
@@ -18,9 +18,25 @@ const AAC = 'org.springframework.context.support.AbstractApplicationContext'
 const ARAC = 'org.springframework.context.support.AbstractRefreshableApplicationContext'
 const DLBF = 'org.springframework.beans.factory.support.DefaultListableBeanFactory'
 const MODES = ['A', 'B', 'C', 'D', 'E']
+const SAMPLES_PER_MODE = 3
 
 function run(cmd, cwd = root) {
   execSync(cmd, { cwd, stdio: 'inherit' })
+}
+
+function median(nums) {
+  const sorted = nums.filter((n) => typeof n === 'number' && Number.isFinite(n)).sort((a, b) => a - b)
+  if (!sorted.length) return null
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+
+function medianFields(samples, keys) {
+  const out = {}
+  for (const key of keys) {
+    out[key] = median(samples.map((s) => s[key]))
+  }
+  return out
 }
 
 async function waitUrl(url, ms = 180_000) {
@@ -37,58 +53,76 @@ async function waitUrl(url, ms = 180_000) {
   throw new Error(`timeout waiting for ${url}`)
 }
 
-async function measureMode(page, mode) {
+async function measureSample(page, mode, sampleIndex) {
+  const url = `http://127.0.0.1:${PORT}/?bench=1&mode=${mode}&sample=${sampleIndex}`
   page.setDefaultTimeout(240_000)
-  await page.goto(`http://127.0.0.1:${PORT}/?bench=1`, { waitUntil: 'domcontentloaded', timeout: 240_000 })
-  await page.waitForFunction(() => document.body.dataset.done === '1', { timeout: 240_000 })
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 240_000 })
+  await page.waitForFunction(() => document.body.dataset.benchReady === '1', { timeout: 240_000 })
 
-  const initial = await page.evaluate(() => {
-    const d = window.poincareStylingBench.getDiagnostics()
+  const boot = await page.evaluate(() => window.poincareStylingBench.bootSnapshot())
+  if (boot.rendererErrorCount > 0) {
+    throw new Error(`mode ${mode} sample ${sampleIndex}: rendererErrorCount=${boot.rendererErrorCount}`)
+  }
+
+  const aacToArac = await page.evaluate((id) => window.poincareStylingBench.navigate(id), ARAC)
+  const aracToDlbf = await page.evaluate((id) => window.poincareStylingBench.navigate(id), DLBF)
+  const theme = await page.evaluate(() => window.poincareStylingBench.themeSwitchAndResolve())
+
+  const finalSnap = await page.evaluate(() => {
     const v = window.codeExplorerDemo.countVisible()
     return {
-      initialMountMs: d.initialMountMs,
-      rebuildCount: d.rebuildCount,
+      rebuildCount: window.poincareStylingBench.getDiagnostics().rebuildCount,
       visibleNodes: v.nodes,
       visibleEdges: v.edges,
+      rendererErrorCount: window.poincareStylingBench.bootSnapshot().rendererErrorCount,
     }
   })
 
-  await page.evaluate((m) => window.poincareStylingBench.configure(m), mode)
-
-  const toArac = await page.evaluate(async (id) => {
-    const nav = await window.poincareStylingBench.navigate(id)
-    const frames = await window.poincareStylingBench.sampleFrameStyleMs(420)
-    const v = window.codeExplorerDemo.countVisible()
-    return { ...nav, visibleNodes: v.nodes, visibleEdges: v.edges, frames }
-  }, ARAC)
-
-  const toDlbf = await page.evaluate(async (id) => {
-    const nav = await window.poincareStylingBench.navigate(id)
-    const v = window.codeExplorerDemo.countVisible()
-    return { ...nav, visibleNodes: v.nodes, visibleEdges: v.edges }
-  }, DLBF)
-
-  const themeSwitchMs = await page.evaluate(() => {
-    const ms1 = window.poincareStylingBench.switchTheme('light')
-    const ms2 = window.poincareStylingBench.switchTheme('minimal')
-    return ms1 + ms2
-  })
-
-  const styleResolveMs = await page.evaluate(() => window.poincareStylingBench.measureStyleResolve())
+  if (finalSnap.rendererErrorCount > 0) {
+    throw new Error(`mode ${mode} sample ${sampleIndex}: renderer errors after navigation`)
+  }
 
   return {
+    sampleIndex,
+    initialMountMs: boot.initialMountMs,
+    aacToAracMs: aacToArac.ms,
+    aracToDlbfMs: aracToDlbf.ms,
+    themeSwitchMs: theme.themeSwitchMs,
+    styleResolveMs: theme.styleResolveMs,
+    rafIntervalP50Ms: theme.rafIntervalP50Ms,
+    rafIntervalP95Ms: theme.rafIntervalP95Ms,
+    rebuildCount: finalSnap.rebuildCount,
+    visibleNodes: finalSnap.visibleNodes,
+    visibleEdges: finalSnap.visibleEdges,
+    mountedVertexCount: boot.mountedVertexCount,
+    rendererErrorCount: boot.rendererErrorCount,
+  }
+}
+
+async function measureMode(page, mode) {
+  const samples = []
+  for (let i = 0; i < SAMPLES_PER_MODE; i++) {
+    console.log(`  sample ${i + 1}/${SAMPLES_PER_MODE}`)
+    samples.push(await measureSample(page, mode, i))
+  }
+  const medianKeys = [
+    'initialMountMs',
+    'aacToAracMs',
+    'aracToDlbfMs',
+    'themeSwitchMs',
+    'styleResolveMs',
+    'rafIntervalP50Ms',
+    'rafIntervalP95Ms',
+    'visibleNodes',
+    'visibleEdges',
+  ]
+  return {
     mode,
-    initialMountMs: initial.initialMountMs,
-    aacToAracMs: toArac.ms,
-    aacToDlbfMs: toDlbf.ms,
-    themeSwitchMs,
-    rebuildCount: toDlbf.rebuildCount,
-    visibleNodes: toDlbf.visibleNodes,
-    visibleEdges: toDlbf.visibleEdges,
-    styleResolveMs,
-    frameStyleMsP50: toArac.frames.p50,
-    frameStyleMsP95: toArac.frames.p95,
-    mountedVertexCount: await page.evaluate(() => window.poincareStylingBench.getDiagnostics().mountedNodeCount),
+    samples,
+    median: medianFields(samples, medianKeys),
+    rebuildCount: samples.at(-1)?.rebuildCount ?? 0,
+    mountedVertexCount: samples[0]?.mountedVertexCount,
+    rendererErrorCount: Math.max(...samples.map((s) => s.rendererErrorCount)),
   }
 }
 
@@ -117,7 +151,7 @@ async function main() {
     for (const mode of MODES) {
       console.log(`Measuring mode ${mode}…`)
       modes[mode] = await measureMode(page, mode)
-      console.log(`  mode ${mode} initialMountMs=${modes[mode].initialMountMs}`)
+      console.log(`  median initialMountMs=${modes[mode].median.initialMountMs}`)
     }
 
     await browser.close()
@@ -127,9 +161,10 @@ async function main() {
       hypertree: 'b0fd56441df9d8aa2b4dab170c35d52bc7b32daf',
       viewport: `${VIEWPORT.width}x${VIEWPORT.height}`,
       graph: 'Spring Framework (1575 classes, H4 hubs hide, ~1555 mounted)',
+      samplesPerMode: SAMPLES_PER_MODE,
       scenario: {
         initialFocus: AAC,
-        transitions: ['AAC → ARAC', 'AAC → ARAC → DLBF', 'mid-session theme light+minimal'],
+        transitions: ['AAC → ARAC', 'ARAC → DLBF', 'mid-session theme light+minimal'],
       },
       modes,
       recordedAt: new Date().toISOString(),

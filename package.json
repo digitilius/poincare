@@ -29,7 +29,8 @@
   },
   "scripts": {
     "vendor": "node scripts/vendor-hypertree.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.demos.json --noEmit",
+    "bench:styling": "node scripts/bench-styling.mjs",
     "build": "vite build && node scripts/build-types.mjs && node scripts/check-hypertree-scope.mjs && node scripts/check-no-spring-in-src.mjs",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",

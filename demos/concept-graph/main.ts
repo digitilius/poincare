@@ -61,7 +61,7 @@ function nodeCenters(id: string) {
   let nodeRect: DOMRect | null = null
   for (const c of root.querySelectorAll(`[id$="-nodes"] circle, #nodes circle`)) {
     const d = (c as unknown as { __data__?: { data?: { data?: { graphId?: string } } } }).__data__
-    const gid = d?.data?.data?.graphId || d?.data?.name
+    const gid = d?.data?.data?.graphId || (d?.data as { name?: string } | undefined)?.name
     if (gid === id) {
       nodeRect = c.getBoundingClientRect()
       break

@@ -52,8 +52,16 @@ export function parseImportStyle(
     throw new PoincareError('STYLE_INVALID', e instanceof Error ? e.message : 'unsafe json')
   }
   const doc = parsed as StyleExportDocument & { style?: PoincareStyleInput }
-  if (doc.version !== CURRENT_VERSION) {
-    throw new PoincareError('STYLE_INVALID', `Unsupported version ${String((doc as { version?: unknown }).version)}`)
+  const version = (doc as { version?: unknown }).version
+  if (version !== CURRENT_VERSION) {
+    if (version === undefined) {
+      throw new PoincareError('STYLE_INVALID', 'Missing or unsupported "version" field (expected 1)')
+    }
+    throw new PoincareError('STYLE_INVALID', `Unsupported version ${String(version)} (expected ${CURRENT_VERSION})`)
+  }
+  for (const key of Object.keys(parsed as Record<string, unknown>)) {
+    if (key === 'version' || key === 'theme' || key === 'style' || key === 'functionsOmitted') continue
+    throw new PoincareError('STYLE_INVALID', `Unknown top-level key: ${key}`)
   }
   const themeRaw = (doc.theme as string) || themeFallback || DEFAULT_THEME
   assertThemeName(themeRaw)
