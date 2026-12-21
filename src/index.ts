@@ -30,10 +30,17 @@ export type {
   PoincareThemeName,
   PoincareStyleInput,
   PoincareStyleConfig,
+  SemanticZoomLevel,
+  SemanticZoomStyle,
   NodeStyleFn,
   EdgeStyleFn,
   LabelFormatter,
   NodeStyleContext,
   EdgeStyleContext,
+  NodeRenderContext,
+  EdgeRenderContext,
+  NodeRenderer,
+  EdgeRenderer,
   NodeShape,
 } from './style/types.js'
+export { sanitizeImageUrl } from './style/image-url.js'

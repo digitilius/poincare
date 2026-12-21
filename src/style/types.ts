@@ -6,6 +6,47 @@ export type NodeShape = 'circle' | 'square' | 'diamond' | 'triangle' | 'rounded-
 export type LabelPosition = 'auto' | 'center' | 'outside' | 'right'
 export type EdgeGeometry = 'geodesic'
 
+export type SemanticZoomLevel = 'peripheral' | 'near' | 'detailed'
+
+export type SemanticZoomMetric = 'diskRadius' | 'hyperbolicDistance' | 'screenRadiusPx' | 'graphDistance'
+
+export interface SemanticZoomLevelOverride {
+  nodes?: Partial<
+    Pick<NodeStyle, 'shape' | 'radius' | 'size' | 'visible' | 'opacity' | 'strokeWidth' | 'haloWidth'>
+  > & {
+    imageVisible?: boolean
+    iconVisible?: boolean
+    renderer?: string
+  }
+  labels?: Partial<Pick<LabelStyle, 'visible' | 'maxChars' | 'opacity' | 'fontSize'>>
+  edges?: Partial<Pick<EdgeStyle, 'visible' | 'opacity' | 'width' | 'dashArray' | 'renderer'>>
+}
+
+export interface SemanticZoomStyle {
+  enabled?: boolean
+  metric?: SemanticZoomMetric
+  detailedThreshold?: number
+  nearThreshold?: number
+  hysteresis?: number
+  levels?: {
+    peripheral?: SemanticZoomLevelOverride
+    near?: SemanticZoomLevelOverride
+    detailed?: SemanticZoomLevelOverride
+    focus?: SemanticZoomLevelOverride
+  }
+}
+
+export type NodeVisualState =
+  | 'default'
+  | 'focused'
+  | 'selected'
+  | 'hovered'
+  | 'focusRelated'
+  | 'peripheral'
+  | 'disabled'
+
+export type EdgeVisualState = NodeVisualState
+
 export interface DiskStyle {
   background: string
   borderColor: string
@@ -36,6 +77,9 @@ export interface NodeStyle {
   haloColor: string
   haloWidth: number
   visible: boolean
+  image: string | null
+  icon: string | null
+  renderer: string
   minScreenRadiusPx: number
   maxScreenRadiusPx: number
   states: {
@@ -68,6 +112,7 @@ export interface EdgeStyle {
   arrowEnd: boolean
   arrowSize: number
   visible: boolean
+  renderer: string
   geometry: EdgeGeometry
   minScreenWidthPx: number
   maxScreenWidthPx: number
@@ -104,6 +149,10 @@ export interface LabelStyle {
   background: string | null
   opacity: number
   maxWidth: number
+  maxChars: number | null
+  showFullOnHover: boolean
+  showFullOnFocus: boolean
+  maxVisible: number | null
   position: LabelPosition
   priority: number
   visible: boolean
@@ -150,6 +199,7 @@ export interface PoincareStyleConfig {
   edges: EdgeStyle
   labels: LabelStyle
   animation: AnimationStyle
+  semanticZoom: SemanticZoomStyle
   rules: PoincareStyleRules
 }
 
@@ -181,6 +231,7 @@ export interface NodeStyleContext {
   degree: number
   inDegree: number
   outDegree: number
+  lod: SemanticZoomLevel
 }
 
 export interface EdgeStyleContext {
@@ -201,7 +252,7 @@ export type NodeStyleFn = (node: PoincareNode, ctx: NodeStyleContext) => DeepPar
 export type EdgeStyleFn = (edge: PoincareEdge, ctx: EdgeStyleContext) => DeepPartial<ResolvedEdgePaint> | void
 export type LabelFormatter = (node: PoincareNode, ctx: NodeStyleContext, defaultLabel: string) => string
 
-export interface ResolvedNodePaint {
+export interface ResolvedNodeStyle {
   shape: NodeShape
   fill: string
   stroke: string
@@ -210,13 +261,18 @@ export interface ResolvedNodePaint {
   haloColor: string
   haloWidth: number
   visible: boolean
+  image: string | null
+  icon: string | null
+  renderer: string
   screenRadiusPx: number
-  /** Hypertree model-space node radius (`circle` `r` before scale). */
   modelRadius: number
   sizeFactor: number
 }
 
-export interface ResolvedEdgePaint {
+/** @deprecated alias */
+export type ResolvedNodePaint = ResolvedNodeStyle
+
+export interface ResolvedEdgeStyle {
   stroke: string
   width: number
   opacity: number
@@ -225,6 +281,41 @@ export interface ResolvedEdgePaint {
   arrowEnd: boolean
   arrowSize: number
   visible: boolean
+  renderer: string
+}
+
+/** @deprecated alias */
+export type ResolvedEdgePaint = ResolvedEdgeStyle
+
+export interface NodeRenderContext {
+  node: PoincareNode
+  style: ResolvedNodeStyle
+  state: NodeVisualState
+  lod: SemanticZoomLevel
+  radius: number
+  screenRadiusPx: number
+  projectedScale: number
+}
+
+export interface EdgeRenderContext {
+  edge: PoincareEdge
+  style: ResolvedEdgeStyle
+  state: EdgeVisualState
+  pathD: string
+  source: { x: number; y: number }
+  target: { x: number; y: number }
+}
+
+export interface NodeRenderer {
+  mount(host: SVGGElement, ctx: NodeRenderContext): void
+  update(host: SVGGElement, ctx: NodeRenderContext): void
+  dispose?(host: SVGGElement): void
+}
+
+export interface EdgeRenderer {
+  mount(host: SVGGElement, ctx: EdgeRenderContext): void
+  update(host: SVGGElement, ctx: EdgeRenderContext): void
+  dispose?(host: SVGGElement): void
 }
 
 export interface ResolvedLabelPaint {

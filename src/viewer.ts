@@ -271,6 +271,26 @@ export class PoincareViewer {
     this.styleManager.refreshStyles()
   }
 
+  registerNodeRenderer(name: string, renderer: import('./style/types.js').NodeRenderer): void {
+    this.assertAlive()
+    this.styleManager.registerNodeRenderer(name, renderer)
+  }
+
+  unregisterNodeRenderer(name: string): void {
+    this.assertAlive()
+    this.styleManager.unregisterNodeRenderer(name)
+  }
+
+  registerEdgeRenderer(name: string, renderer: import('./style/types.js').EdgeRenderer): void {
+    this.assertAlive()
+    this.styleManager.registerEdgeRenderer(name, renderer)
+  }
+
+  unregisterEdgeRenderer(name: string): void {
+    this.assertAlive()
+    this.styleManager.unregisterEdgeRenderer(name)
+  }
+
   select(ids: string[]): void {
     this.assertAlive()
     for (const id of ids) this.selection.add(id)

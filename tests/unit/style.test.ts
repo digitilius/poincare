@@ -9,6 +9,8 @@ import { indexGraph } from '../../src/graph/model.js'
 import type { PoincareGraphInput } from '../../src/types.js'
 import { PoincareError } from '../../src/errors.js'
 import { StyleManager } from '../../src/style/manager.js'
+import { RendererRegistry } from '../../src/style/renderer-registry.js'
+import { SemanticZoomLodState } from '../../src/style/semantic-zoom.js'
 import { diskRadiusFromCache, graphDistanceUndirected, hyperbolicDistanceFromRadius } from '../../src/style/metrics.js'
 
 const graph: PoincareGraphInput = {
@@ -48,6 +50,27 @@ describe('style merge & themes', () => {
 
   it('theme classic is default', () => {
     expect(DEFAULT_THEME).toBe('classic')
+  })
+})
+
+describe('semanticZoom validation', () => {
+  it('rejects invalid metric and threshold ordering', () => {
+    const mgr = new StyleManager('classic')
+    expect(() => mgr.updateStyle({ semanticZoom: { metric: 'bogus' as 'diskRadius' } })).toThrow(PoincareError)
+    expect(() =>
+      mgr.updateStyle({ semanticZoom: { metric: 'diskRadius', detailedThreshold: 0.8, nearThreshold: 0.2 } }),
+    ).toThrow(PoincareError)
+    expect(() =>
+      mgr.updateStyle({ semanticZoom: { metric: 'screenRadiusPx', detailedThreshold: 10, nearThreshold: 20 } }),
+    ).toThrow(PoincareError)
+    expect(mgr.getResolved().semanticZoom.enabled).toBe(false)
+  })
+
+  it('rejected semanticZoom does not wedge setTheme', () => {
+    const mgr = new StyleManager('classic')
+    expect(() => mgr.setStyle({ semanticZoom: { hysteresis: -1 } })).toThrow(PoincareError)
+    expect(() => mgr.setTheme('dark')).not.toThrow()
+    expect(mgr.getTheme()).toBe('dark')
   })
 })
 
@@ -132,6 +155,8 @@ describe('7-level style resolver', () => {
     nodeStyleFn: null,
     edgeStyleFn: null,
     labelFormatter: null,
+    semanticZoomLod: new SemanticZoomLodState(),
+    rendererRegistry: new RendererRegistry(),
   })
 
   it('applies type rules and selection state', () => {

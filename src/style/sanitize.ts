@@ -1,6 +1,7 @@
 import { PoincareError } from '../errors.js'
 import { containsUnsafeStyleSubstring, isSafeCssColor, sanitizeColor } from './colors.js'
 import { LIBRARY_DEFAULT_STYLE } from './defaults.js'
+import { sanitizeImageUrl } from './image-url.js'
 import type { PoincareStyleConfig, PoincareThemeName } from './types.js'
 
 const THEMES: PoincareThemeName[] = ['light', 'dark', 'classic', 'minimal']
@@ -33,6 +34,7 @@ function walkRejectUnsafeValues(obj: unknown): void {
   for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
     if (typeof v === 'string') {
       if (containsUnsafeStyleSubstring(v)) throw new PoincareError('STYLE_INVALID', 'Unsafe style value')
+      if (k === 'image') sanitizeImageUrl(v, true)
       if (/color|fill|stroke|background|halo|gradient/i.test(k) && !isSafeCssColor(v)) {
         throw new PoincareError('STYLE_INVALID', `Invalid color: ${k}`)
       }
@@ -83,6 +85,9 @@ export function sanitizeResolvedStyle(style: PoincareStyleConfig): PoincareStyle
   s.nodes.fill = sanitizeColor(s.nodes.fill, SAFE.nodes.fill)
   s.nodes.stroke = sanitizeColor(s.nodes.stroke, SAFE.nodes.stroke)
   s.nodes.haloColor = sanitizeColor(s.nodes.haloColor, 'transparent')
+  if (s.nodes.image) s.nodes.image = sanitizeImageUrl(s.nodes.image, true)
+  if (typeof s.nodes.renderer !== 'string' || !s.nodes.renderer.trim()) s.nodes.renderer = 'default'
+  if (typeof s.edges.renderer !== 'string' || !s.edges.renderer.trim()) s.edges.renderer = 'default'
   s.edges.stroke = sanitizeColor(s.edges.stroke, SAFE.edges.stroke)
   s.labels.color = sanitizeColor(s.labels.color, SAFE.labels.color)
   s.labels.fontFamily = sanitizeFontFamily(s.labels.fontFamily, SAFE.labels.fontFamily)
