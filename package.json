@@ -39,13 +39,16 @@
     "bench": "node scripts/bench-compare.mjs",
     "bench-compare": "node scripts/bench-compare.mjs",
     "bench-styling": "node scripts/bench-styling.mjs",
-    "ci": "npm run typecheck && npm run build && npm run test:unit && npm run test:browser && npm run pack:smoke"
+    "verify:visual-pairs": "node scripts/verify-visual-baseline-pairs.mjs",
+    "ci": "npm run typecheck && npm run build && npm run test:unit && npm run verify:visual-pairs && npm run test:browser && npm run pack:smoke"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",
     "@types/node": "^22.10.2",
     "d3-hypertree": "file:vendor/d3-hypertree-2.0.0-b0fd564.tgz",
     "happy-dom": "^21.0.4",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.6",
     "vitest": "^2.1.8"

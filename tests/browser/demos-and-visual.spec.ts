@@ -9,8 +9,8 @@ const MULTI = 'http://localhost:4180/'
 const THEMES = ['classic', 'light', 'dark', 'minimal'] as const
 const SHAPES = ['circle', 'square', 'diamond', 'triangle', 'rounded-rect'] as const
 
-/** Tight vs shape/theme signal; allows ~1% raster variance between Linux Chromium builds (GHA vs local). */
-const VISUAL_TOLERANCE = { maxDiffPixelRatio: 0.012 }
+/** Geometry-only snapshots (labels hidden); below min pairwise shape/theme diff on baselines. */
+const VISUAL_TOLERANCE = { maxDiffPixelRatio: 0.00012, maxDiffPixels: 80 }
 
 async function waitDone(page: import('@playwright/test').Page) {
   await page.waitForFunction(() => document.body.dataset.done === '1', { timeout: 180_000 })
@@ -29,13 +29,24 @@ async function viewerErrors(page: import('@playwright/test').Page) {
   return page.evaluate(() => [...(window.__pncViewerErrors ?? [])])
 }
 
+async function prepareGeometrySnapshot(page: import('@playwright/test').Page) {
+  await page.waitForTimeout(400)
+  await page.waitForFunction(() => document.fonts.status === 'loaded')
+  const captions = page.locator('#stage text.caption')
+  await expect(captions.first()).toBeVisible({ timeout: 10_000 })
+  expect(await captions.count()).toBeGreaterThan(0)
+  await page.addStyleTag({
+    content:
+      '#stage text, #stage #labels, #stage text.caption, #stage rect.caption-background, #stage rect.caption-hover { visibility: hidden !important; }',
+  })
+}
+
 for (const theme of THEMES) {
   for (const shape of SHAPES) {
     test(`visual themes-four ${theme} / ${shape}`, async ({ page }) => {
       await page.goto(`${THEMES_FOUR}?theme=${theme}&shape=${shape}&freeze=1`)
       await waitDone(page)
-      await page.waitForTimeout(400)
-      await page.waitForFunction(() => document.fonts.status === 'loaded')
+      await prepareGeometrySnapshot(page)
       const stage = page.locator('#stage')
       await expect(stage).toHaveScreenshot(`themes-four-${theme}-${shape}.png`, VISUAL_TOLERANCE)
     })
