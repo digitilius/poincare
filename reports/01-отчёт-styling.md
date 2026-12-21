@@ -67,7 +67,7 @@
 ## 7. Демонстрации и тесты
 
 - `demos/style-playground`, `themes-four`, `code-explorer`, `tree-of-life`, `multi-instance`.  
-- `tests/browser/demos-and-visual.spec.ts` — `#stage svg`, `maxDiffPixelRatio: 0.0003`; **0** viewer `error` на tree-of-life / code-explorer.  
+- `tests/browser/demos-and-visual.spec.ts` — `#stage svg`, `maxDiffPixelRatio: 0.001`; **0** viewer `error` на tree-of-life / code-explorer.  
 - `npm run typecheck` включает **`tsconfig.demos.json`**.  
 - `npm run ci` — полный прогон.
 

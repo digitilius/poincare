@@ -9,7 +9,8 @@ const MULTI = 'http://localhost:4180/'
 const THEMES = ['classic', 'light', 'dark', 'minimal'] as const
 const SHAPES = ['circle', 'square', 'diamond', 'triangle', 'rounded-rect'] as const
 
-const VISUAL_TOLERANCE = { maxDiffPixelRatio: 0.0003 }
+/** Tight, but above ~0.03% renderer noise between Linux Chromium builds (GitHub Actions vs dev). */
+const VISUAL_TOLERANCE = { maxDiffPixelRatio: 0.001 }
 
 async function waitDone(page: import('@playwright/test').Page) {
   await page.waitForFunction(() => document.body.dataset.done === '1', { timeout: 180_000 })
