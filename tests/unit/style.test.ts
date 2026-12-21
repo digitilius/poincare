@@ -53,6 +53,27 @@ describe('style merge & themes', () => {
   })
 })
 
+describe('semanticZoom validation', () => {
+  it('rejects invalid metric and threshold ordering', () => {
+    const mgr = new StyleManager('classic')
+    expect(() => mgr.updateStyle({ semanticZoom: { metric: 'bogus' as 'diskRadius' } })).toThrow(PoincareError)
+    expect(() =>
+      mgr.updateStyle({ semanticZoom: { metric: 'diskRadius', detailedThreshold: 0.8, nearThreshold: 0.2 } }),
+    ).toThrow(PoincareError)
+    expect(() =>
+      mgr.updateStyle({ semanticZoom: { metric: 'screenRadiusPx', detailedThreshold: 10, nearThreshold: 20 } }),
+    ).toThrow(PoincareError)
+    expect(mgr.getResolved().semanticZoom.enabled).toBe(false)
+  })
+
+  it('rejected semanticZoom does not wedge setTheme', () => {
+    const mgr = new StyleManager('classic')
+    expect(() => mgr.setStyle({ semanticZoom: { hysteresis: -1 } })).toThrow(PoincareError)
+    expect(() => mgr.setTheme('dark')).not.toThrow()
+    expect(mgr.getTheme()).toBe('dark')
+  })
+})
+
 describe('style validation entry points', () => {
   it('rejects invalid theme names', () => {
     expect(() => new StyleManager('zzz' as 'classic')).toThrow(PoincareError)

@@ -85,6 +85,22 @@ describe('unknown renderer fallback', () => {
   })
 })
 
+describe('emoji-safe label truncation', () => {
+  const resolver = new StyleResolver()
+
+  it('does not split surrogate pairs', () => {
+    const e = env({
+      style: applyUserStyle(themeStyle('classic'), { labels: { maxChars: 2 } }),
+    })
+    resolver.refreshCaches(e)
+    const label = '🙂🙂🙂🙂🙂'
+    const out = resolver.resolveLabel(e, 'a', label, { projectedScale: 1, diskRadius: 0.3 })
+    expect(out.text).toBe('🙂🙂…')
+    expect([...out.text].length).toBe(3)
+    expect(out.text.endsWith('…')).toBe(true)
+  })
+})
+
 describe('renderer host lifecycle', () => {
   it('calls dispose on unregister path via registry', () => {
     const dispose = vi.fn()

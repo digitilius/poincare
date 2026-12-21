@@ -1,6 +1,7 @@
 import { PoincareError } from '../errors.js'
 import { assertSafeJsonKeys, isSafeCssColor } from './colors.js'
 import { applyUserStyle } from './merge.js'
+import { validateSemanticZoomResolved } from './semantic-zoom-validate.js'
 import { assertThemeName, rejectUnsafeStyleInput, sanitizeResolvedStyle } from './sanitize.js'
 import { DEFAULT_THEME, themeStyle } from './themes.js'
 import type { PoincareStyleConfig, PoincareStyleInput, PoincareThemeName, StyleExportDocument } from './types.js'
@@ -60,6 +61,7 @@ export function parseImportStyle(
   const themeBase = themeStyle(theme)
   const merged = applyUserStyle(themeBase, doc.style as PoincareStyleInput)
   rejectUnsafeStyleInput(merged)
+  validateSemanticZoomResolved(merged.semanticZoom)
   walkValidateColors(merged)
   return { theme, style: sanitizeResolvedStyle(merged) }
 }

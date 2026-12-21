@@ -71,6 +71,31 @@ describe('metricValue', () => {
   })
 })
 
+describe('screenRadiusPx LOD (inverted)', () => {
+  const screenCfg = {
+    enabled: true,
+    metric: 'screenRadiusPx' as const,
+    detailedThreshold: 24,
+    nearThreshold: 12,
+    hysteresis: 2,
+    levels: {},
+  }
+
+  it('classifies larger radius as more detailed', () => {
+    const lod = new SemanticZoomLodState()
+    expect(lod.classify('a', screenCfg, ctx({ screenRadiusPx: 30 }))).toBe('detailed')
+    expect(lod.classify('b', screenCfg, ctx({ screenRadiusPx: 15 }))).toBe('near')
+    expect(lod.classify('c', screenCfg, ctx({ screenRadiusPx: 8 }))).toBe('peripheral')
+  })
+
+  it('applies inverted hysteresis for screenRadiusPx', () => {
+    const lod = new SemanticZoomLodState()
+    lod.classify('n', screenCfg, ctx({ screenRadiusPx: 30 }))
+    expect(lod.classify('n', screenCfg, ctx({ screenRadiusPx: 23 }))).toBe('detailed')
+    expect(lod.classify('n', screenCfg, ctx({ screenRadiusPx: 20 }))).toBe('near')
+  })
+})
+
 describe('sanitizeImageUrl', () => {
   const png =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='

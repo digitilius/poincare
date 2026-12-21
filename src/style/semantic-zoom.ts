@@ -16,6 +16,42 @@ export function metricValue(ctx: NodeStyleContext, metric: SemanticZoomMetric): 
   }
 }
 
+function isScreenMetric(metric: SemanticZoomMetric): boolean {
+  return metric === 'screenRadiusPx'
+}
+
+function classifyDistanceLike(value: number, detailed: number, near: number, h: number, prev: SemanticZoomLevel): SemanticZoomLevel {
+  if (prev === 'detailed') {
+    if (value < detailed + h) return 'detailed'
+    if (value < near + h) return 'near'
+    return 'peripheral'
+  }
+  if (prev === 'near') {
+    if (value < detailed) return 'detailed'
+    if (value < near + h) return 'near'
+    return 'peripheral'
+  }
+  if (value < detailed) return 'detailed'
+  if (value < near) return 'near'
+  return 'peripheral'
+}
+
+function classifyScreenRadiusPx(value: number, detailed: number, near: number, h: number, prev: SemanticZoomLevel): SemanticZoomLevel {
+  if (prev === 'detailed') {
+    if (value >= detailed - h) return 'detailed'
+    if (value >= near - h) return 'near'
+    return 'peripheral'
+  }
+  if (prev === 'near') {
+    if (value >= detailed) return 'detailed'
+    if (value >= near - h) return 'near'
+    return 'peripheral'
+  }
+  if (value >= detailed) return 'detailed'
+  if (value >= near) return 'near'
+  return 'peripheral'
+}
+
 /** Per-viewer LOD state with hysteresis (shared map must not cross instances). */
 export class SemanticZoomLodState {
   private readonly lodByNode = new Map<string, SemanticZoomLevel>()
@@ -37,20 +73,9 @@ export class SemanticZoomLodState {
     const h = Math.max(0, config.hysteresis ?? 0.05)
     const prev = this.lodByNode.get(id) ?? 'peripheral'
 
-    let next: SemanticZoomLevel
-    if (prev === 'detailed') {
-      if (value < detailed + h) next = 'detailed'
-      else if (value < near + h) next = 'near'
-      else next = 'peripheral'
-    } else if (prev === 'near') {
-      if (value < detailed) next = 'detailed'
-      else if (value < near + h) next = 'near'
-      else next = 'peripheral'
-    } else {
-      if (value < detailed) next = 'detailed'
-      else if (value < near) next = 'near'
-      else next = 'peripheral'
-    }
+    const next = isScreenMetric(metric)
+      ? classifyScreenRadiusPx(value, detailed, near, h, prev)
+      : classifyDistanceLike(value, detailed, near, h, prev)
 
     this.lodByNode.set(id, next)
     return next

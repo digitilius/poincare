@@ -1,6 +1,6 @@
 import { scopedId } from '../instance/svg-ids.js'
 import { graphIdOfNode } from './focus-semantics.js'
-import { RendererHostManager } from './renderer-host.js'
+import { RendererHostManager, type RendererErrorHandler } from './renderer-host.js'
 import type {
   NodeRenderer,
   NodeRenderContext,
@@ -15,7 +15,7 @@ export interface NodeShapeLayerState {
   getPaint: (graphId: string) => ResolvedNodeStyle | undefined
   getNodeRenderContext?: (graphId: string, node: HypertreeNode, paint: ResolvedNodeStyle, radius: number) => NodeRenderContext | null
   getCustomNodeRenderer?: (name: string) => NodeRenderer | null
-  onRendererError?: (error: Error) => void
+  onRendererError?: RendererErrorHandler
 }
 
 type HypertreeNode = {
@@ -229,6 +229,9 @@ export function createNodeShapeLayer(state: NodeShapeLayerState) {
     },
     dispose() {
       rendererHosts.clear(state.onRendererError)
+    },
+    releaseRendererName(name: string) {
+      rendererHosts.releaseByRendererName(name, state.onRendererError)
     },
   }
 }

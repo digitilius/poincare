@@ -1,6 +1,13 @@
 import type { EdgeRenderer, NodeRenderer } from '../style/types.js'
+import type { RendererErrorPhase } from '../style/renderer-errors.js'
 
 type AnyRenderer = NodeRenderer | EdgeRenderer
+
+export type RendererErrorHandler = (
+  phase: RendererErrorPhase,
+  error: Error,
+  info: { rendererName: string; elementId: string },
+) => void
 
 export class RendererHostManager<Ctx> {
   private readonly active = new Map<string, { name: string; host: SVGGElement; renderer: AnyRenderer }>()
@@ -11,15 +18,16 @@ export class RendererHostManager<Ctx> {
     host: SVGGElement,
     renderer: AnyRenderer | null,
     ctx: Ctx,
-    onError?: (error: Error) => void,
+    onError?: RendererErrorHandler,
   ): void {
     if (!renderer) {
-      this.release(key)
+      this.release(key, onError)
       return
     }
     const cur = this.active.get(key)
-    if (cur && (cur.name !== rendererName || cur.host !== host)) {
+    if (cur && (cur.name !== rendererName || cur.host !== host || cur.renderer !== renderer)) {
       this.disposeEntry(cur, onError)
+      host.replaceChildren()
       this.active.delete(key)
     }
     const entry = this.active.get(key)
@@ -27,7 +35,7 @@ export class RendererHostManager<Ctx> {
       try {
         renderer.mount(host, ctx as never)
       } catch (e) {
-        onError?.(e instanceof Error ? e : new Error(String(e)))
+        onError?.('mount', e instanceof Error ? e : new Error(String(e)), { rendererName, elementId: key })
         return
       }
       this.active.set(key, { name: rendererName, host, renderer })
@@ -36,27 +44,48 @@ export class RendererHostManager<Ctx> {
     try {
       renderer.update(host, ctx as never)
     } catch (e) {
-      onError?.(e instanceof Error ? e : new Error(String(e)))
+      onError?.('update', e instanceof Error ? e : new Error(String(e)), { rendererName, elementId: key })
     }
   }
 
-  release(key: string, onError?: (error: Error) => void): void {
+  release(key: string, onError?: RendererErrorHandler): void {
     const cur = this.active.get(key)
     if (!cur) return
-    this.disposeEntry(cur, onError)
+    this.disposeEntry(cur, onError, key)
+    hostCleanup(cur.host)
     this.active.delete(key)
   }
 
-  clear(onError?: (error: Error) => void): void {
+  releaseByRendererName(rendererName: string, onError?: RendererErrorHandler): void {
+    for (const [key, entry] of this.active) {
+      if (entry.name !== rendererName) continue
+      this.disposeEntry(entry, onError, key)
+      hostCleanup(entry.host)
+      this.active.delete(key)
+    }
+  }
+
+  clear(onError?: RendererErrorHandler): void {
     for (const [key] of this.active) this.release(key, onError)
   }
 
-  disposeEntry(entry: { renderer: AnyRenderer; host: SVGGElement }, onError?: (error: Error) => void): void {
+  disposeEntry(
+    entry: { name: string; renderer: AnyRenderer; host: SVGGElement },
+    onError?: RendererErrorHandler,
+    elementId?: string,
+  ): void {
     if (!entry.renderer.dispose) return
     try {
       entry.renderer.dispose(entry.host)
     } catch (e) {
-      onError?.(e instanceof Error ? e : new Error(String(e)))
+      onError?.('dispose', e instanceof Error ? e : new Error(String(e)), {
+        rendererName: entry.name,
+        elementId: elementId ?? '',
+      })
     }
   }
+}
+
+function hostCleanup(host: SVGGElement): void {
+  host.replaceChildren()
 }

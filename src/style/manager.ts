@@ -9,6 +9,7 @@ import { applyUserStyle, mergeUserStylePatch } from './merge.js'
 import { exportStyleJson, parseImportStyle } from './import-export.js'
 import { DEFAULT_THEME, themeStyle } from './themes.js'
 import { RendererRegistry } from './renderer-registry.js'
+import { validateSemanticZoomResolved } from './semantic-zoom-validate.js'
 import { assertThemeName, rejectUnsafeStyleInput, sanitizeResolvedStyle } from './sanitize.js'
 import type { EdgeRenderer, NodeRenderer } from './types.js'
 
@@ -24,6 +25,7 @@ export class StyleManager {
   private raf: number | null = null
   private pending = false
   private onApply?: () => void
+  private onRendererRegistryChange?: (kind: 'node' | 'edge', name: string) => void
   readonly renderers = new RendererRegistry()
 
   constructor(theme?: PoincareThemeName, initialStyle?: PoincareStyleInput, onApply?: () => void) {
@@ -44,6 +46,7 @@ export class StyleManager {
     const themeDefaults = themeStyle(themeName)
     const merged = applyUserStyle(themeDefaults, userStyle, themeDefaults)
     rejectUnsafeStyleInput(merged)
+    validateSemanticZoomResolved(merged.semanticZoom)
     const resolved = sanitizeResolvedStyle(merged)
     return { themeDefaults, resolved }
   }
@@ -144,7 +147,9 @@ export class StyleManager {
   }
 
   registerNodeRenderer(name: string, renderer: NodeRenderer): void {
+    const prev = this.renderers.peekNodeRenderer(name)
     this.renderers.registerNodeRenderer(name, renderer)
+    if (prev && prev !== renderer) this.onRendererRegistryChange?.('node', name)
     this.invalidate()
   }
 
@@ -154,7 +159,9 @@ export class StyleManager {
   }
 
   registerEdgeRenderer(name: string, renderer: EdgeRenderer): void {
+    const prev = this.renderers.peekEdgeRenderer(name)
     this.renderers.registerEdgeRenderer(name, renderer)
+    if (prev && prev !== renderer) this.onRendererRegistryChange?.('edge', name)
     this.invalidate()
   }
 
@@ -199,6 +206,10 @@ export class StyleManager {
 
   setOnApply(fn: () => void): void {
     this.onApply = fn
+  }
+
+  setOnRendererRegistryChange(fn: (kind: 'node' | 'edge', name: string) => void): void {
+    this.onRendererRegistryChange = fn
   }
 
   destroy(): void {

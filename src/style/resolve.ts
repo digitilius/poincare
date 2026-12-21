@@ -13,6 +13,7 @@ import { sanitizeColor } from './colors.js'
 import { sanitizeIconGlyph, sanitizeImageUrl } from './image-url.js'
 import { SemanticZoomLodState } from './semantic-zoom.js'
 import type { RendererRegistry } from './renderer-registry.js'
+import { truncateLabelText } from './label-truncate.js'
 import { sanitizeFontFamily } from './sanitize.js'
 import type {
   DeepPartial,
@@ -410,8 +411,8 @@ export class StyleResolver {
     const showFull =
       (ctx.isFocused && (base.showFullOnFocus ?? cfg.showFullOnFocus)) ||
       (ctx.isHovered && (base.showFullOnHover ?? cfg.showFullOnHover))
-    if (!showFull && typeof maxChars === 'number' && maxChars > 0 && text.length > maxChars) {
-      text = `${text.slice(0, maxChars)}…`
+    if (!showFull && typeof maxChars === 'number' && maxChars > 0) {
+      text = truncateLabelText(text, maxChars)
     }
 
     return {

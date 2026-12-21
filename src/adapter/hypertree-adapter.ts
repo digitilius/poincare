@@ -34,6 +34,8 @@ import type {
   NodeStyleContext,
   NodeVisualState,
 } from '../style/types.js'
+import { RendererErrorDeduper } from '../style/renderer-errors.js'
+import type { RendererErrorHandler } from './renderer-host.js'
 import { StyleRenderer, rewriteGraphEdgeGroupId } from './style-renderer.js'
 import type { ResolvedGraphEdge } from './graph-edge-layer.js'
 
@@ -91,6 +93,20 @@ export class HypertreeAdapter {
   private readonly publicNodeById = new Map<string, Readonly<PoincareGraphInput['nodes'][number]>>()
   private readonly publicEdgeById = new Map<string, Readonly<PoincareGraphInput['edges'][number]>>()
   private readonly nodeStyleContextById = new Map<string, NodeStyleContext>()
+  private readonly rendererErrorDeduper = new RendererErrorDeduper()
+  private readonly handleRendererError: RendererErrorHandler = (phase, error, info) => {
+    if (
+      !this.rendererErrorDeduper.shouldEmit(
+        this.styleManager.getEpoch(),
+        info.rendererName,
+        phase,
+        info.elementId,
+      )
+    ) {
+      return
+    }
+    this.onStyleError?.(error)
+  }
 
   constructor(
     parent: HTMLElement,
@@ -141,7 +157,7 @@ export class HypertreeAdapter {
       getNodePaint: (graphId: string) => this.styleRenderer.getNodePaintCache().get(graphId),
       getEdgeRenderContext: (edge: ResolvedGraphEdge, pathD: string) => this.buildEdgeRenderContext(edge, pathD),
       getCustomEdgeRenderer: (name: string) => this.styleManager.renderers.getEdgeRenderer(name).renderer,
-      onRendererError: (error: Error) => this.onStyleError?.(error),
+      onRendererError: this.handleRendererError,
     }
     this.layer = createGraphEdgeLayer(edgeState)
     this.nodeShapeLayer = createNodeShapeLayer({
@@ -149,7 +165,14 @@ export class HypertreeAdapter {
       getPaint: (graphId) => this.styleRenderer.getNodePaintCache().get(graphId),
       getNodeRenderContext: (id, node, paint, radius) => this.buildNodeRenderContext(id, node, paint, radius),
       getCustomNodeRenderer: (name: string) => this.styleManager.renderers.getNodeRenderer(name).renderer,
-      onRendererError: (error: Error) => this.onStyleError?.(error),
+      onRendererError: this.handleRendererError,
+    })
+    this.styleManager.setOnRendererRegistryChange((kind, name) => {
+      if (kind === 'node') {
+        ;(this.nodeShapeLayer as { releaseRendererName?: (n: string) => void }).releaseRendererName?.(name)
+      } else {
+        ;(this.layer as { releaseRendererName?: (n: string) => void }).releaseRendererName?.(name)
+      }
     })
   }
 
@@ -254,6 +277,7 @@ export class HypertreeAdapter {
     this.styleResolver.refreshCaches(env)
     const drawCtx = this.hypertreeDrawContext()
     if (!drawCtx) return
+    this.syncLabelQuotaFromStyle()
     this.refreshLabelLayerBackgrounds()
     this.styleRenderer.resolveAll(env, drawCtx, this.index, svg as SVGSVGElement)
     this.captureNodeStyleContexts(env, drawCtx, svg as SVGSVGElement)
@@ -374,6 +398,24 @@ export class HypertreeAdapter {
       if (d <= rad && (!best || d < best.d)) best = { id, d }
     }
     return best?.id ?? null
+  }
+
+  private syncLabelQuotaFromStyle(): void {
+    if (this.viewOptions.labels === 'default' || this.viewOptions.labels === 'off' || !this.ht) return
+    const maxVisible = this.styleManager.getResolved().labels.maxVisible
+    const areaMax = typeof maxVisible === 'number' && maxVisible > 0 ? maxVisible : 8
+    const model = (this.ht as { args?: { model?: { filter?: { labels?: { quotas?: { areas?: { max?: number[] } } } } } } })
+      ?.args?.model
+    const areas = model?.filter?.labels?.quotas?.areas
+    if (!areas) return
+    const prev = areas.max?.[0]
+    if (prev === areaMax) return
+    areas.max = [areaMax]
+    const layers = (this.ht as { layerStack?: { layers?: Record<string, { update?: { data?: () => void; style?: () => void } }> } })
+      ?.layerStack?.layers
+    layers?.labels?.update?.data?.()
+    layers?.labels?.update?.style?.()
+    this.flushView()
   }
 
   private refreshLabelLayerBackgrounds(): void {
@@ -879,6 +921,7 @@ export class HypertreeAdapter {
     ;(this.layer as { dispose?: () => void }).dispose?.()
     ;(this.nodeShapeLayer as { dispose?: () => void }).dispose?.()
     this.semanticZoomLod.reset()
+    this.rendererErrorDeduper.reset()
     this.ht?.stopAnimation?.()
     this.parent.replaceChildren()
   }

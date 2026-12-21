@@ -15,18 +15,30 @@ export class RendererRegistry {
     this.warned.clear()
   }
 
-  registerNodeRenderer(name: string, renderer: NodeRenderer): void {
+  peekNodeRenderer(name: string): NodeRenderer | undefined {
+    return this.nodeRenderers.get(name)
+  }
+
+  peekEdgeRenderer(name: string): EdgeRenderer | undefined {
+    return this.edgeRenderers.get(name)
+  }
+
+  registerNodeRenderer(name: string, renderer: NodeRenderer): boolean {
     if (!name || name === DEFAULT) throw new Error('Cannot replace default node renderer name')
+    const replaced = this.nodeRenderers.has(name)
     this.nodeRenderers.set(name, renderer)
+    return replaced
   }
 
   unregisterNodeRenderer(name: string): void {
     this.nodeRenderers.delete(name)
   }
 
-  registerEdgeRenderer(name: string, renderer: EdgeRenderer): void {
+  registerEdgeRenderer(name: string, renderer: EdgeRenderer): boolean {
     if (!name || name === DEFAULT) throw new Error('Cannot replace default edge renderer name')
+    const replaced = this.edgeRenderers.has(name)
     this.edgeRenderers.set(name, renderer)
+    return replaced
   }
 
   unregisterEdgeRenderer(name: string): void {

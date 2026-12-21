@@ -8,7 +8,7 @@ import type {
   ResolvedNodeStyle,
 } from '../style/types.js'
 import { boundaryRadiusView } from './node-shape-layer.js'
-import { RendererHostManager } from './renderer-host.js'
+import { RendererHostManager, type RendererErrorHandler } from './renderer-host.js'
 import { trimPathPolyline } from './path-trim.js'
 import { graphIdOfNode } from './focus-semantics.js'
 
@@ -32,7 +32,7 @@ export interface GraphEdgeLayerState {
   getNodePaint: (graphId: string) => ResolvedNodeStyle | undefined
   getEdgeRenderContext?: (edge: ResolvedGraphEdge, path: string) => EdgeRenderContext | null
   getCustomEdgeRenderer?: (name: string) => EdgeRenderer | null
-  onRendererError?: (error: Error) => void
+  onRendererError?: RendererErrorHandler
 }
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -231,6 +231,9 @@ export function createGraphEdgeLayer(state: GraphEdgeLayerState) {
     },
     dispose() {
       rendererHosts.clear(state.onRendererError)
+    },
+    releaseRendererName(name: string) {
+      rendererHosts.releaseByRendererName(name, state.onRendererError)
     },
   }
 }
