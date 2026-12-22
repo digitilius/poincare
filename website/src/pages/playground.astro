@@ -1,12 +1,228 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
+import { PLAYGROUND_PRESETS } from '../lib/playground-presets'
 ---
 
 <BaseLayout
   title="Playground"
-  description="Digitilius Poincaré interactive playground — JSON presets and upload coming soon."
+  description="Digitilius Poincaré interactive playground — presets, client-side JSON upload, validation, and live view and style controls using the public API."
   path="/playground"
-  prose>
-  <h1>Playground</h1>
-  <p class="lede">Client-side graph upload, validation, and style controls are coming soon.</p>
+>
+  <div
+    class="playground"
+    data-playground-shell
+    data-default-preset="hero"
+  >
+    <header class="playground__header">
+      <h1>Playground</h1>
+      <p class="lede">
+        Explore Digitilius Poincaré with presets, inline JSON, and file upload. Graph data stays in your browser — nothing is sent to a server.
+      </p>
+    </header>
+
+    <div class="playground__layout">
+      <aside class="playground__panel playground__panel--controls" aria-label="Graph and style controls">
+        <section class="playground__section">
+          <h2>Preset</h2>
+          <label class="sr-only" for="playground-preset">Dataset preset</label>
+          <select id="playground-preset" data-preset-select>
+            {PLAYGROUND_PRESETS.map((p) => (
+              <option value={p.id}>
+                {p.label}
+                {p.large ? ' — fetched only when selected' : ''}
+              </option>
+            ))}
+          </select>
+          <p class="playground__hint" data-preset-hint hidden></p>
+        </section>
+
+        <section class="playground__section">
+          <h2>Upload graph JSON</h2>
+          <input type="file" accept=".json,application/json" data-file-input />
+          <p class="playground__hint">Client-side only — your file is read locally; no network upload.</p>
+        </section>
+
+        <section class="playground__section">
+          <h2>Inline graph JSON</h2>
+          <label class="sr-only" for="playground-graph-json">Graph JSON</label>
+          <textarea
+            id="playground-graph-json"
+            rows="8"
+            spellcheck="false"
+            data-graph-textarea
+            placeholder='{ "nodes": [...], "edges": [...] }'
+          ></textarea>
+          <button type="button" class="btn" data-apply-graph>Apply graph</button>
+          <p class="playground__error" data-graph-error hidden role="alert"></p>
+        </section>
+
+        <section class="playground__section">
+          <h2>Theme &amp; view</h2>
+          <div class="playground__grid">
+            <label>
+              Theme
+              <select data-theme-select>
+                <option value="classic">classic</option>
+                <option value="light">light</option>
+                <option value="dark">dark</option>
+                <option value="minimal">minimal</option>
+              </select>
+            </label>
+            <label>
+              Edges
+              <select data-opt-edges>
+                <option value="focus">focus</option>
+                <option value="tree">tree</option>
+                <option value="none">none</option>
+                <option value="all">all</option>
+              </select>
+            </label>
+            <label>
+              Labels
+              <select data-opt-labels>
+                <option value="priority">priority</option>
+                <option value="default">default</option>
+                <option value="off">off</option>
+              </select>
+            </label>
+            <label>
+              Nodes
+              <select data-opt-nodes>
+                <option value="all">all</option>
+                <option value="culled">culled</option>
+              </select>
+            </label>
+            <label>
+              Hubs
+              <select data-opt-hubs>
+                <option value="show">show</option>
+                <option value="hide">hide</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="playground__section">
+          <h2>Hub policy</h2>
+          <label>
+            Degree threshold
+            <input type="range" min="2" max="300" value="150" data-hub-degree />
+            <output data-hub-degree-out>150</output>
+          </label>
+          <label class="playground__check" data-spring-lang-wrap hidden>
+            <input type="checkbox" data-spring-lang-hubs checked />
+            Hide <code>org.springframework.lang.*</code> as hubs
+          </label>
+          <button type="button" class="btn btn--ghost" data-apply-hub-policy>Apply hub policy (remount)</button>
+          <p class="playground__hint">Hub policy is applied at mount time. View “hubs” above toggles visibility without remounting.</p>
+        </section>
+
+        <section class="playground__section">
+          <h2>Style</h2>
+          <div class="playground__grid">
+            <label>
+              Node shape
+              <select data-style-shape>
+                <option value="circle">circle</option>
+                <option value="square">square</option>
+                <option value="diamond">diamond</option>
+                <option value="triangle">triangle</option>
+                <option value="rounded-rect">rounded-rect</option>
+              </select>
+            </label>
+            <label>
+              Node fill
+              <input type="color" data-style-node-fill value="#4dabf7" />
+            </label>
+            <label>
+              Edge color
+              <input type="color" data-style-edge-color value="#868e96" />
+            </label>
+          </div>
+          <label class="playground__check">
+            <input type="checkbox" data-style-semantic checked />
+            Semantic zoom
+          </label>
+          <div class="playground__btn-row">
+            <button type="button" class="btn btn--ghost" data-reset-style>Reset style</button>
+          </div>
+        </section>
+
+        <section class="playground__section">
+          <h2>Style JSON</h2>
+          <textarea rows="6" spellcheck="false" data-style-json placeholder="exportStyle() output…"></textarea>
+          <div class="playground__btn-row">
+            <button type="button" class="btn btn--ghost" data-export-style>Export style</button>
+            <button type="button" class="btn btn--ghost" data-import-style>Import style</button>
+          </div>
+          <p class="playground__error" data-style-error hidden role="alert"></p>
+        </section>
+      </aside>
+
+      <div class="playground__main">
+        <div class="playground__toolbar" role="toolbar" aria-label="Navigation">
+          <div class="demo-shell__search-wrap">
+            <label class="sr-only" for="playground-search">Find node</label>
+            <input
+              id="playground-search"
+              type="search"
+              class="demo-shell__search"
+              data-search-input
+              placeholder="Search nodes by label or id…"
+              autocomplete="off"
+            />
+            <ul class="demo-shell__search-results" data-search-results hidden></ul>
+          </div>
+          <div class="demo-shell__nav">
+            <button type="button" class="btn btn--ghost" data-history-back disabled>Back</button>
+            <button type="button" class="btn btn--ghost" data-history-forward disabled>Forward</button>
+            <button type="button" class="btn btn--ghost" data-reset-focus>Reset focus</button>
+          </div>
+        </div>
+
+        <div class="playground__stage-wrap" data-stage-wrap>
+          <span class="demo-shell__loading" data-loading>Loading graph…</span>
+          <div class="playground__stage demo-shell__stage poincare-panel__stage" data-stage hidden></div>
+          <p class="demo-shell__error" data-viewer-error hidden role="alert"></p>
+        </div>
+        <p class="playground__status" data-status role="status">Preparing playground…</p>
+      </div>
+
+      <aside class="playground__panel playground__panel--inspector" aria-label="Inspector and snippet">
+        <section class="demo-inspector">
+          <h2>Focused node</h2>
+          <pre class="playground__mono" data-focus-panel>—</pre>
+          <h3>Diagnostics</h3>
+          <pre class="playground__mono" data-diagnostics>—</pre>
+          <h3>Neighbors</h3>
+          <p class="demo-inspector__hint">Mounted neighbors (up to 40).</p>
+          <ul class="neighbor-list" data-neighbor-list></ul>
+        </section>
+
+        <section class="playground__section">
+          <h2>Init snippet</h2>
+          <pre class="playground__snippet" data-init-snippet>…</pre>
+          <button type="button" class="btn" data-copy-snippet>Copy snippet</button>
+          <p class="playground__hint" data-copy-hint hidden role="status">Copied to clipboard.</p>
+        </section>
+      </aside>
+    </div>
+  </div>
 </BaseLayout>
+
+<script>
+  import { mountPlayground } from '../scripts/playground'
+
+  const shells = document.querySelectorAll('[data-playground-shell]')
+  const handles: Array<{ destroy: () => void }> = []
+
+  for (const shell of shells) {
+    if (shell instanceof HTMLElement) {
+      void mountPlayground(shell).then((h) => handles.push(h))
+    }
+  }
+
+  const cleanup = () => handles.forEach((h) => h.destroy())
+  document.addEventListener('astro:before-swap', cleanup)
+  window.addEventListener('pagehide', cleanup)
+</script>
