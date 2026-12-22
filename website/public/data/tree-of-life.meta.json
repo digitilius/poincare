@@ -65,8 +65,8 @@
       "heightLimit": 4
     }
   ],
-  "nodeCount": 816,
-  "edgeCount": 715,
+  "nodeCount": 841,
+  "edgeCount": 840,
   "notLibraryFixture": "This gallery dataset is a real Open Tree of Life taxonomy slice (~800–2000 nodes). It is not the library’s 23-node fixtures/tree-of-life.json toy graph.",
   "sessionRootId": "ott:life",
   "initialFocus": "ott:life"

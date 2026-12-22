@@ -39,6 +39,39 @@ function nodeMetaSummary(node: PoincareNode | undefined, labelById: Map<string, 
   return `${label}\n${node.id}\n\n${meta}`
 }
 
+const MOVIE_FILTER_EMPTY_MSG =
+  'Keep Movies enabled with Actors and/or Directors to explore connections in this graph.'
+
+function resolveSessionRoot(
+  graph: PoincareGraphInput,
+  preferred: string,
+  focusId: string,
+): string {
+  const ids = new Set(graph.nodes.map((n) => n.id))
+  if (ids.has(preferred)) return preferred
+  if (ids.has(focusId)) return focusId
+  const movie = graph.nodes.find((n) => (n.metadata as { type?: string })?.type === 'movie')
+  if (movie) return movie.id
+  return graph.nodes[0]?.id ?? preferred
+}
+
+function pickFocusId(graph: PoincareGraphInput, preferred: string, sessionRootId: string): string {
+  const ids = new Set(graph.nodes.map((n) => n.id))
+  if (ids.has(preferred)) return preferred
+  if (ids.has(sessionRootId)) return sessionRootId
+  return graph.nodes[0]?.id ?? preferred
+}
+
+function viewerPreflight(graph: PoincareGraphInput): { ok: true } | { ok: false; message: string } {
+  if (graph.nodes.length < 2) {
+    return { ok: false, message: MOVIE_FILTER_EMPTY_MSG }
+  }
+  if (graph.edges.length === 0) {
+    return { ok: false, message: MOVIE_FILTER_EMPTY_MSG }
+  }
+  return { ok: true }
+}
+
 function filterMovieGraph(
   full: PoincareGraphInput,
   types: { movie: boolean; actor: boolean; director: boolean },
@@ -82,11 +115,13 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
   const resetBtn = root.querySelector<HTMLButtonElement>('[data-reset-focus]')
   const fsBtn = root.querySelector<HTMLButtonElement>('[data-fullscreen]')
   const stageWrap = root.querySelector<HTMLElement>('[data-stage-wrap]')
+  const filterHint = root.querySelector<HTMLElement>('[data-filter-hint]')
 
   if (
     !stage ||
     !loading ||
     !errEl ||
+    !filterHint ||
     !status ||
     !focusPanel ||
     !selectionPanel ||
@@ -113,12 +148,31 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
   const offFns: Array<() => void> = []
 
   const showError = (msg: string) => {
+    filterHint.hidden = true
     loading.hidden = true
     stage.hidden = true
     errEl.hidden = false
     errEl.textContent = msg
     status.textContent = msg
     root.dataset.demoError = 'true'
+    delete root.dataset.demoReady
+  }
+
+  const showFilterHint = (msg: string) => {
+    teardownViewer()
+    filterHint.hidden = false
+    filterHint.textContent = msg
+    loading.hidden = true
+    stage.hidden = true
+    errEl.hidden = true
+    status.textContent = msg
+    delete root.dataset.demoReady
+    delete root.dataset.demoError
+  }
+
+  const hideFilterHint = () => {
+    filterHint.hidden = true
+    filterHint.textContent = ''
   }
 
   const setStatus = (text: string) => {
@@ -220,7 +274,11 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
 
   const stageEl = stage
 
-  async function createViewer(graph: PoincareGraphInput, focusId: string): Promise<PoincareViewer> {
+  async function createViewer(
+    graph: PoincareGraphInput,
+    focusId: string,
+    activeSessionRoot: string,
+  ): Promise<PoincareViewer> {
     const [{ PoincareViewer: Viewer }, _css] = await Promise.all([
       import('@digitilius/poincare'),
       import('@digitilius/poincare/style.css'),
@@ -239,7 +297,7 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
 
     const { width, height } = measureStage(stageEl)
     const mount: { sessionRootId: string; hubPolicy?: typeof springH4HubPolicy; restrictToSessionComponent?: boolean } =
-      { sessionRootId: sessionRoot }
+      { sessionRootId: activeSessionRoot }
     if (slug === 'code-explorer') mount.hubPolicy = springH4HubPolicy
     if (restrict) mount.restrictToSessionComponent = true
 
@@ -292,17 +350,31 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
     return v
   }
 
-  const mountGraph = async (graph: PoincareGraphInput, focusId: string) => {
+  const mountGraph = async (graph: PoincareGraphInput, focusId: string, preferredSessionRoot: string) => {
+    const preflight = viewerPreflight(graph)
+    if (!preflight.ok) {
+      showFilterHint(preflight.message)
+      return
+    }
+    hideFilterHint()
     teardownViewer()
+    errEl.hidden = true
     loading.hidden = false
     stage.hidden = true
-    errEl.hidden = true
     setStatus('Mounting viewer…')
-    stage.hidden = false
-    loading.hidden = true
-    viewer = await createViewer(graph, focusId)
-    root.dataset.demoReady = 'true'
-    setStatus('Live — click nodes to navigate.')
+    try {
+      const activeSessionRoot = resolveSessionRoot(graph, preferredSessionRoot, focusId)
+      const focus = pickFocusId(graph, focusId, activeSessionRoot)
+      viewer = await createViewer(graph, focus, activeSessionRoot)
+      loading.hidden = true
+      stage.hidden = false
+      root.dataset.demoReady = 'true'
+      delete root.dataset.demoError
+      setStatus('Live — click nodes to navigate.')
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      showError(`Could not mount viewer: ${msg}`)
+    }
   }
 
   const pageHide = () => teardown()
@@ -342,7 +414,7 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
     if (!fullGraph.nodes.some((n) => n.id === initialFocusId)) {
       initialFocusId = fullGraph.nodes[0]?.id ?? initialFocusId
     }
-    await mountGraph(fullGraph, initialFocusId)
+    await mountGraph(fullGraph, initialFocusId, sessionRoot)
 
     if (slug === 'tree-of-life') {
       const sz = root.querySelector<HTMLInputElement>('[data-tol-semantic]')
@@ -367,18 +439,16 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
           director: root.querySelector<HTMLInputElement>('[data-movie-type="director"]')?.checked ?? true,
         }
         if (!types.movie && !types.actor && !types.director) {
-          setStatus('Select at least one entity type.')
+          showFilterHint('Select at least one entity type.')
           return
         }
         const filtered = filterMovieGraph(fullGraph!, types)
         if (filtered.nodes.length === 0) {
-          setStatus('No nodes match the selected types.')
+          showFilterHint(MOVIE_FILTER_EMPTY_MSG)
           return
         }
-        const focus =
-          filtered.nodes.some((n) => n.id === initialFocusId) ? initialFocusId : filtered.nodes[0]!.id
-        root.dataset.demoReady = 'false'
-        await mountGraph(filtered, focus)
+        const sessionForFilter = resolveSessionRoot(filtered, initialFocusId, initialFocusId)
+        await mountGraph(filtered, initialFocusId, sessionForFilter)
       }
       for (const box of typeBoxes) {
         box.addEventListener('change', () => void remountFiltered())

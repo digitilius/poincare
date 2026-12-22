@@ -35,26 +35,45 @@ test.describe('Gallery PR2', () => {
       })
       page.on('pageerror', (err) => pageErrors.push(String(err)))
 
+      await page.setViewportSize({ width: 1280, height: 800 })
       await page.goto(`/gallery/${slug}`)
       await page.waitForSelector('[data-demo-shell][data-demo-ready="true"]', { timeout: 120_000 })
       await page.waitForSelector('[data-demo-shell] svg', { timeout: 60_000 })
+      await expect(page.locator('[data-demo-shell] .demo-shell__loading')).toBeHidden()
 
-      const before = await page.locator('[data-focus-panel]').innerText()
+      const stageWidth = await page.locator('[data-stage]').evaluate((el) => el.clientWidth)
+      expect(stageWidth).toBeGreaterThanOrEqual(450)
+
+      const focusBefore = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
       const node = page.locator('[data-demo-shell] svg .caption[data-poincare-node-id]').first()
       await expect(node).toBeVisible({ timeout: 60_000 })
       await node.click({ force: true })
-      await expect(page.locator('[data-focus-panel]')).not.toHaveText(before, { timeout: 30_000 })
+      await expect
+        .poll(async () => (await page.locator('[data-focus-panel]').innerText()).split('\n')[0])
+        .not.toBe(focusBefore)
 
-      const search = page.locator('[data-search-input]')
-      await search.fill('a')
-      await search.fill(slug === 'code-explorer' ? 'AbstractApplicationContext' : 'a')
+      const searchTerm =
+        slug === 'code-explorer' ? 'BeanFactory' : slug === 'tree-of-life' ? 'Mammalia' : 'Star'
+      const focusPreSearch = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
+      await page.locator('[data-search-input]').fill(searchTerm)
       const resultBtn = page.locator('[data-search-results] button').first()
-      if (await resultBtn.isVisible().catch(() => false)) {
-        await resultBtn.click()
-      }
+      await expect(resultBtn).toBeVisible({ timeout: 10_000 })
+      await resultBtn.click()
+      await expect
+        .poll(async () => (await page.locator('[data-focus-panel]').innerText()).split('\n')[0])
+        .not.toBe(focusPreSearch)
 
+      const focusPreBack = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
       await page.locator('[data-history-back]').click()
+      await expect
+        .poll(async () => (await page.locator('[data-focus-panel]').innerText()).split('\n')[0])
+        .not.toBe(focusPreBack)
+
+      const focusPreFwd = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
       await page.locator('[data-history-forward]').click()
+      await expect
+        .poll(async () => (await page.locator('[data-focus-panel]').innerText()).split('\n')[0])
+        .not.toBe(focusPreFwd)
 
       const download = page.locator('a[download][href$=".graph.json"]')
       const href = await download.getAttribute('href')
@@ -66,6 +85,30 @@ test.describe('Gallery PR2', () => {
       expect(errors).toEqual([])
     })
   }
+
+  test('movie-universe initial focus is not a bare Q-ID', async ({ page }) => {
+    await page.goto('/gallery/movie-universe')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    const firstLine = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]?.trim() ?? ''
+    expect(firstLine).not.toMatch(/^Q\d+$/)
+  })
+
+  test('movie-universe unchecking Movies shows hint without pageerror', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.goto('/gallery/movie-universe')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-movie-type="movie"]').uncheck()
+    await expect(page.locator('[data-filter-hint]')).toBeVisible()
+    await expect(page.locator('[data-filter-hint]')).toContainText(/Movies/i)
+    expect(pageErrors).toEqual([])
+
+    await page.locator('[data-movie-type="movie"]').check()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
+    expect(pageErrors).toEqual([])
+  })
 
   test('tree-of-life semantic zoom toggle', async ({ page }) => {
     await page.goto('/gallery/tree-of-life')
@@ -82,14 +125,5 @@ test.describe('Gallery PR2', () => {
     await hubs.uncheck()
     await expect(hubs).not.toBeChecked()
     await hubs.check()
-  })
-
-  test('movie-universe type filter remounts viewer', async ({ page }) => {
-    await page.goto('/gallery/movie-universe')
-    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
-    await page.locator('[data-movie-type="actor"]').uncheck()
-    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
-    await page.locator('[data-movie-type="actor"]').check()
-    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
   })
 })

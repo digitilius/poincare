@@ -6,6 +6,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -485,6 +489,15 @@ a:hover {
 .demo-shell__error {
   color: var(--color-danger, #c0392b);
   padding: var(--space-3);
+}
+
+.demo-shell__filter-hint {
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
 }
 
 .demo-shell__demo-controls {

@@ -9,14 +9,14 @@
     "url": "https://creativecommons.org/publicdomain/zero/1.0/"
   },
   "credit": "Data from Wikidata, accessible under CC0 where applicable.",
-  "sparqlQuery": "SELECT DISTINCT ?film ?filmLabel ?director ?directorLabel ?actor ?actorLabel ?year WHERE {\n  VALUES ?film {\n    wd:Q17738 wd:Q47703 wd:Q25188 wd:Q16869 wd:Q193000 wd:Q91526 wd:Q105531 wd:Q215342 wd:Q19089 wd:Q127367\n    wd:Q190430 wd:Q103569 wd:Q2483216 wd:Q16537 wd:Q103474 wd:Q153691 wd:Q188447 wd:Q1640319 wd:Q202548 wd:Q101026\n    wd:Q184843 wd:Q106334 wd:Q132351 wd:Q208052 wd:Q42775 wd:Q174901 wd:Q189808 wd:Q132386 wd:Q183066 wd:Q32404\n    wd:Q172011 wd:Q184768 wd:Q189600 wd:Q200797 wd:Q155653 wd:Q462960 wd:Q104123 wd:Q184843 wd:Q62730 wd:Q185041\n    wd:Q213081 wd:Q192724 wd:Q504181 wd:Q184091 wd:Q154251 wd:Q184768 wd:Q155065 wd:Q192724 wd:Q220741 wd:Q152838\n    wd:Q221622 wd:Q191838 wd:Q214690 wd:Q151904 wd:Q290467 wd:Q181540 wd:Q132351 wd:Q184091 wd:Q184032 wd:Q244320\n    wd:Q183066 wd:Q153591 wd:Q178964 wd:Q189600 wd:Q221622 wd:Q133654 wd:Q220741 wd:Q332255 wd:Q203699 wd:Q459690\n    wd:Q223507 wd:Q25588 wd:Q189600 wd:Q189447 wd:Q132351 wd:Q192724 wd:Q214007 wd:Q207856 wd:Q152838 wd:Q2483216\n    wd:Q165325 wd:Q181631 wd:Q23631 wd:Q103569 wd:Q189447 wd:Q223507 wd:Q189600 wd:Q184843 wd:Q16869 wd:Q183066\n    wd:Q62200 wd:Q42775 wd:Q184768 wd:Q190430 wd:Q103474 wd:Q215342 wd:Q47703 wd:Q25188 wd:Q17738 wd:Q106334\n    wd:Q16869 wd:Q19089 wd:Q91526 wd:Q193000 wd:Q105531 wd:Q127367 wd:Q16537 wd:Q153691 wd:Q188447 wd:Q202548\n    wd:Q101026 wd:Q132386 wd:Q132351 wd:Q208052 wd:Q174901 wd:Q189808 wd:Q32404 wd:Q172011 wd:Q200797 wd:Q155653\n    wd:Q462960 wd:Q104123 wd:Q62730 wd:Q185041 wd:Q213081 wd:Q504181 wd:Q184091 wd:Q154251 wd:Q155065 wd:Q191838\n    wd:Q214690 wd:Q151904 wd:Q290467 wd:Q181540 wd:Q184032 wd:Q244320 wd:Q153591 wd:Q178964 wd:Q133654 wd:Q332255\n    wd:Q203699 wd:Q459690 wd:Q25588 wd:Q214007 wd:Q207856 wd:Q165325 wd:Q181631 wd:Q23631 wd:Q62200\n  }\n  ?film wdt:P31 wd:Q11424 .\n  ?film wdt:P57 ?director .\n  ?film wdt:P161 ?actor .\n  OPTIONAL {\n    ?film wdt:P577 ?date .\n    BIND(YEAR(?date) AS ?year)\n  }\n  SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". }\n}",
+  "sparqlQuery": "SELECT DISTINCT ?film ?filmLabel ?director ?directorLabel ?actor ?actorLabel ?year WHERE {\n  {\n    ?film wdt:P31 wd:Q11424 .\n    ?film wdt:P166 ?award .\n    ?award wdt:P31/wdt:P279* wd:Q19020 .\n  }\n  UNION\n  {\n    VALUES ?film {\n      wd:Q17738 wd:Q47703 wd:Q25188 wd:Q16869 wd:Q193000 wd:Q91526 wd:Q105531 wd:Q215342 wd:Q19089 wd:Q127367\n      wd:Q190430 wd:Q2483216 wd:Q16537 wd:Q103474 wd:Q153691 wd:Q188447 wd:Q1640319 wd:Q202548 wd:Q101026\n      wd:Q184843 wd:Q106334 wd:Q132351 wd:Q208052 wd:Q42775 wd:Q174901 wd:Q189808 wd:Q132386 wd:Q183066 wd:Q32404\n      wd:Q172011 wd:Q184768 wd:Q189600 wd:Q200797 wd:Q155653 wd:Q462960 wd:Q62730 wd:Q185041 wd:Q213081 wd:Q192724\n      wd:Q504181 wd:Q184091 wd:Q154251 wd:Q155065 wd:Q220741 wd:Q152838 wd:Q221622 wd:Q191838 wd:Q214690 wd:Q151904\n      wd:Q290467 wd:Q181540 wd:Q184032 wd:Q244320 wd:Q153591 wd:Q178964 wd:Q133654 wd:Q332255 wd:Q203699 wd:Q459690\n      wd:Q223507 wd:Q25588 wd:Q189447 wd:Q214007 wd:Q207856 wd:Q165325 wd:Q181631 wd:Q23631 wd:Q62200\n    }\n    ?film wdt:P31 wd:Q11424 .\n  }\n  ?film wdt:P57 ?director .\n  ?film wdt:P161 ?actor .\n  OPTIONAL {\n    ?film wdt:P577 ?date .\n    BIND(YEAR(?date) AS ?year)\n  }\n  SERVICE wikibase:label { bd:serviceParam wikibase:language \"en,mul,en-us,en-gb\". }\n}",
   "retrievalDate": "2026-12-22",
-  "nodeCount": 668,
-  "edgeCount": 697,
-  "movieCount": 22,
-  "personCount": 646,
-  "initialFocus": "movie:Q17738",
-  "initialFocusNote": "Viewing starts at “Q17738” (movie:Q17738) for orientation — not a semantic root of the cast graph.",
+  "nodeCount": 1917,
+  "edgeCount": 2181,
+  "movieCount": 98,
+  "personCount": 1819,
+  "initialFocus": "movie:Q117085614",
+  "initialFocusNote": "Viewing starts at “One Battle After Another” (movie:Q117085614) for orientation — not a semantic root of the cast graph.",
   "restrictToSessionComponent": true,
   "synthetic": false
 }

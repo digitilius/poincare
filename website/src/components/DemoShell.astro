@@ -61,6 +61,7 @@ const meta = demo.meta
         <span class="demo-shell__loading" data-loading>Loading dataset…</span>
         <div class="demo-shell__stage poincare-panel__stage" data-stage hidden></div>
         <p class="demo-shell__error" data-error hidden role="alert"></p>
+        <p class="demo-shell__filter-hint" data-filter-hint hidden role="status"></p>
       </div>
 
       <div class="demo-shell__demo-controls" data-demo-controls>
@@ -121,6 +122,12 @@ const meta = demo.meta
           <dd>{meta.retrievalDate}</dd>
           <dt>Graph size</dt>
           <dd>{meta.nodeCount} nodes · {meta.edgeCount} edges</dd>
+          {'copyrightNotice' in meta && meta.copyrightNotice && (
+            <>
+              <dt>Copyright</dt>
+              <dd>{meta.copyrightNotice as string}</dd>
+            </>
+          )}
         </dl>
         <p>
           <a class="btn btn--ghost" href={demo.graphPath} download>

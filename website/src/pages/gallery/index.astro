@@ -27,7 +27,9 @@ import { GALLERY_DEMOS } from '../../lib/demo-registry'
           {demo.tags.map((t) => (
             <span class="tag">{t}</span>
           ))}
-          <span class="license-badge">{demo.meta.license.id}</span>
+          {demo.slug !== 'code-explorer' && (
+            <span class="license-badge">{demo.meta.license.id}</span>
+          )}
         </p>
         <p>
           <a class="btn btn--primary" href={`/gallery/${demo.slug}`}>
