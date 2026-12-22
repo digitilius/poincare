@@ -40,19 +40,19 @@ export const springNodeStyle: NodeStyleFn = (node: PoincareNode) => {
     fill: PKG_FILL[seg] ?? PKG_FILL.other,
     shape: PKG_SHAPE[seg] ?? 'circle',
     stroke: '#c9d1d9',
-    strokeWidth: 0.8,
+    strokeWidth: 0.002,
   }
 }
 
 export const springEdgeStyle: EdgeStyleFn = (edge: PoincareEdge, ctx) => {
   if (ctx.isMutualWithFocus) {
-    return { stroke: '#ffa94d', width: 2.2, arrowEnd: true, arrowStart: true }
+    return { stroke: '#ffa94d', width: 0.007, arrowEnd: true, arrowStart: true }
   }
   if (ctx.isIncomingToFocus) {
-    return { stroke: '#69db7c', width: 1.8, arrowEnd: true, dashArray: '' }
+    return { stroke: '#69db7c', width: 0.006, arrowEnd: true, dashArray: '' }
   }
   if (ctx.isOutgoingFromFocus) {
-    return { stroke: '#74c0fc', width: 1.8, arrowEnd: true, dashArray: '4 3' }
+    return { stroke: '#74c0fc', width: 0.006, arrowEnd: true, dashArray: '0.014 0.01' }
   }
   if (ctx.isTreeEdge) {
     return { opacity: 0.35 }

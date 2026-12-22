@@ -295,6 +295,12 @@ a:hover {
   cursor: pointer;
 }
 
+.neighbor-list__more {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  padding: 0.2rem 0.35rem;
+}
+
 .interactive-logo {
   display: grid;
   gap: var(--space-3);

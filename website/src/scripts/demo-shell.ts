@@ -13,16 +13,25 @@ export type DemoShellHandle = { destroy: () => void }
 
 type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe'
 
-function collectNeighbors(n: PoincareNeighborhood): Array<{ id: string; label: string }> {
+const NEIGHBOR_LIST_LIMIT = 40
+
+function collectNeighbors(n: PoincareNeighborhood): {
+  items: Array<{ id: string; label: string }>
+  more: number
+} {
   const seen = new Set<string>()
   const out: Array<{ id: string; label: string }> = []
   const buckets = [...n.incoming, ...n.outgoing, ...n.both, ...n.undirected]
   for (const e of buckets) {
-    if (!e.mounted || !e.visibleInView || seen.has(e.id)) continue
+    if (!e.mounted || seen.has(e.id)) continue
     seen.add(e.id)
     out.push({ id: e.id, label: e.label })
   }
-  return out.sort((a, b) => a.label.localeCompare(b.label))
+  const sorted = out.sort((a, b) => a.label.localeCompare(b.label))
+  return {
+    items: sorted.slice(0, NEIGHBOR_LIST_LIMIT),
+    more: Math.max(0, sorted.length - NEIGHBOR_LIST_LIMIT),
+  }
 }
 
 function measureStage(stage: HTMLElement) {
@@ -35,8 +44,10 @@ function measureStage(stage: HTMLElement) {
 function nodeMetaSummary(node: PoincareNode | undefined, labelById: Map<string, string>): string {
   if (!node) return '—'
   const label = labelById.get(node.id) ?? node.label
-  const meta = node.metadata ? JSON.stringify(node.metadata, null, 2) : '(none)'
-  return `${label}\n${node.id}\n\n${meta}`
+  const meta = node.metadata
+  const hasMeta = meta != null && Object.keys(meta).length > 0
+  if (!hasMeta) return `${label}\n${node.id}`
+  return `${label}\n${node.id}\n\n${JSON.stringify(meta, null, 2)}`
 }
 
 const MOVIE_FILTER_EMPTY_MSG =
@@ -187,9 +198,9 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
 
   const renderNeighbors = (v: PoincareViewer) => {
     const hood = v.getNeighborhood()
-    const list = collectNeighbors(hood)
+    const { items, more } = collectNeighbors(hood)
     neighbors.replaceChildren()
-    for (const item of list) {
+    for (const item of items) {
       const li = document.createElement('li')
       const btn = document.createElement('button')
       btn.type = 'button'
@@ -204,9 +215,16 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
       li.append(btn)
       neighbors.append(li)
     }
+    if (more > 0) {
+      const li = document.createElement('li')
+      li.className = 'neighbor-list__more'
+      li.textContent = `+${more} more`
+      neighbors.append(li)
+    }
+    const total = items.length + more
     neighbors.setAttribute(
       'aria-label',
-      list.length ? `Neighbors of ${hood.focusId}` : `No visible neighbors for ${hood.focusId}`,
+      total ? `Neighbors of ${hood.focusId}` : `No mounted neighbors for ${hood.focusId}`,
     )
   }
 
@@ -242,8 +260,10 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
     teardownViewer()
   }
 
-  const wireSearch = (v: PoincareViewer) => {
-    const runSearch = () => {
+  let searchInputListener: (() => void) | null = null
+  const wireSearchOnce = () => {
+    if (searchInputListener) return
+    searchInputListener = () => {
       const q = searchInput.value.trim().toLowerCase()
       searchResults.replaceChildren()
       if (q.length < 2) {
@@ -261,15 +281,20 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
         btn.addEventListener('click', () => {
           searchResults.hidden = true
           searchInput.value = label
-          void v.focus(id)
+          void viewer?.focus(id)
         })
         li.append(btn)
         searchResults.append(li)
       }
       searchResults.hidden = matches.length === 0
     }
-    searchInput.addEventListener('input', runSearch)
-    offFns.push(() => searchInput.removeEventListener('input', runSearch))
+    searchInput.addEventListener('input', searchInputListener)
+    offFns.push(() => {
+      if (searchInputListener) {
+        searchInput.removeEventListener('input', searchInputListener)
+        searchInputListener = null
+      }
+    })
   }
 
   const stageEl = stage
@@ -345,7 +370,7 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
     themeListener = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
     window.addEventListener('poincare-site-theme', themeListener)
 
-    wireSearch(v)
+    wireSearchOnce()
     updateInspector(v)
     return v
   }
