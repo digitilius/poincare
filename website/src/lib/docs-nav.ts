@@ -12,8 +12,15 @@ export const DOCS_SIDEBAR: DocsNavItem[] = [
   { href: '/licensing', label: 'Licensing' },
 ]
 
+function normalizePath(pathname: string): string {
+  if (pathname.length > 1 && pathname.endsWith('/')) return pathname.slice(0, -1)
+  return pathname
+}
+
 export function docsNavActive(pathname: string, href: string): boolean {
-  if (href === '/docs') return pathname === '/docs' || pathname === '/docs/'
-  if (href === '/licensing') return pathname === '/licensing'
-  return pathname === href || pathname.startsWith(`${href}/`)
+  const path = normalizePath(pathname)
+  const link = normalizePath(href)
+  if (link === '/docs') return path === '/docs'
+  if (link === '/licensing') return path === '/licensing'
+  return path === link || path.startsWith(`${link}/`)
 }

@@ -1,7 +1,7 @@
 ---
 import DocsLayout from '../../layouts/DocsLayout.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import { QUICK_START_NPM_NOTE } from '../../lib/quick-start-snippet'
+import NpmUnpublishedNote from '../../components/NpmUnpublishedNote.astro'
 import {
   INSTALL_SNIPPET,
   CONTAINER_CSS_SNIPPET,
@@ -30,7 +30,7 @@ const toc = [
   toc={toc}
 >
   <h1>Getting Started</h1>
-  <p class="lede">{QUICK_START_NPM_NOTE}</p>
+  <NpmUnpublishedNote />
 
   <ol class="docs-steps">
     <li id="install">

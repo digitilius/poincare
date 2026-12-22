@@ -112,7 +112,7 @@ const toc = [
   <section class="api-section" id="hubs">
     <h2>Hub filtering</h2>
     <p>
-      Dense graphs often contain high-degree utility nodes. Supply a <code>HubPolicy</code> on
+      Dense graphs often contain high-degree utility nodes. Supply a <code>PoincareHubPolicy</code> on
       <code>PoincareMountPolicy.hubPolicy</code>. The policy’s <code>isHub</code> receives a
       <code>PoincareHubContext</code> with the node, undirected degree, and full graph input.
     </p>
@@ -128,7 +128,8 @@ const toc = [
     <h2>Rendering, styling, and visibility</h2>
     <p>
       Themes (<code>light</code>, <code>dark</code>, <code>classic</code>, <code>minimal</code>) seed defaults.
-      <code>setStyle</code> merges a <code>PoincareStyleInput</code> patch; <code>updateStyle</code> applies partial updates.
+      <code>setStyle</code> replaces the current user style with a new <code>PoincareStyleInput</code>;
+      <code>updateStyle</code> merges a partial patch into the existing user style.
       Functional overrides include <code>setNodeStyle</code>, <code>setEdgeStyle</code>, and <code>setLabelFormatter</code>.
     </p>
     <p>

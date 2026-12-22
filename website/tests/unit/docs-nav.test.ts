@@ -19,5 +19,6 @@ describe('docs navigation', () => {
     expect(docsNavActive('/docs/api', '/docs/api')).toBe(true)
     expect(docsNavActive('/docs', '/docs')).toBe(true)
     expect(docsNavActive('/licensing', '/licensing')).toBe(true)
+    expect(docsNavActive('/licensing/', '/licensing')).toBe(true)
   })
 })

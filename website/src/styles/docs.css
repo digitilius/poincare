@@ -217,10 +217,19 @@
   position: relative;
 }
 
+.code-block pre {
+  margin: 0;
+  padding: calc(var(--space-4) + 1.75rem) calc(var(--space-4) + 4.5rem) var(--space-4) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
 .code-block__copy {
   position: absolute;
   top: var(--space-2);
   right: var(--space-2);
+  z-index: 1;
   padding: var(--space-1) var(--space-2);
   font-size: 0.75rem;
   font-family: var(--font-sans);
