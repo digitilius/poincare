@@ -1,16 +1,40 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import { GALLERY_DEMOS } from '../../lib/demo-registry'
 ---
 
 <BaseLayout
   title="Gallery"
-  description="Digitilius Poincaré demo gallery — interactive dataset viewers coming soon."
+  description="Live Digitilius Poincaré demos on real attributed datasets — Tree of Life, Code Explorer, and Movie Universe."
   path="/gallery"
   prose>
   <h1>Gallery</h1>
   <p class="lede">
-    Three attributed demos—Tree of Life, Code Explorer, and Movie Universe—will mount live <code>PoincareViewer</code> shells here
-  soon. Navigation links are wired now so every main destination resolves cleanly.
+    Three interactive demos built on committed, attributed graphs. Each page lazy-loads only its own dataset JSON.
   </p>
-  <p><a href="/">Return to Home</a></p>
+
+  <div class="card-grid" style="margin-top: var(--space-5)">
+    {GALLERY_DEMOS.map((demo) => (
+      <article class="card demo-card">
+        <h2 style="margin-top: 0; font-size: 1.15rem">
+          <a href={`/gallery/${demo.slug}`}>{demo.title}</a>
+        </h2>
+        <p>{demo.description}</p>
+        <p class="demo-card__stats">
+          <strong>{demo.meta.nodeCount}</strong> nodes · <strong>{demo.meta.edgeCount}</strong> edges
+        </p>
+        <p class="demo-card__tags">
+          {demo.tags.map((t) => (
+            <span class="tag">{t}</span>
+          ))}
+          <span class="license-badge">{demo.meta.license.id}</span>
+        </p>
+        <p>
+          <a class="btn btn--primary" href={`/gallery/${demo.slug}`}>
+            Open demo
+          </a>
+        </p>
+      </article>
+    ))}
+  </div>
 </BaseLayout>

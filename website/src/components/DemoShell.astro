@@ -1,0 +1,150 @@
+---
+import type { GalleryDemo } from '../lib/demo-registry'
+
+export interface Props {
+  demo: GalleryDemo
+}
+
+const { demo } = Astro.props
+const meta = demo.meta
+---
+
+<article
+  class="demo-shell"
+  data-demo-shell
+  data-slug={demo.slug}
+  data-graph-url={demo.graphPath}
+  data-meta-url={demo.metaPath}
+  data-initial-focus={demo.initialFocus}
+  data-session-root={demo.sessionRootId}
+  data-restrict-component={demo.restrictToSessionComponent ? 'true' : 'false'}
+>
+  <header class="demo-shell__header">
+    <h1>{demo.title}</h1>
+    <p class="lede">{demo.description}</p>
+    {demo.heuristicNote && (
+      <p class="demo-shell__note" role="note">
+        <strong>About this graph:</strong> {demo.heuristicNote}
+      </p>
+    )}
+    {demo.initialFocusNote && (
+      <p class="demo-shell__note demo-shell__note--muted" role="note">
+        {demo.initialFocusNote}
+      </p>
+    )}
+  </header>
+
+  <div class="demo-shell__layout">
+    <div class="demo-shell__main">
+      <div class="demo-shell__toolbar" role="toolbar" aria-label="Viewer controls">
+        <div class="demo-shell__search-wrap">
+          <label class="sr-only" for={`search-${demo.slug}`}>Find node</label>
+          <input
+            id={`search-${demo.slug}`}
+            type="search"
+            class="demo-shell__search"
+            data-search-input
+            placeholder="Search nodes by label or id…"
+            autocomplete="off"
+          />
+          <ul class="demo-shell__search-results" data-search-results hidden></ul>
+        </div>
+        <div class="demo-shell__nav">
+          <button type="button" class="btn btn--ghost" data-history-back disabled>Back</button>
+          <button type="button" class="btn btn--ghost" data-history-forward disabled>Forward</button>
+          <button type="button" class="btn btn--ghost" data-reset-focus>Reset focus</button>
+          <button type="button" class="btn btn--ghost" data-fullscreen>Fullscreen</button>
+        </div>
+      </div>
+
+      <div class="demo-shell__stage-wrap" data-stage-wrap>
+        <span class="demo-shell__loading" data-loading>Loading dataset…</span>
+        <div class="demo-shell__stage poincare-panel__stage" data-stage hidden></div>
+        <p class="demo-shell__error" data-error hidden role="alert"></p>
+      </div>
+
+      <div class="demo-shell__demo-controls" data-demo-controls>
+        {demo.slug === 'tree-of-life' && (
+          <label class="demo-control">
+            <input type="checkbox" data-tol-semantic checked />
+            Semantic zoom (detail by disk radius)
+          </label>
+        )}
+        {demo.slug === 'code-explorer' && (
+          <label class="demo-control">
+            <input type="checkbox" data-spring-hubs checked />
+            Show H4 hubs (high-degree / org.springframework.lang.*)
+          </label>
+        )}
+        {demo.slug === 'movie-universe' && (
+          <fieldset class="demo-control demo-control--fieldset">
+            <legend>Entity types</legend>
+            <label><input type="checkbox" data-movie-type="movie" checked /> Movies</label>
+            <label><input type="checkbox" data-movie-type="actor" checked /> Actors</label>
+            <label><input type="checkbox" data-movie-type="director" checked /> Directors</label>
+          </fieldset>
+        )}
+      </div>
+
+      <p class="poincare-panel__status" data-status role="status">Preparing…</p>
+    </div>
+
+    <aside class="demo-shell__aside">
+      <section class="demo-inspector">
+        <h2>Inspector</h2>
+        <p class="demo-inspector__hint">
+          Click a node to change focus. <kbd>Shift</kbd>+click toggles multi-select in the viewer.
+        </p>
+        <dl>
+          <dt>Focused node</dt>
+          <dd data-focus-panel>…</dd>
+          <dt>Selection</dt>
+          <dd data-selection-panel>None</dd>
+        </dl>
+        <h3>Immediate neighbors</h3>
+        <ul class="neighbor-list" data-neighbor-list aria-label="Neighbors of focused node"></ul>
+      </section>
+
+      <section class="demo-provenance">
+        <h2>Provenance &amp; license</h2>
+        <dl>
+          <dt>Source</dt>
+          <dd>
+            <a href={meta.sourceUrl} rel="noopener noreferrer">{meta.sourceName}</a>
+          </dd>
+          <dt>License</dt>
+          <dd>
+            <a href={meta.license.url} rel="noopener noreferrer">{meta.license.name}</a>
+            <span class="license-badge">{meta.license.id}</span>
+          </dd>
+          <dt>Retrieved</dt>
+          <dd>{meta.retrievalDate}</dd>
+          <dt>Graph size</dt>
+          <dd>{meta.nodeCount} nodes · {meta.edgeCount} edges</dd>
+        </dl>
+        <p>
+          <a class="btn btn--ghost" href={demo.graphPath} download>
+            Download graph JSON
+          </a>
+        </p>
+      </section>
+    </aside>
+  </div>
+</article>
+
+<script>
+  import { mountDemoShell } from '../scripts/demo-shell'
+
+  const shells = document.querySelectorAll('[data-demo-shell]')
+  const handles: Array<{ destroy: () => void }> = []
+
+  for (const shell of shells) {
+    if (shell instanceof HTMLElement) {
+      void mountDemoShell(shell).then((h) => handles.push(h))
+    }
+  }
+
+  const cleanup = () => handles.forEach((h) => h.destroy())
+  document.addEventListener('astro:before-swap', cleanup)
+  window.addEventListener('pagehide', cleanup)
+</script>

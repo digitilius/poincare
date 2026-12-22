@@ -5,15 +5,21 @@ const dist = resolve(import.meta.dirname, '../dist')
 const indexHtml = readFileSync(join(dist, 'index.html'), 'utf8')
 
 const springFqcn = /org\.springframework\./
-const springGraph = /spring-framework\.graph\.json/
+const galleryDatasets = [
+  /spring-framework\.graph\.json/,
+  /tree-of-life\.graph\.json/,
+  /movie-universe\.graph\.json/,
+]
 
 if (springFqcn.test(indexHtml)) {
   console.error('Home index.html contains Spring FQCN references')
   process.exit(1)
 }
-if (springGraph.test(indexHtml)) {
-  console.error('Home index.html references spring-framework.graph.json')
-  process.exit(1)
+for (const re of galleryDatasets) {
+  if (re.test(indexHtml)) {
+    console.error(`Home index.html references gallery dataset: ${re}`)
+    process.exit(1)
+  }
 }
 
 function walkAssets(dir) {
