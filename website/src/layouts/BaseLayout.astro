@@ -1,0 +1,44 @@
+---
+import SiteFooter from '../components/SiteFooter.astro'
+import SiteHeader from '../components/SiteHeader.astro'
+import SeoHead from '../components/SeoHead.astro'
+import '../styles/global.css'
+import '../styles/prose.css'
+
+export interface Props {
+  title: string
+  description: string
+  path?: string
+  prose?: boolean
+}
+
+const { title, description, path, prose = false } = Astro.props
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <SeoHead title={title} description={description} path={path} />
+    <script is:inline>
+      ;(function () {
+        try {
+          var k = 'poincare-site-theme'
+          var stored = localStorage.getItem(k)
+          var dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          var theme = stored === 'light' || stored === 'dark' ? stored : dark ? 'dark' : 'light'
+          document.documentElement.setAttribute('data-theme', theme)
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="shell">
+      <SiteHeader />
+      <main id="main" class:list={['shell-main', prose && 'prose']}>
+        <slot />
+      </main>
+      <SiteFooter />
+    </div>
+  </body>
+</html>

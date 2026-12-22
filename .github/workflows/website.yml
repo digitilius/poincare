@@ -1,0 +1,37 @@
+name: Website
+
+on:
+  push:
+    branches: [main, 'cursor/**']
+    paths:
+      - 'website/**'
+      - '.github/workflows/website.yml'
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+  pull_request:
+    paths:
+      - 'website/**'
+      - '.github/workflows/website.yml'
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: cd vendor && sha256sum -c d3-hypertree.sha256
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+        working-directory: website
+      - run: npm ci
+        working-directory: website
+      - run: npm run ci
+        working-directory: website

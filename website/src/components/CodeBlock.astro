@@ -1,0 +1,12 @@
+---
+export interface Props {
+  code: string
+  lang?: string
+}
+
+const { code, lang = 'typescript' } = Astro.props
+---
+
+<div class="code-block">
+  <pre><code class={`language-${lang}`}>{code}</code></pre>
+</div>

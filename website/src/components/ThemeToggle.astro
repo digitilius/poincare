@@ -1,0 +1,9 @@
+<button type="button" class="theme-toggle" data-theme-toggle aria-label="Toggle color theme">
+  Theme
+</button>
+
+<script>
+  import { mountThemeToggle } from '../scripts/theme-init'
+  const btn = document.querySelector('[data-theme-toggle]')
+  if (btn instanceof HTMLButtonElement) mountThemeToggle(btn)
+</script>

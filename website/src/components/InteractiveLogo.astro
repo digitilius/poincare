@@ -1,0 +1,38 @@
+---
+export interface Props {
+  showReset?: boolean
+  hint?: string
+}
+
+const { showReset = true, hint = 'Move the pointer over the disk, or use arrow keys. Press Escape to return to center.' } =
+  Astro.props
+---
+
+<div class="interactive-logo" data-interactive-logo>
+  <noscript>
+    <img src="/brand/poincare-logo.svg" width="320" height="320" alt="Digitilius Poincaré logo" />
+  </noscript>
+  <canvas
+    width="1120"
+    height="1120"
+    aria-label="Interactive Digitilius Poincaré logo — hyperbolic disk automorphism demo"
+    tabindex="0"></canvas>
+  {showReset && <button type="button" class="btn btn--ghost" data-logo-reset>Reset disk</button>}
+  <p class="poincare-panel__status">{hint}</p>
+</div>
+
+<script>
+  import { mountInteractiveLogo } from '../scripts/interactive-logo'
+
+  const roots = document.querySelectorAll('[data-interactive-logo]')
+  const handles: Array<{ destroy: () => void }> = []
+
+  roots.forEach((root) => {
+    if (!(root instanceof HTMLElement)) return
+    handles.push(mountInteractiveLogo(root))
+  })
+
+  const cleanup = () => handles.forEach((h) => h.destroy())
+  document.addEventListener('astro:before-swap', cleanup)
+  window.addEventListener('pagehide', cleanup)
+</script>

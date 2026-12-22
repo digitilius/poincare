@@ -1,0 +1,102 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import CodeBlock from '../components/CodeBlock.astro'
+import InteractiveLogo from '../components/InteractiveLogo.astro'
+import PoincareEmbed from '../components/PoincareEmbed.astro'
+import { SITE_DESCRIPTION, SITE_NAME, SITE_SLOGAN } from '../lib/site'
+import { QUICK_START_NPM_NOTE, QUICK_START_SNIPPET } from '../lib/quick-start-snippet'
+
+const capabilities = [
+  {
+    title: 'Focus + Context',
+    body: 'Keep a stable center while revealing neighborhoods around the current focus without losing spatial context.',
+  },
+  {
+    title: 'Hyperbolic Navigation',
+    body: 'Move through large hierarchies and mixed graphs with hyperbolic layout and geodesic edges in the Poincaré disk.',
+  },
+  {
+    title: 'Tree and Graph Visualization',
+    body: 'Project graphs through a persistent spanning tree while drawing non-tree edges in a dedicated overlay.',
+  },
+  {
+    title: 'Persistent Spatial Context',
+    body: 'Focus history, session roots, and remount policies preserve a coherent navigation session across interactions.',
+  },
+  {
+    title: 'Customizable Rendering',
+    body: 'Themes, shapes, label modes, style rules, and custom node or edge renderers ship in the v0.2.0 public API.',
+  },
+  {
+    title: 'TypeScript API',
+    body: 'Strict graph types, validated inputs, diagnostics, and event hooks for integrating Poincaré into your application.',
+  },
+]
+
+const demos = [
+  { title: 'Tree of Life', href: '/gallery', note: 'Taxonomy exploration (gallery ships in PR 2).' },
+  { title: 'Code Explorer', href: '/gallery', note: 'Spring Framework dependency slice with hub policy (PR 2).' },
+  { title: 'Movie Universe', href: '/gallery', note: 'Heterogeneous Wikidata-style cast graph (PR 2).' },
+]
+---
+
+<BaseLayout
+  title={SITE_NAME}
+  description={`${SITE_DESCRIPTION} ${SITE_SLOGAN}`}
+  path="/">
+  <section class="hero">
+    <div>
+      <h1 class="hero__title">{SITE_NAME}</h1>
+      <p class="hero__slogan">{SITE_SLOGAN}</p>
+      <p class="lede">{SITE_DESCRIPTION}</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="/gallery">Explore Demos</a>
+        <a class="btn" href="/docs/getting-started">Get Started</a>
+      </div>
+    </div>
+    <div>
+      <PoincareEmbed
+        graphUrl="/data/hero-information-space.graph.json"
+        initialFocus="info-space"
+        title="Hero information-space graph" />
+    </div>
+  </section>
+
+  <section style="margin-top: var(--space-8)">
+    <h2>Interactive Möbius logo</h2>
+    <p class="lede">
+      The brand mark is animated with a Poincaré disk automorphism f<sub>w</sub>(z)&nbsp;=&nbsp;(z&nbsp;+&nbsp;w)/(1&nbsp;+&nbsp;w̄z), clamped to |w|&nbsp;≤&nbsp;0.3.
+    </p>
+    <InteractiveLogo />
+  </section>
+
+  <section style="margin-top: var(--space-8)">
+    <h2>Core capabilities</h2>
+    <div class="card-grid" style="margin-top: var(--space-4)">
+      {capabilities.map((c) => (
+        <article class="card">
+          <h3>{c.title}</h3>
+          <p>{c.body}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section style="margin-top: var(--space-8)">
+    <h2>Quick start</h2>
+    <p class="lede">{QUICK_START_NPM_NOTE}</p>
+    <CodeBlock code={QUICK_START_SNIPPET} />
+  </section>
+
+  <section style="margin-top: var(--space-8)">
+    <h2>Featured demos</h2>
+    <div class="card-grid" style="margin-top: var(--space-4)">
+      {demos.map((d) => (
+        <article class="card">
+          <h3><a href={d.href}>{d.title}</a></h3>
+          <p>{d.note}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
