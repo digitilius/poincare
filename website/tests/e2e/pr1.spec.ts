@@ -1,7 +1,21 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
-test.describe('PR 1 website', () => {
-  test('Home mounts PoincareViewer and navigates on node click', async ({ page }) => {
+async function interactiveLogoCanvasHasDiskFill(page: Page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector('[data-interactive-logo] canvas')
+    if (!(canvas instanceof HTMLCanvasElement)) return false
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return false
+    const x = Math.floor(canvas.width / 2)
+    const y = Math.floor(canvas.height / 2)
+    const { data } = ctx.getImageData(x, y, 1, 1)
+    if (data[3] < 200) return false
+    return data[0] < 90 && data[1] < 90 && data[2] < 100
+  })
+}
+
+test.describe('Digitilius Poincaré website', () => {
+  test('Home mounts PoincareViewer and navigates on SVG node click', async ({ page }) => {
     const errors: string[] = []
     const pageErrors: string[] = []
     page.on('console', (msg) => {
@@ -19,25 +33,34 @@ test.describe('PR 1 website', () => {
     expect(requests.some((u) => u.includes('spring-framework.graph.json'))).toBe(false)
 
     const beforeFocus = await page.locator('[data-focus-label]').innerText()
-    const neighborBtn = page.locator('[data-neighbor-list] button').first()
-    await expect(neighborBtn).toBeVisible()
-    await neighborBtn.click()
-    await expect(page.locator('[data-focus-label]')).not.toHaveText(beforeFocus)
+    const embed = page.locator('[data-poincare-embed]')
+    const nodeLabel = embed.locator('text.caption[data-poincare-node-id]').filter({ hasText: 'Visualization' })
+    await expect(nodeLabel).toBeVisible({ timeout: 30_000 })
+    await nodeLabel.click({ force: true })
+    await expect(page.locator('[data-focus-label]')).not.toHaveText(beforeFocus, { timeout: 30_000 })
+    await expect(page.locator('[data-focus-label]')).toContainText('viz')
 
     expect(pageErrors).toEqual([])
     expect(errors).toEqual([])
   })
 
-  test('Interactive logo pointer, keyboard, and reduced motion', async ({ page }) => {
+  test('Interactive logo pointer, keyboard, reduced motion, and resize redraw', async ({ page }) => {
     const errors: string[] = []
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text())
     })
 
-    await page.goto('/')
+    await page.goto('/brand')
     const logoRoot = page.locator('[data-interactive-logo]').first()
     const canvas = logoRoot.locator('canvas')
 
+    expect(await interactiveLogoCanvasHasDiskFill(page)).toBe(true)
+
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.setViewportSize({ width: 520, height: 900 })
+    expect(await interactiveLogoCanvasHasDiskFill(page)).toBe(true)
+
+    await page.goto('/')
     await canvas.focus()
     await page.keyboard.press('ArrowRight')
     await expect(logoRoot).toHaveAttribute('data-logo-animating', 'true')

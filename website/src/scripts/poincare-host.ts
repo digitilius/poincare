@@ -16,8 +16,8 @@ function collectNeighbors(n: PoincareNeighborhood): Array<{ id: string; label: s
 }
 
 function measureStage(stage: HTMLElement) {
-  const width = Math.max(280, Math.floor(stage.clientWidth || 320))
-  const height = Math.max(280, Math.floor(width * 0.92))
+  const width = Math.max(180, Math.floor(stage.clientWidth || 320))
+  const height = Math.max(180, Math.floor(width * 0.92))
   return { width, height }
 }
 

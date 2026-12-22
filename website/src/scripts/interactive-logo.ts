@@ -157,7 +157,12 @@ export function mountInteractiveLogo(root: HTMLElement): InteractiveLogoHandle {
     }
   }
 
-  const onResize = () => applyCanvasDpi(canvas)
+  const onResize = () => {
+    applyCanvasDpi(canvas)
+    draw()
+  }
+
+  const onReset = () => target(0, 0)
 
   canvas.addEventListener('pointermove', pointerMove)
   for (const event of ['pointerleave', 'pointercancel', 'pointerup', 'blur'] as const) {
@@ -165,7 +170,7 @@ export function mountInteractiveLogo(root: HTMLElement): InteractiveLogoHandle {
   }
   canvas.addEventListener('keydown', keydown)
   window.addEventListener('resize', onResize)
-  resetButton?.addEventListener('click', () => target(0, 0))
+  resetButton?.addEventListener('click', onReset)
 
   draw()
 
@@ -178,6 +183,7 @@ export function mountInteractiveLogo(root: HTMLElement): InteractiveLogoHandle {
       }
       canvas.removeEventListener('keydown', keydown)
       window.removeEventListener('resize', onResize)
+      resetButton?.removeEventListener('click', onReset)
     },
   }
 }
