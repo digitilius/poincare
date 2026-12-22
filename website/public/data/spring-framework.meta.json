@@ -1,0 +1,22 @@
+{
+  "id": "code-explorer",
+  "title": "Code Explorer — Spring Framework",
+  "sourceName": "Spring Framework source (GitHub)",
+  "sourceUrl": "https://github.com/spring-projects/spring-framework",
+  "repository": "https://github.com/spring-projects/spring-framework",
+  "ref": "v7.1.1",
+  "commit": "e800fef560027f0508e7c82af2115d7efa446e13",
+  "license": {
+    "id": "Apache-2.0",
+    "name": "Apache License 2.0",
+    "url": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "copyrightNotice": "Spring Framework is copyright VMware, Inc. and contributors. Licensed under the Apache License, Version 2.0.",
+  "extractionMethod": "extract-java-graph.mjs: per compilation unit, imports + capitalized identifiers resolved to included FQCNs (class-level approximation, last-wins simple names, not full Java type analysis)",
+  "sessionRootId": "org.springframework.context.support.AbstractApplicationContext",
+  "retrievalDate": "2026-12-22",
+  "generatedFrom": "demos/spring-spike4/public/data.graph.json",
+  "nodeCount": 1575,
+  "edgeCount": 11417,
+  "notRuntimeCallGraph": "Heuristic class-level dependency graph (imports + capitalized identifiers; not full Java type analysis or a runtime call graph)."
+}

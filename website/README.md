@@ -22,6 +22,17 @@ npm ci
 npm run dev
 ```
 
+## Gallery datasets
+
+Committed graphs live under `public/data/`. Regenerate offline (requires network) with:
+
+```bash
+cd website
+node scripts/build-datasets.mjs
+```
+
+Optional arguments: `spring`, `tree`, `movie` to refresh one dataset.
+
 ## CI (local)
 
 ```bash

@@ -1,0 +1,493 @@
+import { getSiteTheme, mapSiteThemeToViewer } from './theme-init'
+import { springH4HubPolicy } from '../lib/spring-hub-policy'
+import { springEdgeStyle, springNodeStyle } from '../lib/spring-styling'
+import { cladeColor, cladeOf, treeOfLifeBaseStyle } from '../lib/tree-of-life-style'
+import type {
+  PoincareGraphInput,
+  PoincareNeighborhood,
+  PoincareNode,
+  PoincareViewer,
+} from '@digitilius/poincare'
+
+export type DemoShellHandle = { destroy: () => void }
+
+type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe'
+
+const NEIGHBOR_LIST_LIMIT = 40
+
+function collectNeighbors(n: PoincareNeighborhood): {
+  items: Array<{ id: string; label: string }>
+  more: number
+} {
+  const seen = new Set<string>()
+  const out: Array<{ id: string; label: string }> = []
+  const buckets = [...n.incoming, ...n.outgoing, ...n.both, ...n.undirected]
+  for (const e of buckets) {
+    if (!e.mounted || seen.has(e.id)) continue
+    seen.add(e.id)
+    out.push({ id: e.id, label: e.label })
+  }
+  const sorted = out.sort((a, b) => a.label.localeCompare(b.label))
+  return {
+    items: sorted.slice(0, NEIGHBOR_LIST_LIMIT),
+    more: Math.max(0, sorted.length - NEIGHBOR_LIST_LIMIT),
+  }
+}
+
+function measureStage(stage: HTMLElement) {
+  const wrap = stage.closest('[data-stage-wrap]')
+  const width = Math.max(280, Math.floor((wrap?.clientWidth ?? stage.clientWidth) || 360))
+  const height = Math.max(280, Math.floor(width * 0.92))
+  return { width, height }
+}
+
+function nodeMetaSummary(node: PoincareNode | undefined, labelById: Map<string, string>): string {
+  if (!node) return '—'
+  const label = labelById.get(node.id) ?? node.label
+  const meta = node.metadata
+  const hasMeta = meta != null && Object.keys(meta).length > 0
+  if (!hasMeta) return `${label}\n${node.id}`
+  return `${label}\n${node.id}\n\n${JSON.stringify(meta, null, 2)}`
+}
+
+const MOVIE_FILTER_EMPTY_MSG =
+  'Keep Movies enabled with Actors and/or Directors to explore connections in this graph.'
+
+function resolveSessionRoot(
+  graph: PoincareGraphInput,
+  preferred: string,
+  focusId: string,
+): string {
+  const ids = new Set(graph.nodes.map((n) => n.id))
+  if (ids.has(preferred)) return preferred
+  if (ids.has(focusId)) return focusId
+  const movie = graph.nodes.find((n) => (n.metadata as { type?: string })?.type === 'movie')
+  if (movie) return movie.id
+  return graph.nodes[0]?.id ?? preferred
+}
+
+function pickFocusId(graph: PoincareGraphInput, preferred: string, sessionRootId: string): string {
+  const ids = new Set(graph.nodes.map((n) => n.id))
+  if (ids.has(preferred)) return preferred
+  if (ids.has(sessionRootId)) return sessionRootId
+  return graph.nodes[0]?.id ?? preferred
+}
+
+function viewerPreflight(graph: PoincareGraphInput): { ok: true } | { ok: false; message: string } {
+  if (graph.nodes.length < 2) {
+    return { ok: false, message: MOVIE_FILTER_EMPTY_MSG }
+  }
+  if (graph.edges.length === 0) {
+    return { ok: false, message: MOVIE_FILTER_EMPTY_MSG }
+  }
+  return { ok: true }
+}
+
+function filterMovieGraph(
+  full: PoincareGraphInput,
+  types: { movie: boolean; actor: boolean; director: boolean },
+): PoincareGraphInput {
+  const allowed = new Set<string>()
+  for (const n of full.nodes) {
+    const t = (n.metadata as { type?: string })?.type
+    if (t === 'movie' && types.movie) allowed.add(n.id)
+    if (t === 'actor' && types.actor) allowed.add(n.id)
+    if (t === 'director' && types.director) allowed.add(n.id)
+  }
+  const edges = full.edges.filter((e) => allowed.has(e.source) && allowed.has(e.target))
+  for (const e of edges) {
+    allowed.add(e.source)
+    allowed.add(e.target)
+  }
+  return {
+    nodes: full.nodes.filter((n) => allowed.has(n.id)),
+    edges,
+  }
+}
+
+export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle> {
+  const slug = root.dataset.slug as DemoSlug
+  const graphUrl = root.dataset.graphUrl
+  const initialFocus = root.dataset.initialFocus ?? ''
+  const sessionRoot = root.dataset.sessionRoot ?? initialFocus
+  const restrict = root.dataset.restrictComponent === 'true'
+
+  const stage = root.querySelector<HTMLElement>('[data-stage]')
+  const loading = root.querySelector<HTMLElement>('[data-loading]')
+  const errEl = root.querySelector<HTMLElement>('[data-error]')
+  const status = root.querySelector<HTMLElement>('[data-status]')
+  const focusPanel = root.querySelector<HTMLElement>('[data-focus-panel]')
+  const selectionPanel = root.querySelector<HTMLElement>('[data-selection-panel]')
+  const neighbors = root.querySelector<HTMLUListElement>('[data-neighbor-list]')
+  const searchInput = root.querySelector<HTMLInputElement>('[data-search-input]')
+  const searchResults = root.querySelector<HTMLUListElement>('[data-search-results]')
+  const backBtn = root.querySelector<HTMLButtonElement>('[data-history-back]')
+  const fwdBtn = root.querySelector<HTMLButtonElement>('[data-history-forward]')
+  const resetBtn = root.querySelector<HTMLButtonElement>('[data-reset-focus]')
+  const fsBtn = root.querySelector<HTMLButtonElement>('[data-fullscreen]')
+  const stageWrap = root.querySelector<HTMLElement>('[data-stage-wrap]')
+  const filterHint = root.querySelector<HTMLElement>('[data-filter-hint]')
+
+  if (
+    !stage ||
+    !loading ||
+    !errEl ||
+    !filterHint ||
+    !status ||
+    !focusPanel ||
+    !selectionPanel ||
+    !neighbors ||
+    !searchInput ||
+    !searchResults ||
+    !backBtn ||
+    !fwdBtn ||
+    !resetBtn ||
+    !fsBtn ||
+    !stageWrap ||
+    !graphUrl
+  ) {
+    throw new Error('Demo shell markup is incomplete')
+  }
+
+  let viewer: PoincareViewer | null = null
+  let fullGraph: PoincareGraphInput | null = null
+  let labelById = new Map<string, string>()
+  let nodeById = new Map<string, PoincareNode>()
+  let aborted = false
+  let initialFocusId = initialFocus
+  let themeListener: (() => void) | null = null
+  const offFns: Array<() => void> = []
+
+  const showError = (msg: string) => {
+    filterHint.hidden = true
+    loading.hidden = true
+    stage.hidden = true
+    errEl.hidden = false
+    errEl.textContent = msg
+    status.textContent = msg
+    root.dataset.demoError = 'true'
+    delete root.dataset.demoReady
+  }
+
+  const showFilterHint = (msg: string) => {
+    teardownViewer()
+    filterHint.hidden = false
+    filterHint.textContent = msg
+    loading.hidden = true
+    stage.hidden = true
+    errEl.hidden = true
+    status.textContent = msg
+    delete root.dataset.demoReady
+    delete root.dataset.demoError
+  }
+
+  const hideFilterHint = () => {
+    filterHint.hidden = true
+    filterHint.textContent = ''
+  }
+
+  const setStatus = (text: string) => {
+    status.textContent = text
+  }
+
+  const syncHistoryButtons = (v: PoincareViewer) => {
+    const h = v.getHistory()
+    backBtn.disabled = h.back.length === 0
+    fwdBtn.disabled = h.forward.length === 0
+  }
+
+  const renderNeighbors = (v: PoincareViewer) => {
+    const hood = v.getNeighborhood()
+    const { items, more } = collectNeighbors(hood)
+    neighbors.replaceChildren()
+    for (const item of items) {
+      const li = document.createElement('li')
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.textContent = item.label
+      btn.addEventListener('click', () => void v.focus(item.id))
+      btn.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault()
+          void v.focus(item.id)
+        }
+      })
+      li.append(btn)
+      neighbors.append(li)
+    }
+    if (more > 0) {
+      const li = document.createElement('li')
+      li.className = 'neighbor-list__more'
+      li.textContent = `+${more} more`
+      neighbors.append(li)
+    }
+    const total = items.length + more
+    neighbors.setAttribute(
+      'aria-label',
+      total ? `Neighbors of ${hood.focusId}` : `No mounted neighbors for ${hood.focusId}`,
+    )
+  }
+
+  const updateInspector = (v: PoincareViewer) => {
+    const hood = v.getNeighborhood()
+    const focusNode = nodeById.get(hood.focusId)
+    focusPanel.textContent = nodeMetaSummary(focusNode, labelById)
+    const sel = v.getSelection()
+    if (sel.length === 0) {
+      selectionPanel.textContent = 'None'
+    } else {
+      selectionPanel.textContent = sel
+        .map((id) => labelById.get(id) ?? id)
+        .slice(0, 8)
+        .join(', ')
+    }
+    renderNeighbors(v)
+    syncHistoryButtons(v)
+  }
+
+  const teardownViewer = () => {
+    if (viewer) {
+      viewer.destroy()
+      viewer = null
+    }
+    stage.replaceChildren()
+  }
+
+  const teardown = () => {
+    for (const off of offFns) off()
+    offFns.length = 0
+    if (themeListener) window.removeEventListener('poincare-site-theme', themeListener)
+    teardownViewer()
+  }
+
+  let searchInputListener: (() => void) | null = null
+  const wireSearchOnce = () => {
+    if (searchInputListener) return
+    searchInputListener = () => {
+      const q = searchInput.value.trim().toLowerCase()
+      searchResults.replaceChildren()
+      if (q.length < 2) {
+        searchResults.hidden = true
+        return
+      }
+      const matches = [...labelById.entries()]
+        .filter(([id, label]) => id.toLowerCase().includes(q) || label.toLowerCase().includes(q))
+        .slice(0, 12)
+      for (const [id, label] of matches) {
+        const li = document.createElement('li')
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.textContent = `${label} (${id})`
+        btn.addEventListener('click', () => {
+          searchResults.hidden = true
+          searchInput.value = label
+          void viewer?.focus(id)
+        })
+        li.append(btn)
+        searchResults.append(li)
+      }
+      searchResults.hidden = matches.length === 0
+    }
+    searchInput.addEventListener('input', searchInputListener)
+    offFns.push(() => {
+      if (searchInputListener) {
+        searchInput.removeEventListener('input', searchInputListener)
+        searchInputListener = null
+      }
+    })
+  }
+
+  const stageEl = stage
+
+  async function createViewer(
+    graph: PoincareGraphInput,
+    focusId: string,
+    activeSessionRoot: string,
+  ): Promise<PoincareViewer> {
+    const [{ PoincareViewer: Viewer }, _css] = await Promise.all([
+      import('@digitilius/poincare'),
+      import('@digitilius/poincare/style.css'),
+    ])
+    if (aborted) throw new Error('aborted')
+
+    labelById = new Map(graph.nodes.map((n) => [n.id, n.label]))
+    nodeById = new Map(graph.nodes.map((n) => [n.id, n]))
+
+    const hubsMode: 'show' | 'hide' =
+      slug === 'code-explorer'
+        ? root.querySelector<HTMLInputElement>('[data-spring-hubs]')?.checked
+          ? 'show'
+          : 'hide'
+        : 'show'
+
+    const { width, height } = measureStage(stageEl)
+    const mount: { sessionRootId: string; hubPolicy?: typeof springH4HubPolicy; restrictToSessionComponent?: boolean } =
+      { sessionRootId: activeSessionRoot }
+    if (slug === 'code-explorer') mount.hubPolicy = springH4HubPolicy
+    if (restrict) mount.restrictToSessionComponent = true
+
+    const view =
+      slug === 'tree-of-life'
+        ? { edges: 'tree' as const, labels: 'priority' as const, nodes: 'all' as const, hubs: hubsMode }
+        : { edges: 'focus' as const, labels: 'priority' as const, nodes: 'all' as const, hubs: hubsMode }
+
+    const v = new Viewer({
+      container: stageEl,
+      graph,
+      initialFocus: focusId,
+      mount,
+      view,
+      theme: mapSiteThemeToViewer(getSiteTheme()),
+      style: slug === 'tree-of-life' ? treeOfLifeBaseStyle : undefined,
+      width,
+      height,
+    })
+
+    await v.ready
+    if (aborted) {
+      v.destroy()
+      throw new Error('aborted')
+    }
+
+    if (slug === 'code-explorer') {
+      v.setNodeStyle(springNodeStyle)
+      v.setEdgeStyle(springEdgeStyle)
+    }
+    if (slug === 'tree-of-life') {
+      v.setNodeStyle((node) => ({
+        fill: cladeColor(cladeOf(node)),
+        shape: 'circle',
+        stroke: cladeColor(cladeOf(node)),
+      }))
+    }
+
+    v.on('focusChanged', () => updateInspector(v))
+    v.on('neighborhoodChanged', () => updateInspector(v))
+    v.on('selectionChange', () => updateInspector(v))
+    v.on('historyChanged', () => syncHistoryButtons(v))
+    v.on('error', ({ error }) => setStatus(`Error: ${error.message}`))
+
+    themeListener = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
+    window.addEventListener('poincare-site-theme', themeListener)
+
+    wireSearchOnce()
+    updateInspector(v)
+    return v
+  }
+
+  const mountGraph = async (graph: PoincareGraphInput, focusId: string, preferredSessionRoot: string) => {
+    const preflight = viewerPreflight(graph)
+    if (!preflight.ok) {
+      showFilterHint(preflight.message)
+      return
+    }
+    hideFilterHint()
+    teardownViewer()
+    errEl.hidden = true
+    loading.hidden = false
+    stage.hidden = true
+    setStatus('Mounting viewer…')
+    try {
+      const activeSessionRoot = resolveSessionRoot(graph, preferredSessionRoot, focusId)
+      const focus = pickFocusId(graph, focusId, activeSessionRoot)
+      viewer = await createViewer(graph, focus, activeSessionRoot)
+      loading.hidden = true
+      stage.hidden = false
+      root.dataset.demoReady = 'true'
+      delete root.dataset.demoError
+      setStatus('Live — click nodes to navigate.')
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      showError(`Could not mount viewer: ${msg}`)
+    }
+  }
+
+  const pageHide = () => teardown()
+  const swap = () => teardown()
+  window.addEventListener('pagehide', pageHide)
+  document.addEventListener('astro:before-swap', swap)
+  offFns.push(() => window.removeEventListener('pagehide', pageHide))
+  offFns.push(() => document.removeEventListener('astro:before-swap', swap))
+
+  const onBack = () => void viewer?.back()
+  const onFwd = () => void viewer?.forward()
+  const onReset = () => void viewer?.focus(initialFocusId)
+  backBtn.addEventListener('click', onBack)
+  fwdBtn.addEventListener('click', onFwd)
+  resetBtn.addEventListener('click', onReset)
+  offFns.push(() => {
+    backBtn.removeEventListener('click', onBack)
+    fwdBtn.removeEventListener('click', onFwd)
+    resetBtn.removeEventListener('click', onReset)
+  })
+
+  fsBtn.addEventListener('click', async () => {
+    try {
+      if (!document.fullscreenElement) await root.requestFullscreen()
+      else await document.exitFullscreen()
+    } catch {
+      /* ignore */
+    }
+  })
+
+  try {
+    setStatus('Loading graph…')
+    const res = await fetch(graphUrl)
+    if (!res.ok) throw new Error(`Graph fetch failed (${res.status})`)
+    fullGraph = (await res.json()) as PoincareGraphInput
+    initialFocusId = initialFocus
+    if (!fullGraph.nodes.some((n) => n.id === initialFocusId)) {
+      initialFocusId = fullGraph.nodes[0]?.id ?? initialFocusId
+    }
+    await mountGraph(fullGraph, initialFocusId, sessionRoot)
+
+    if (slug === 'tree-of-life') {
+      const sz = root.querySelector<HTMLInputElement>('[data-tol-semantic]')
+      sz?.addEventListener('change', () => {
+        viewer?.updateStyle({ semanticZoom: { enabled: sz.checked } })
+      })
+    }
+
+    if (slug === 'code-explorer') {
+      const hubs = root.querySelector<HTMLInputElement>('[data-spring-hubs]')
+      hubs?.addEventListener('change', () => {
+        void viewer?.setOptions({ hubs: hubs.checked ? 'show' : 'hide' })
+      })
+    }
+
+    if (slug === 'movie-universe' && fullGraph) {
+      const typeBoxes = [...root.querySelectorAll<HTMLInputElement>('[data-movie-type]')]
+      const remountFiltered = async () => {
+        const types = {
+          movie: root.querySelector<HTMLInputElement>('[data-movie-type="movie"]')?.checked ?? true,
+          actor: root.querySelector<HTMLInputElement>('[data-movie-type="actor"]')?.checked ?? true,
+          director: root.querySelector<HTMLInputElement>('[data-movie-type="director"]')?.checked ?? true,
+        }
+        if (!types.movie && !types.actor && !types.director) {
+          showFilterHint('Select at least one entity type.')
+          return
+        }
+        const filtered = filterMovieGraph(fullGraph!, types)
+        if (filtered.nodes.length === 0) {
+          showFilterHint(MOVIE_FILTER_EMPTY_MSG)
+          return
+        }
+        const sessionForFilter = resolveSessionRoot(filtered, initialFocusId, initialFocusId)
+        await mountGraph(filtered, initialFocusId, sessionForFilter)
+      }
+      for (const box of typeBoxes) {
+        box.addEventListener('change', () => void remountFiltered())
+      }
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    showError(`Could not mount demo: ${msg}`)
+  }
+
+  return {
+    destroy() {
+      aborted = true
+      teardown()
+    },
+  }
+}

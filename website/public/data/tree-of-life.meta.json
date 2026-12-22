@@ -1,0 +1,73 @@
+{
+  "id": "tree-of-life",
+  "title": "Tree of Life",
+  "sourceName": "Open Tree of Life",
+  "sourceUrl": "https://tree.opentreeoflife.org",
+  "license": {
+    "id": "CC0-1.0",
+    "name": "CC0 1.0 Universal",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "citation": "Open Tree of Life project. Synthetic tree and Open Tree Taxonomy. https://tree.opentreeoflife.org",
+  "taxonomyVersion": "3.7",
+  "taxonomySource": "ott3.7draft3",
+  "synthesisId": "Open Tree of Life synthetic tree (via v3/tree_of_life/subtree)",
+  "retrievalDate": "2026-12-22",
+  "cladesQueried": [
+    {
+      "label": "Mammalia",
+      "ottId": 244265,
+      "heightLimit": 6
+    },
+    {
+      "label": "Aves",
+      "ottId": 81461,
+      "heightLimit": 5
+    },
+    {
+      "label": "Insecta",
+      "ottId": 1062253,
+      "heightLimit": 4
+    },
+    {
+      "label": "Diptera",
+      "ottId": 661378,
+      "heightLimit": 4
+    },
+    {
+      "label": "Poaceae",
+      "ottId": 508090,
+      "heightLimit": 5
+    },
+    {
+      "label": "Rosales",
+      "ottId": 208031,
+      "heightLimit": 5
+    },
+    {
+      "label": "Magnoliopsida",
+      "ottId": 99252,
+      "heightLimit": 3
+    },
+    {
+      "label": "Fungi",
+      "ottId": 352914,
+      "heightLimit": 5
+    },
+    {
+      "label": "Bacteria",
+      "ottId": 844192,
+      "heightLimit": 4
+    },
+    {
+      "label": "Archaea",
+      "ottId": 996421,
+      "heightLimit": 4
+    }
+  ],
+  "nodeCount": 841,
+  "edgeCount": 840,
+  "notLibraryFixture": "This gallery dataset is a real Open Tree of Life taxonomy slice (~800–2000 nodes). It is not the library’s 23-node fixtures/tree-of-life.json toy graph.",
+  "sessionRootId": "ott:life",
+  "initialFocus": "ott:life"
+}

@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import DemoShell from '../../components/DemoShell.astro'
+import { galleryStaticPaths, getDemoBySlug } from '../../lib/demo-registry'
+
+export function getStaticPaths() {
+  return galleryStaticPaths()
+}
+
+const { slug } = Astro.params
+const demo = getDemoBySlug(slug ?? '')
+if (!demo) {
+  throw new Error(`Unknown gallery demo: ${slug}`)
+}
+---
+
+<BaseLayout
+  title={`${demo.title} — Gallery`}
+  description={demo.description}
+  path={`/gallery/${demo.slug}`}>
+  <p class="lede" style="margin-top: 0">
+    <a href="/gallery">← Gallery</a>
+  </p>
+  <DemoShell demo={demo} />
+</BaseLayout>

@@ -1,0 +1,129 @@
+import { test, expect } from '@playwright/test'
+
+const GALLERY_DATASETS = [
+  'spring-framework.graph.json',
+  'tree-of-life.graph.json',
+  'movie-universe.graph.json',
+]
+
+test.describe('Gallery PR2', () => {
+  test('gallery index links to all demos with counts', async ({ page }) => {
+    await page.goto('/gallery')
+    await expect(page.locator('h1')).toHaveText('Gallery')
+    for (const slug of ['tree-of-life', 'code-explorer', 'movie-universe']) {
+      await expect(page.locator(`a[href="/gallery/${slug}"]`).first()).toBeVisible()
+    }
+    await expect(page.getByText(/\d+ nodes/)).toHaveCount(3)
+  })
+
+  test('home does not request gallery dataset JSON', async ({ page }) => {
+    const requests: string[] = []
+    page.on('request', (req) => requests.push(req.url()))
+    await page.goto('/')
+    await page.waitForSelector('[data-poincare-embed][data-poincare-ready="true"]', { timeout: 90_000 })
+    for (const file of GALLERY_DATASETS) {
+      expect(requests.some((u) => u.includes(file))).toBe(false)
+    }
+  })
+
+  for (const slug of ['tree-of-life', 'code-explorer', 'movie-universe'] as const) {
+    test(`${slug} demo loads and navigates`, async ({ page }) => {
+      const errors: string[] = []
+      const pageErrors: string[] = []
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') errors.push(msg.text())
+      })
+      page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.goto(`/gallery/${slug}`)
+      await page.waitForSelector('[data-demo-shell][data-demo-ready="true"]', { timeout: 120_000 })
+      await page.waitForSelector('[data-demo-shell] svg', { timeout: 60_000 })
+      await expect(page.locator('[data-demo-shell] .demo-shell__loading')).toBeHidden()
+
+      const stageWidth = await page.locator('[data-stage]').evaluate((el) => el.clientWidth)
+      expect(stageWidth).toBeGreaterThanOrEqual(450)
+
+      const focusBefore = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
+      const node = page.locator('[data-demo-shell] svg .caption[data-poincare-node-id]').first()
+      await expect(node).toBeVisible({ timeout: 60_000 })
+      await node.click({ force: true })
+      await expect
+        .poll(async () => (await page.locator('[data-focus-panel]').innerText()).split('\n')[0])
+        .not.toBe(focusBefore)
+
+      const searchTerm =
+        slug === 'code-explorer' ? 'BeanFactory' : slug === 'tree-of-life' ? 'Mammalia' : 'Star'
+      const focusPreSearch = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
+      await page.locator('[data-search-input]').fill(searchTerm)
+      const resultBtn = page.locator('[data-search-results] button').first()
+      await expect(resultBtn).toBeVisible({ timeout: 10_000 })
+      await resultBtn.click()
+      await expect
+        .poll(async () => (await page.locator('[data-focus-panel]').innerText()).split('\n')[0])
+        .not.toBe(focusPreSearch)
+
+      const focusPreBack = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
+      await page.locator('[data-history-back]').click()
+      await expect
+        .poll(async () => (await page.locator('[data-focus-panel]').innerText()).split('\n')[0])
+        .not.toBe(focusPreBack)
+
+      const focusPreFwd = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
+      await page.locator('[data-history-forward]').click()
+      await expect
+        .poll(async () => (await page.locator('[data-focus-panel]').innerText()).split('\n')[0])
+        .not.toBe(focusPreFwd)
+
+      const download = page.locator('a[download][href$=".graph.json"]')
+      const href = await download.getAttribute('href')
+      expect(href).toBeTruthy()
+      const res = await page.request.get(href!)
+      expect(res.status()).toBe(200)
+
+      expect(pageErrors).toEqual([])
+      expect(errors).toEqual([])
+    })
+  }
+
+  test('movie-universe initial focus is not a bare Q-ID', async ({ page }) => {
+    await page.goto('/gallery/movie-universe')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    const firstLine = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]?.trim() ?? ''
+    expect(firstLine).not.toMatch(/^Q\d+$/)
+  })
+
+  test('movie-universe unchecking Movies shows hint without pageerror', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.goto('/gallery/movie-universe')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-movie-type="movie"]').uncheck()
+    await expect(page.locator('[data-filter-hint]')).toBeVisible()
+    await expect(page.locator('[data-filter-hint]')).toContainText(/Movies/i)
+    expect(pageErrors).toEqual([])
+
+    await page.locator('[data-movie-type="movie"]').check()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
+    expect(pageErrors).toEqual([])
+  })
+
+  test('tree-of-life semantic zoom toggle', async ({ page }) => {
+    await page.goto('/gallery/tree-of-life')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    const box = page.locator('[data-tol-semantic]')
+    await box.uncheck()
+    await box.check()
+  })
+
+  test('code-explorer hubs toggle', async ({ page }) => {
+    await page.goto('/gallery/code-explorer')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    const hubs = page.locator('[data-spring-hubs]')
+    await hubs.uncheck()
+    await expect(hubs).not.toBeChecked()
+    await hubs.check()
+  })
+})
