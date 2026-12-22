@@ -1,0 +1,650 @@
+{
+  "nodes": [
+    {
+      "id": "info-space",
+      "label": "Information Space"
+    },
+    {
+      "id": "viz",
+      "label": "Visualization"
+    },
+    {
+      "id": "nav",
+      "label": "Navigation"
+    },
+    {
+      "id": "models",
+      "label": "Models"
+    },
+    {
+      "id": "methods",
+      "label": "Methods"
+    },
+    {
+      "id": "concepts",
+      "label": "Concepts"
+    },
+    {
+      "id": "documents",
+      "label": "Documents"
+    },
+    {
+      "id": "tools",
+      "label": "Tools"
+    },
+    {
+      "id": "focus-context",
+      "label": "Focus + Context"
+    },
+    {
+      "id": "hyperbolic-layout",
+      "label": "Hyperbolic Layout"
+    },
+    {
+      "id": "rendering",
+      "label": "Custom Rendering"
+    },
+    {
+      "id": "semantic-zoom",
+      "label": "Semantic Zoom"
+    },
+    {
+      "id": "focus",
+      "label": "Focus"
+    },
+    {
+      "id": "history",
+      "label": "History"
+    },
+    {
+      "id": "neighborhood",
+      "label": "Neighborhood"
+    },
+    {
+      "id": "graph-model",
+      "label": "Graph Model"
+    },
+    {
+      "id": "tree-projection",
+      "label": "Tree Projection"
+    },
+    {
+      "id": "spanning-tree",
+      "label": "Spanning Tree"
+    },
+    {
+      "id": "bfs-mount",
+      "label": "BFS Mount"
+    },
+    {
+      "id": "hub-policy",
+      "label": "Hub Policy"
+    },
+    {
+      "id": "validation",
+      "label": "Graph Validation"
+    },
+    {
+      "id": "geodesics",
+      "label": "Geodesics"
+    },
+    {
+      "id": "poincare-disk",
+      "label": "Poincaré Disk"
+    },
+    {
+      "id": "mobius",
+      "label": "Möbius Transform"
+    },
+    {
+      "id": "api-reference",
+      "label": "API Reference"
+    },
+    {
+      "id": "demos",
+      "label": "Demo Gallery"
+    },
+    {
+      "id": "style-json",
+      "label": "Style JSON"
+    },
+    {
+      "id": "playground",
+      "label": "Playground"
+    },
+    {
+      "id": "gallery",
+      "label": "Gallery"
+    },
+    {
+      "id": "labels",
+      "label": "Labels"
+    },
+    {
+      "id": "themes",
+      "label": "Themes"
+    },
+    {
+      "id": "shapes",
+      "label": "Node Shapes"
+    },
+    {
+      "id": "selection",
+      "label": "Selection"
+    },
+    {
+      "id": "events",
+      "label": "Events"
+    },
+    {
+      "id": "destroy",
+      "label": "Lifecycle"
+    },
+    {
+      "id": "edges-modes",
+      "label": "Edge Modes"
+    },
+    {
+      "id": "culled-nodes",
+      "label": "Node Culling"
+    },
+    {
+      "id": "persistent-ctx",
+      "label": "Persistent Context"
+    },
+    {
+      "id": "type-safe",
+      "label": "TypeScript API"
+    },
+    {
+      "id": "errors",
+      "label": "Error Types"
+    },
+    {
+      "id": "metadata",
+      "label": "Metadata"
+    },
+    {
+      "id": "directed",
+      "label": "Directed Edges"
+    },
+    {
+      "id": "undirected",
+      "label": "Undirected Links"
+    },
+    {
+      "id": "cycles",
+      "label": "Cycles"
+    },
+    {
+      "id": "components",
+      "label": "Components"
+    },
+    {
+      "id": "queries",
+      "label": "Queries"
+    },
+    {
+      "id": "indexes",
+      "label": "Indexes"
+    },
+    {
+      "id": "clusters",
+      "label": "Clusters"
+    },
+    {
+      "id": "provenance",
+      "label": "Provenance"
+    },
+    {
+      "id": "licensing",
+      "label": "Licensing"
+    },
+    {
+      "id": "layout",
+      "label": "Layout Engine"
+    },
+    {
+      "id": "viewport",
+      "label": "Viewport"
+    },
+    {
+      "id": "interaction",
+      "label": "Interaction"
+    },
+    {
+      "id": "keyboard",
+      "label": "Keyboard"
+    },
+    {
+      "id": "pointer",
+      "label": "Pointer"
+    },
+    {
+      "id": "touch",
+      "label": "Touch Input"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e0",
+      "source": "info-space",
+      "target": "viz",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e1",
+      "source": "info-space",
+      "target": "models",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e2",
+      "source": "info-space",
+      "target": "methods",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e3",
+      "source": "info-space",
+      "target": "documents",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e4",
+      "source": "viz",
+      "target": "focus-context",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e5",
+      "source": "viz",
+      "target": "hyperbolic-layout",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e6",
+      "source": "viz",
+      "target": "rendering",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e7",
+      "source": "viz",
+      "target": "semantic-zoom",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e8",
+      "source": "nav",
+      "target": "focus",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e9",
+      "source": "nav",
+      "target": "history",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e10",
+      "source": "nav",
+      "target": "neighborhood",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e11",
+      "source": "models",
+      "target": "graph-model",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e12",
+      "source": "models",
+      "target": "tree-projection",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e13",
+      "source": "models",
+      "target": "spanning-tree",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e14",
+      "source": "methods",
+      "target": "bfs-mount",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e15",
+      "source": "methods",
+      "target": "hub-policy",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e16",
+      "source": "methods",
+      "target": "validation",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e17",
+      "source": "concepts",
+      "target": "geodesics",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e18",
+      "source": "concepts",
+      "target": "poincare-disk",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e19",
+      "source": "concepts",
+      "target": "mobius",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e20",
+      "source": "documents",
+      "target": "api-reference",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e21",
+      "source": "documents",
+      "target": "demos",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e22",
+      "source": "documents",
+      "target": "style-json",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e23",
+      "source": "tools",
+      "target": "playground",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e24",
+      "source": "tools",
+      "target": "gallery",
+      "directed": false,
+      "relation": "contains"
+    },
+    {
+      "id": "e25",
+      "source": "viz",
+      "target": "nav",
+      "directed": false,
+      "relation": "relates"
+    },
+    {
+      "id": "e26",
+      "source": "nav",
+      "target": "concepts",
+      "directed": false,
+      "relation": "relates"
+    },
+    {
+      "id": "e27",
+      "source": "methods",
+      "target": "tools",
+      "directed": true,
+      "relation": "supports"
+    },
+    {
+      "id": "e28",
+      "source": "tools",
+      "target": "documents",
+      "directed": true,
+      "relation": "links"
+    },
+    {
+      "id": "e29",
+      "source": "documents",
+      "target": "methods",
+      "directed": true,
+      "relation": "references"
+    },
+    {
+      "id": "e30",
+      "source": "rendering",
+      "target": "themes",
+      "directed": false,
+      "relation": "uses"
+    },
+    {
+      "id": "e31",
+      "source": "rendering",
+      "target": "shapes",
+      "directed": false,
+      "relation": "uses"
+    },
+    {
+      "id": "e32",
+      "source": "rendering",
+      "target": "labels",
+      "directed": false,
+      "relation": "uses"
+    },
+    {
+      "id": "e33",
+      "source": "hyperbolic-layout",
+      "target": "geodesics",
+      "directed": false,
+      "relation": "uses"
+    },
+    {
+      "id": "e34",
+      "source": "graph-model",
+      "target": "directed",
+      "directed": false,
+      "relation": "includes"
+    },
+    {
+      "id": "e35",
+      "source": "graph-model",
+      "target": "undirected",
+      "directed": false,
+      "relation": "includes"
+    },
+    {
+      "id": "e36",
+      "source": "graph-model",
+      "target": "cycles",
+      "directed": false,
+      "relation": "allows"
+    },
+    {
+      "id": "e37",
+      "source": "graph-model",
+      "target": "components",
+      "directed": false,
+      "relation": "has"
+    },
+    {
+      "id": "e38",
+      "source": "focus-context",
+      "target": "persistent-ctx",
+      "directed": false,
+      "relation": "enables"
+    },
+    {
+      "id": "e39",
+      "source": "api-reference",
+      "target": "type-safe",
+      "directed": false,
+      "relation": "provides"
+    },
+    {
+      "id": "e40",
+      "source": "api-reference",
+      "target": "events",
+      "directed": false,
+      "relation": "documents"
+    },
+    {
+      "id": "e41",
+      "source": "api-reference",
+      "target": "destroy",
+      "directed": false,
+      "relation": "documents"
+    },
+    {
+      "id": "e42",
+      "source": "validation",
+      "target": "errors",
+      "directed": false,
+      "relation": "reports"
+    },
+    {
+      "id": "e43",
+      "source": "graph-model",
+      "target": "metadata",
+      "directed": false,
+      "relation": "supports"
+    },
+    {
+      "id": "e44",
+      "source": "focus",
+      "target": "selection",
+      "directed": false,
+      "relation": "complements"
+    },
+    {
+      "id": "e45",
+      "source": "semantic-zoom",
+      "target": "culled-nodes",
+      "directed": false,
+      "relation": "coordinates"
+    },
+    {
+      "id": "e46",
+      "source": "spanning-tree",
+      "target": "edges-modes",
+      "directed": false,
+      "relation": "informs"
+    },
+    {
+      "id": "e47",
+      "source": "documents",
+      "target": "provenance",
+      "directed": true,
+      "relation": "tracks"
+    },
+    {
+      "id": "e48",
+      "source": "documents",
+      "target": "licensing",
+      "directed": true,
+      "relation": "references"
+    },
+    {
+      "id": "e49",
+      "source": "methods",
+      "target": "queries",
+      "directed": true,
+      "relation": "enables"
+    },
+    {
+      "id": "e50",
+      "source": "methods",
+      "target": "indexes",
+      "directed": true,
+      "relation": "enables"
+    },
+    {
+      "id": "e51",
+      "source": "models",
+      "target": "clusters",
+      "directed": false,
+      "relation": "identifies"
+    },
+    {
+      "id": "e52",
+      "source": "viz",
+      "target": "layout",
+      "directed": false,
+      "relation": "uses"
+    },
+    {
+      "id": "e53",
+      "source": "viz",
+      "target": "viewport",
+      "directed": false,
+      "relation": "uses"
+    },
+    {
+      "id": "e54",
+      "source": "nav",
+      "target": "interaction",
+      "directed": false,
+      "relation": "enables"
+    },
+    {
+      "id": "e55",
+      "source": "interaction",
+      "target": "keyboard",
+      "directed": false,
+      "relation": "includes"
+    },
+    {
+      "id": "e56",
+      "source": "interaction",
+      "target": "pointer",
+      "directed": false,
+      "relation": "includes"
+    },
+    {
+      "id": "e57",
+      "source": "interaction",
+      "target": "touch",
+      "directed": false,
+      "relation": "includes"
+    },
+    {
+      "id": "e58",
+      "source": "queries",
+      "target": "indexes",
+      "directed": true,
+      "relation": "uses"
+    },
+    {
+      "id": "e59",
+      "source": "clusters",
+      "target": "cycles",
+      "directed": false,
+      "relation": "relates"
+    }
+  ]
+}

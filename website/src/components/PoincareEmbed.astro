@@ -1,0 +1,39 @@
+---
+export interface Props {
+  graphUrl: string
+  initialFocus?: string
+  title?: string
+}
+
+const { graphUrl, initialFocus = 'info-space', title = 'Poincaré disk view' } = Astro.props
+---
+
+<section class="poincare-panel" data-poincare-embed data-graph-url={graphUrl} data-initial-focus={initialFocus} aria-label={title}>
+  <div class="poincare-panel__stage" data-stage></div>
+  <dl class="poincare-readout">
+    <dt>Focused node</dt>
+    <dd data-focus-label>…</dd>
+    <dt>Immediate neighbors</dt>
+    <dd>
+      <ul class="neighbor-list" data-neighbor-list></ul>
+    </dd>
+  </dl>
+  <p class="poincare-panel__status" data-status role="status">Preparing viewer…</p>
+</section>
+
+<script>
+  import { mountPoincareEmbed } from '../scripts/poincare-host'
+
+  const hosts = document.querySelectorAll('[data-poincare-embed]')
+  const handles: Array<{ destroy: () => void }> = []
+
+  for (const host of hosts) {
+    if (host instanceof HTMLElement) {
+      void mountPoincareEmbed(host).then((h) => handles.push(h))
+    }
+  }
+
+  const cleanup = () => handles.forEach((h) => h.destroy())
+  document.addEventListener('astro:before-swap', cleanup)
+  window.addEventListener('pagehide', cleanup)
+</script>

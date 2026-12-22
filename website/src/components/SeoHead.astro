@@ -1,0 +1,24 @@
+---
+import { SITE_ORIGIN } from '../lib/site'
+
+export interface Props {
+  title: string
+  description: string
+  path?: string
+}
+
+const { title, description, path = Astro.url.pathname } = Astro.props
+const canonical = new URL(path, SITE_ORIGIN).href
+const fullTitle = title === 'Digitilius Poincaré' ? title : `${title} · Digitilius Poincaré`
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" href="/poincare-favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="theme-color" content="#222629" />

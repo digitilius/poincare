@@ -1,0 +1,82 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import InteractiveLogo from '../components/InteractiveLogo.astro'
+---
+
+<BaseLayout
+  title="Brand"
+  description="Digitilius Poincaré brand assets, favicons, usage notes, and the interactive Möbius logo."
+  path="/brand"
+  prose>
+  <h1>Brand</h1>
+  <p class="lede">
+    Static assets for Digitilius Poincaré. The tessellated disk mark is a visual motif inspired by hyperbolic geometry; the supplied
+    SVG path is used as provided and is not claimed to be an analytically exact regular {'{p,q}'} tessellation.
+  </p>
+
+  <h2>Static logo</h2>
+  <div class="card-grid">
+    <figure class="card" style="background:#fff;color:#222629">
+      <img src="/brand/poincare-logo.svg" width="240" height="240" alt="Logo on light surface" />
+      <figcaption>Light surface</figcaption>
+    </figure>
+    <figure class="card" style="background:#161a1f">
+      <img src="/brand/poincare-logo.svg" width="240" height="240" alt="Logo on dark surface" />
+      <figcaption>Dark surface</figcaption>
+    </figure>
+  </div>
+
+  <h2>Favicon previews</h2>
+  <div class="card-grid">
+    <figure class="card">
+      <img src="/favicon-32.png" width="16" height="16" alt="16px favicon preview" />
+      <figcaption>16×16 (from PNG)</figcaption>
+    </figure>
+    <figure class="card">
+      <img src="/favicon-32.png" width="32" height="32" alt="32px favicon" />
+      <figcaption>32×32 PNG</figcaption>
+    </figure>
+    <figure class="card">
+      <img src="/favicon-32.png" width="48" height="48" alt="48px favicon preview" />
+      <figcaption>48×48 (scaled preview)</figcaption>
+    </figure>
+    <figure class="card">
+      <img src="/poincare-favicon.svg" width="48" height="48" alt="SVG favicon" />
+      <figcaption>Simplified SVG favicon</figcaption>
+    </figure>
+  </div>
+
+  <h2>Interactive logo</h2>
+  <InteractiveLogo />
+
+  <h2>Downloads</h2>
+  <ul>
+    <li><a href="/brand/poincare-logo.svg" download>Logo SVG</a></li>
+    <li><a href="/favicon-32.png" download>Favicon PNG (32×32)</a></li>
+    <li><a href="/favicon.ico" download>Favicon ICO</a></li>
+    <li><a href="/poincare-favicon.svg" download>Simplified favicon SVG</a></li>
+    <li><a href="/brand/poincare-interactive-logo.html">Interactive prototype HTML (reference)</a></li>
+  </ul>
+
+  <h2>Usage</h2>
+  <ul>
+    <li>Use the static SVG in compact UI chrome (for example the site header). Do not place the canvas logo in the header.</li>
+    <li>Maintain adequate clear space around the disk; do not distort the circular boundary.</li>
+    <li>Spell the product name <strong>Digitilius Poincaré</strong> with the diacritic <strong>é</strong>.</li>
+    <li>Do not describe the library as open source; it is licensed under PolyForm Small Business 1.0.0.</li>
+  </ul>
+
+  <h2>Mathematics note</h2>
+  <p>
+    The interactive animation applies a Möbius transformation of the Poincaré disk model, moving the pattern with
+    f<sub>w</sub>(z)&nbsp;=&nbsp;(z&nbsp;+&nbsp;w)/(1&nbsp;+&nbsp;w̄z) while keeping the outer circle fixed. This demonstrates the idea of hyperbolic motion;
+    it does not assert that the artwork path is a mathematically exact tessellation generator output.
+  </p>
+
+  <h2>Provenance</h2>
+  <p>
+    Verify the origin and redistribution rights of the source tessellation artwork before publishing these brand files
+    outside Digitilius-controlled channels. This page provides downloads for approved site use; external redistribution
+    requires independent rights confirmation.
+  </p>
+</BaseLayout>

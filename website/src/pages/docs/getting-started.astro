@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import { QUICK_START_NPM_NOTE, QUICK_START_SNIPPET } from '../../lib/quick-start-snippet'
+---
+
+<BaseLayout
+  title="Getting Started"
+  description="Install and initialize Digitilius Poincaré v0.2.0 — full step-by-step docs coming soon."
+  path="/docs/getting-started"
+  prose>
+  <h1>Getting Started</h1>
+  <p class="lede">{QUICK_START_NPM_NOTE}</p>
+  <p>
+    The complete seven-step guide (container markup, events, teardown, and publishing notes) is coming soon. For now, this page
+    hosts the verified v0.2.0 initialization snippet:
+  </p>
+  <CodeBlock code={QUICK_START_SNIPPET} />
+</BaseLayout>

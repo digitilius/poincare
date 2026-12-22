@@ -1,0 +1,39 @@
+{
+  "name": "@digitilius/poincare-website",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Public site for Digitilius Poincaré (static Astro)",
+  "scripts": {
+    "ensure-lib": "node scripts/ensure-lib-built.mjs",
+    "predev": "npm run ensure-lib && node scripts/extract-logo-path.mjs",
+    "dev": "astro dev",
+    "prebuild": "npm run ensure-lib && node scripts/extract-logo-path.mjs && node scripts/generate-favicons.mjs",
+    "build": "astro build",
+    "preview": "astro preview --host 127.0.0.1 --port 4321",
+    "typecheck": "astro check && tsc -p tsconfig.json --noEmit",
+    "check:boundary": "node scripts/check-no-hypertree.mjs",
+    "check:snippets": "node scripts/check-snippets.mjs",
+    "check:home-bundle": "node scripts/check-home-bundle.mjs",
+    "test:unit": "vitest run",
+    "test:browser": "playwright test",
+    "ci": "npm run ensure-lib && node scripts/extract-logo-path.mjs && npm run typecheck && npm run check:boundary && npm run check:snippets && npm run test:unit && npm run build && node scripts/generate-favicons.mjs && npm run check:home-bundle && npm run test:browser"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.3.1",
+    "@digitilius/poincare": "file:..",
+    "astro": "^5.7.10"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
+    "pngjs": "^7.0.0",
+    "sharp": "^0.33.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
