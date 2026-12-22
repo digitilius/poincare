@@ -46,13 +46,13 @@ export const springNodeStyle: NodeStyleFn = (node: PoincareNode) => {
 
 export const springEdgeStyle: EdgeStyleFn = (edge: PoincareEdge, ctx) => {
   if (ctx.isMutualWithFocus) {
-    return { stroke: '#ffa94d', width: 0.007, arrowEnd: true, arrowStart: true }
+    return { stroke: '#ffa94d', width: 0.007, arrowEnd: false, arrowStart: false }
   }
   if (ctx.isIncomingToFocus) {
-    return { stroke: '#69db7c', width: 0.006, arrowEnd: true, dashArray: '' }
+    return { stroke: '#69db7c', width: 0.006, arrowEnd: false, arrowStart: false, dashArray: '' }
   }
   if (ctx.isOutgoingFromFocus) {
-    return { stroke: '#74c0fc', width: 0.006, arrowEnd: true, dashArray: '0.014 0.01' }
+    return { stroke: '#74c0fc', width: 0.006, arrowEnd: false, arrowStart: false, dashArray: '0.014 0.01' }
   }
   if (ctx.isTreeEdge) {
     return { opacity: 0.35 }
