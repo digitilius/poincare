@@ -1,0 +1,558 @@
+{
+  "packageVersion": "0.2.0",
+  "generatedFrom": "dist/poincare.d.ts",
+  "valueExports": [
+    "PoincareViewer",
+    "validateGraph",
+    "PoincareError",
+    "PoincareGraphError",
+    "DEFAULT_VIEW_OPTIONS",
+    "sanitizeImageUrl"
+  ],
+  "typeExports": [
+    "PoincareNode",
+    "PoincareEdge",
+    "PoincareGraphInput",
+    "PoincareNodeId",
+    "PoincareEdgeId",
+    "PoincareEdgeRelation",
+    "PoincareViewOptions",
+    "PoincareViewerOptions",
+    "PoincareMountPolicy",
+    "PoincareHubPolicy",
+    "PoincareHubContext",
+    "PoincareNeighborhood",
+    "PoincareNeighborhoodEntry",
+    "PoincareNeighborRole",
+    "PoincareAbsenceReason",
+    "PoincareDiagnostics",
+    "PoincareFocusOptions",
+    "PoincareFocusResult",
+    "PoincareEventMap",
+    "PoincareErrorCode",
+    "PoincareThemeName",
+    "PoincareStyleInput",
+    "PoincareStyleConfig",
+    "SemanticZoomLevel",
+    "SemanticZoomMetric",
+    "SemanticZoomStyle",
+    "NodeStyleFn",
+    "EdgeStyleFn",
+    "LabelFormatter",
+    "NodeStyleContext",
+    "EdgeStyleContext",
+    "NodeRenderContext",
+    "EdgeRenderContext",
+    "NodeRenderer",
+    "EdgeRenderer",
+    "NodeShape"
+  ],
+  "poincareViewer": {
+    "id": "poincare-viewer",
+    "name": "PoincareViewer",
+    "members": [
+      {
+        "kind": "property",
+        "name": "ready",
+        "signature": "readonly ready: Promise<void>;"
+      },
+      {
+        "kind": "property",
+        "name": "instanceId",
+        "signature": "readonly instanceId: string;"
+      },
+      {
+        "kind": "constructor",
+        "signature": "constructor(options: PoincareViewerOptions);"
+      },
+      {
+        "kind": "method",
+        "name": "on",
+        "signature": "on<K extends keyof PoincareEventMap>(type: K, fn: EventHandler<K>): () => void;"
+      },
+      {
+        "kind": "method",
+        "name": "getFocusId",
+        "signature": "getFocusId(): string;"
+      },
+      {
+        "kind": "method",
+        "name": "getVisualCenterId",
+        "signature": "getVisualCenterId(): string | null;"
+      },
+      {
+        "kind": "method",
+        "name": "getOptions",
+        "signature": "getOptions(): PoincareViewOptions;"
+      },
+      {
+        "kind": "method",
+        "name": "getDiagnostics",
+        "signature": "getDiagnostics(): PoincareDiagnostics;"
+      },
+      {
+        "kind": "method",
+        "name": "getHistory",
+        "signature": "getHistory(): ReturnType<FocusHistory['snapshot']>;"
+      },
+      {
+        "kind": "method",
+        "name": "getMountedNodeIds",
+        "signature": "getMountedNodeIds(): string[];"
+      },
+      {
+        "kind": "method",
+        "name": "getNeighborhood",
+        "signature": "getNeighborhood(): PoincareNeighborhood;"
+      },
+      {
+        "kind": "method",
+        "name": "getTheme",
+        "signature": "getTheme(): PoincareThemeName;"
+      },
+      {
+        "kind": "method",
+        "name": "setTheme",
+        "signature": "setTheme(theme: PoincareThemeName): void;"
+      },
+      {
+        "kind": "method",
+        "name": "setStyle",
+        "signature": "setStyle(style: PoincareStyleInput): void;"
+      },
+      {
+        "kind": "method",
+        "name": "updateStyle",
+        "signature": "updateStyle(partial: PoincareStyleInput): void;"
+      },
+      {
+        "kind": "method",
+        "name": "getStyle",
+        "signature": "getStyle(): import('./style/types.js').PoincareStyleConfig;"
+      },
+      {
+        "kind": "method",
+        "name": "resetStyle",
+        "signature": "resetStyle(): void;"
+      },
+      {
+        "kind": "method",
+        "name": "exportStyle",
+        "signature": "exportStyle(): string;"
+      },
+      {
+        "kind": "method",
+        "name": "importStyle",
+        "signature": "importStyle(json: string): void;"
+      },
+      {
+        "kind": "method",
+        "name": "setNodeStyle",
+        "signature": "setNodeStyle(fn: import('./style/types.js').NodeStyleFn | null): void;"
+      },
+      {
+        "kind": "method",
+        "name": "setEdgeStyle",
+        "signature": "setEdgeStyle(fn: import('./style/types.js').EdgeStyleFn | null): void;"
+      },
+      {
+        "kind": "method",
+        "name": "setLabelFormatter",
+        "signature": "setLabelFormatter(fn: import('./style/types.js').LabelFormatter | null): void;"
+      },
+      {
+        "kind": "method",
+        "name": "refreshStyles",
+        "signature": "refreshStyles(): void;"
+      },
+      {
+        "kind": "method",
+        "name": "registerNodeRenderer",
+        "signature": "registerNodeRenderer(name: string, renderer: import('./style/types.js').NodeRenderer): void;"
+      },
+      {
+        "kind": "method",
+        "name": "unregisterNodeRenderer",
+        "signature": "unregisterNodeRenderer(name: string): void;"
+      },
+      {
+        "kind": "method",
+        "name": "registerEdgeRenderer",
+        "signature": "registerEdgeRenderer(name: string, renderer: import('./style/types.js').EdgeRenderer): void;"
+      },
+      {
+        "kind": "method",
+        "name": "unregisterEdgeRenderer",
+        "signature": "unregisterEdgeRenderer(name: string): void;"
+      },
+      {
+        "kind": "method",
+        "name": "select",
+        "signature": "select(ids: string[]): void;"
+      },
+      {
+        "kind": "method",
+        "name": "deselect",
+        "signature": "deselect(ids: string[]): void;"
+      },
+      {
+        "kind": "method",
+        "name": "clearSelection",
+        "signature": "clearSelection(): void;"
+      },
+      {
+        "kind": "method",
+        "name": "getSelection",
+        "signature": "getSelection(): string[];"
+      },
+      {
+        "kind": "method",
+        "name": "focus",
+        "signature": "focus(id: string, opts?: PoincareFocusOptions): Promise<PoincareFocusResult>;"
+      },
+      {
+        "kind": "method",
+        "name": "back",
+        "signature": "back(): Promise<PoincareFocusResult | null>;"
+      },
+      {
+        "kind": "method",
+        "name": "forward",
+        "signature": "forward(): Promise<PoincareFocusResult | null>;"
+      },
+      {
+        "kind": "method",
+        "name": "setOptions",
+        "signature": "setOptions(partial: Partial<PoincareViewOptions>): Promise<void>;"
+      },
+      {
+        "kind": "method",
+        "name": "destroy",
+        "signature": "destroy(): void;"
+      }
+    ]
+  },
+  "events": [
+    {
+      "name": "ready",
+      "type": "undefined"
+    },
+    {
+      "name": "focusChanged",
+      "type": "{\n        focusId: PoincareNodeId;\n        previousFocusId: PoincareNodeId;\n    }"
+    },
+    {
+      "name": "neighborhoodChanged",
+      "type": "PoincareNeighborhood"
+    },
+    {
+      "name": "historyChanged",
+      "type": "{\n        canBack: boolean;\n        canForward: boolean;\n    }"
+    },
+    {
+      "name": "optionsChanged",
+      "type": "PoincareViewOptions"
+    },
+    {
+      "name": "selectionChange",
+      "type": "{\n        selection: PoincareNodeId[];\n    }"
+    },
+    {
+      "name": "error",
+      "type": "{\n        error: Error;\n    }"
+    },
+    {
+      "name": "destroyed",
+      "type": "undefined"
+    }
+  ],
+  "symbols": [
+    {
+      "id": "default-view-options",
+      "name": "DEFAULT_VIEW_OPTIONS",
+      "kind": "value",
+      "module": "@digitilius/poincare",
+      "declaration": "export declare const DEFAULT_VIEW_OPTIONS: PoincareViewOptions;"
+    },
+    {
+      "id": "edgerendercontext",
+      "name": "EdgeRenderContext",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export interface EdgeRenderContext {\n    edge: PoincareEdge;\n    style: ResolvedEdgeStyle;\n    state: EdgeVisualState;\n    pathD: string;\n    source: {\n        x: number;\n        y: number;\n    };\n    target: {\n        x: number;\n        y: number;\n    };\n}"
+    },
+    {
+      "id": "edgerenderer",
+      "name": "EdgeRenderer",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export interface EdgeRenderer {\n    mount(host: SVGGElement, ctx: EdgeRenderContext): void;\n    update(host: SVGGElement, ctx: EdgeRenderContext): void;\n    dispose?(host: SVGGElement): void;\n}"
+    },
+    {
+      "id": "edgestylecontext",
+      "name": "EdgeStyleContext",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export interface EdgeStyleContext {\n    isTreeEdge: boolean;\n    isIncomingToFocus: boolean;\n    isOutgoingFromFocus: boolean;\n    isMutualWithFocus: boolean;\n    isFocusRelated: boolean;\n    isSelectedRelated: boolean;\n    isHovered: boolean;\n    sourceDistance: number;\n    targetDistance: number;\n    relation: PoincareEdgeRelation;\n    directed: boolean;\n}"
+    },
+    {
+      "id": "edgestylefn",
+      "name": "EdgeStyleFn",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export type EdgeStyleFn = (edge: PoincareEdge, ctx: EdgeStyleContext) => DeepPartial<ResolvedEdgePaint> | void;"
+    },
+    {
+      "id": "labelformatter",
+      "name": "LabelFormatter",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export type LabelFormatter = (node: PoincareNode, ctx: NodeStyleContext, defaultLabel: string) => string;"
+    },
+    {
+      "id": "noderendercontext",
+      "name": "NodeRenderContext",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export interface NodeRenderContext {\n    node: PoincareNode;\n    style: ResolvedNodeStyle;\n    state: NodeVisualState;\n    lod: SemanticZoomLevel;\n    radius: number;\n    screenRadiusPx: number;\n    projectedScale: number;\n}"
+    },
+    {
+      "id": "noderenderer",
+      "name": "NodeRenderer",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export interface NodeRenderer {\n    mount(host: SVGGElement, ctx: NodeRenderContext): void;\n    update(host: SVGGElement, ctx: NodeRenderContext): void;\n    dispose?(host: SVGGElement): void;\n}"
+    },
+    {
+      "id": "nodeshape",
+      "name": "NodeShape",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export type NodeShape = 'circle' | 'square' | 'diamond' | 'triangle' | 'rounded-rect';"
+    },
+    {
+      "id": "nodestylecontext",
+      "name": "NodeStyleContext",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export interface NodeStyleContext {\n    isFocused: boolean;\n    isSelected: boolean;\n    isHovered: boolean;\n    isFocusRelated: boolean;\n    isPeripheral: boolean;\n    isDisabled: boolean;\n    graphDistance: number;\n    treeDepth: number;\n    hyperbolicDistance: number;\n    screenDistance: number;\n    diskRadius: number;\n    projectedScale: number;\n    screenRadiusPx: number;\n    degree: number;\n    inDegree: number;\n    outDegree: number;\n    lod: SemanticZoomLevel;\n}"
+    },
+    {
+      "id": "nodestylefn",
+      "name": "NodeStyleFn",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export type NodeStyleFn = (node: PoincareNode, ctx: NodeStyleContext) => DeepPartial<ResolvedNodePaint> | void;"
+    },
+    {
+      "id": "poincareabsencereason",
+      "name": "PoincareAbsenceReason",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export type PoincareAbsenceReason = 'hub-filtered' | 'not-in-mounted-component' | 'geometrically-culled' | 'too-small';"
+    },
+    {
+      "id": "poincarediagnostics",
+      "name": "PoincareDiagnostics",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareDiagnostics {\n    focusId: PoincareNodeId;\n    visualCenterId: PoincareNodeId | null;\n    mountedNodeCount: number;\n    rebuildCount: number;\n    styleEpoch: number;\n    lastMechanism: string | null;\n    renderedCenterDistance: number | null;\n    initialMountMs: number | null;\n    options: PoincareViewOptions;\n    theme: string;\n}"
+    },
+    {
+      "id": "poincareedge",
+      "name": "PoincareEdge",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareEdge {\n    id: PoincareEdgeId;\n    source: PoincareNodeId;\n    target: PoincareNodeId;\n    directed: boolean;\n    relation: PoincareEdgeRelation;\n    metadata?: Record<string, unknown>;\n}"
+    },
+    {
+      "id": "poincareedgeid",
+      "name": "PoincareEdgeId",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export type PoincareEdgeId = string;"
+    },
+    {
+      "id": "poincareedgerelation",
+      "name": "PoincareEdgeRelation",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export type PoincareEdgeRelation = string;"
+    },
+    {
+      "id": "poincareerror",
+      "name": "PoincareError",
+      "kind": "class",
+      "module": "@digitilius/poincare",
+      "declaration": "export declare class PoincareError extends Error {\n    readonly code: PoincareErrorCode;\n    constructor(code: PoincareErrorCode, message?: string);\n}"
+    },
+    {
+      "id": "poincareerrorcode",
+      "name": "PoincareErrorCode",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export type PoincareErrorCode = 'DUPLICATE_NODE_ID' | 'DUPLICATE_EDGE_ID' | 'MISSING_EDGE_ENDPOINT' | 'UNKNOWN_INITIAL_FOCUS' | 'EMPTY_GRAPH' | 'INVALID_ID' | 'SESSION_ROOT_FILTERED' | 'UNKNOWN_FOCUS' | 'FOCUS_HIDDEN_HUB' | 'DESTROYED' | 'STYLE_INVALID';"
+    },
+    {
+      "id": "poincareeventmap",
+      "name": "PoincareEventMap",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export type PoincareEventMap = {\n    ready: undefined;\n    focusChanged: {\n        focusId: PoincareNodeId;\n        previousFocusId: PoincareNodeId;\n    };\n    neighborhoodChanged: PoincareNeighborhood;\n    historyChanged: {\n        canBack: boolean;\n        canForward: boolean;\n    };\n    optionsChanged: PoincareViewOptions;\n    selectionChange: {\n        selection: PoincareNodeId[];\n    };\n    error: {\n        error: Error;\n    };\n    destroyed: undefined;\n};"
+    },
+    {
+      "id": "poincarefocusoptions",
+      "name": "PoincareFocusOptions",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareFocusOptions {\n    pushHistory?: boolean;\n}"
+    },
+    {
+      "id": "poincarefocusresult",
+      "name": "PoincareFocusResult",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareFocusResult {\n    focusId: PoincareNodeId;\n    mechanism: string | null;\n    renderedCenterDistance: number | null;\n    rebuildCount: number;\n}"
+    },
+    {
+      "id": "poincaregrapherror",
+      "name": "PoincareGraphError",
+      "kind": "class",
+      "module": "@digitilius/poincare",
+      "declaration": "export declare class PoincareGraphError extends PoincareError {\n    constructor(code: PoincareErrorCode, message?: string);\n}"
+    },
+    {
+      "id": "poincaregraphinput",
+      "name": "PoincareGraphInput",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareGraphInput {\n    nodes: PoincareNode[];\n    edges: PoincareEdge[];\n}"
+    },
+    {
+      "id": "poincarehubcontext",
+      "name": "PoincareHubContext",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareHubContext {\n    node: PoincareNode;\n    undirectedDegree: number;\n    graph: PoincareGraphInput;\n}"
+    },
+    {
+      "id": "poincarehubpolicy",
+      "name": "PoincareHubPolicy",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareHubPolicy {\n    isHub(ctx: PoincareHubContext): boolean;\n}"
+    },
+    {
+      "id": "poincaremountpolicy",
+      "name": "PoincareMountPolicy",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareMountPolicy {\n    sessionRootId?: PoincareNodeId;\n    hubPolicy?: PoincareHubPolicy;\n    restrictToSessionComponent?: boolean;\n}"
+    },
+    {
+      "id": "poincareneighborhood",
+      "name": "PoincareNeighborhood",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareNeighborhood {\n    focusId: PoincareNodeId;\n    incoming: PoincareNeighborhoodEntry[];\n    outgoing: PoincareNeighborhoodEntry[];\n    both: PoincareNeighborhoodEntry[];\n    undirected: PoincareNeighborhoodEntry[];\n    hiddenHubs: PoincareNeighborhoodEntry[];\n    missingFromViewCount: number;\n    missing: Array<{\n        id: PoincareNodeId;\n        label: string;\n        reason: PoincareAbsenceReason;\n    }>;\n}"
+    },
+    {
+      "id": "poincareneighborhoodentry",
+      "name": "PoincareNeighborhoodEntry",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareNeighborhoodEntry {\n    id: PoincareNodeId;\n    label: string;\n    role: PoincareNeighborRole;\n    mounted: boolean;\n    visibleInView: boolean;\n}"
+    },
+    {
+      "id": "poincareneighborrole",
+      "name": "PoincareNeighborRole",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export type PoincareNeighborRole = 'incoming' | 'outgoing' | 'both' | 'undirected';"
+    },
+    {
+      "id": "poincarenode",
+      "name": "PoincareNode",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareNode {\n    id: PoincareNodeId;\n    label: string;\n    metadata?: Record<string, unknown>;\n}"
+    },
+    {
+      "id": "poincarenodeid",
+      "name": "PoincareNodeId",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export type PoincareNodeId = string;"
+    },
+    {
+      "id": "poincarestyleconfig",
+      "name": "PoincareStyleConfig",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export interface PoincareStyleConfig {\n    version: 1;\n    disk: DiskStyle;\n    nodes: NodeStyle;\n    edges: EdgeStyle;\n    labels: LabelStyle;\n    animation: AnimationStyle;\n    semanticZoom: SemanticZoomStyle;\n    rules: PoincareStyleRules;\n}"
+    },
+    {
+      "id": "poincarestyleinput",
+      "name": "PoincareStyleInput",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export type PoincareStyleInput = NullableDeepPartial<Omit<PoincareStyleConfig, 'version'> & {\n    rules?: NullableDeepPartial<PoincareStyleRules>;\n}>;"
+    },
+    {
+      "id": "poincarethemename",
+      "name": "PoincareThemeName",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export type PoincareThemeName = 'light' | 'dark' | 'classic' | 'minimal';"
+    },
+    {
+      "id": "poincarevieweroptions",
+      "name": "PoincareViewerOptions",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareViewerOptions {\n    container: HTMLElement;\n    graph: PoincareGraphInput;\n    initialFocus?: PoincareNodeId;\n    mount?: PoincareMountPolicy;\n    view?: Partial<PoincareViewOptions>;\n    theme?: import('./style/types.js').PoincareThemeName;\n    style?: import('./style/types.js').PoincareStyleInput;\n    width?: number;\n    height?: number;\n}"
+    },
+    {
+      "id": "poincareviewoptions",
+      "name": "PoincareViewOptions",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareViewOptions {\n    edges: PoincareEdgesMode;\n    hubs: PoincareHubsMode;\n    labels: PoincareLabelsMode;\n    nodes: PoincareNodesMode;\n}"
+    },
+    {
+      "id": "sanitizeimageurl",
+      "name": "sanitizeImageUrl",
+      "kind": "value",
+      "module": "@digitilius/poincare",
+      "declaration": "export declare function sanitizeImageUrl(value: unknown, strict?: boolean): string | null;"
+    },
+    {
+      "id": "semanticzoomlevel",
+      "name": "SemanticZoomLevel",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export type SemanticZoomLevel = 'peripheral' | 'near' | 'detailed';"
+    },
+    {
+      "id": "semanticzoommetric",
+      "name": "SemanticZoomMetric",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export type SemanticZoomMetric = NonNullable<SemanticZoomStyle['metric']>;"
+    },
+    {
+      "id": "semanticzoomstyle",
+      "name": "SemanticZoomStyle",
+      "kind": "type",
+      "module": "@digitilius/poincare/style",
+      "declaration": "export interface SemanticZoomStyle {\n    enabled?: boolean;\n    metric?: SemanticZoomMetric;\n    detailedThreshold?: number;\n    nearThreshold?: number;\n    hysteresis?: number;\n    levels?: {\n        peripheral?: SemanticZoomLevelOverride;\n        near?: SemanticZoomLevelOverride;\n        detailed?: SemanticZoomLevelOverride;\n        focus?: SemanticZoomLevelOverride;\n    };\n}"
+    },
+    {
+      "id": "validategraph",
+      "name": "validateGraph",
+      "kind": "value",
+      "module": "@digitilius/poincare",
+      "declaration": "export declare function validateGraph(input: PoincareGraphInput, initialFocus?: PoincareNodeId): PoincareGraphInput;"
+    }
+  ]
+}

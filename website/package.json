@@ -14,10 +14,12 @@
     "typecheck": "astro check && tsc -p tsconfig.json --noEmit",
     "check:boundary": "node scripts/check-no-hypertree.mjs",
     "check:snippets": "node scripts/check-snippets.mjs",
+    "gen:api-docs": "node scripts/gen-api-docs.mjs",
+    "check:api-docs": "node scripts/gen-api-docs.mjs --check",
     "check:home-bundle": "node scripts/check-home-bundle.mjs",
     "test:unit": "vitest run",
     "test:browser": "playwright test",
-    "ci": "npm run ensure-lib && node scripts/extract-logo-path.mjs && npm run typecheck && npm run check:boundary && npm run check:snippets && npm run test:unit && npm run build && node scripts/generate-favicons.mjs && npm run check:home-bundle && npm run test:browser"
+    "ci": "npm run ensure-lib && node scripts/extract-logo-path.mjs && npm run gen:api-docs && npm run typecheck && npm run check:boundary && npm run check:api-docs && npm run check:snippets && npm run test:unit && npm run build && node scripts/generate-favicons.mjs && npm run check:home-bundle && npm run test:browser"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.3.1",
