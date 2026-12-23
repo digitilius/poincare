@@ -6,6 +6,19 @@ async function waitGalleryReady(page: import('@playwright/test').Page, slug: str
   await page.waitForSelector('[data-poincare-scale-slider]', { timeout: 30_000 })
 }
 
+async function expectSliderDoesNotOverlapStage(page: import('@playwright/test').Page) {
+  const layout = await page.evaluate(() => {
+    const stage = document.querySelector('[data-stage]')
+    const slider = document.querySelector('[data-poincare-scale-slider]')
+    if (!stage || !slider) return null
+    const s = stage.getBoundingClientRect()
+    const l = slider.getBoundingClientRect()
+    return { stage: { x: s.x, right: s.right, width: s.width }, slider: { x: l.x } }
+  })
+  expect(layout).not.toBeNull()
+  expect(layout!.slider.x).toBeGreaterThanOrEqual(layout!.stage.x + layout!.stage.width - 0.5)
+}
+
 test.describe('scale slider', () => {
   test('gallery tree-of-life shows vertical slider', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -13,7 +26,25 @@ test.describe('scale slider', () => {
     await expect(page.locator('[data-poincare-scale-slider]')).toBeVisible()
     const stageWidth = await page.locator('[data-stage]').evaluate((el) => el.clientWidth)
     expect(stageWidth).toBeGreaterThanOrEqual(450)
+    await expectSliderDoesNotOverlapStage(page)
   })
+
+  for (const width of [1280, 1440, 1920]) {
+    test(`slider does not overlap disk at ${width}px (gallery + playground)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await waitGalleryReady(page, 'tree-of-life')
+      await expectSliderDoesNotOverlapStage(page)
+
+      await page.goto('/playground')
+      await page.waitForSelector('[data-playground-shell][data-playground-ready="true"]', {
+        timeout: 120_000,
+      })
+      await expect(page.locator('[data-poincare-scale-slider]')).toBeVisible()
+      const stageWidth = await page.locator('[data-stage]').evaluate((el) => el.clientWidth)
+      expect(stageWidth).toBeGreaterThanOrEqual(450)
+      await expectSliderDoesNotOverlapStage(page)
+    })
+  }
 
   test('playground slider changes scale', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })

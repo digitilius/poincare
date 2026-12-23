@@ -12,13 +12,14 @@ const graph: PoincareGraphInput = {
 }
 
 let mockScale = 0.04
-const mockBounds = { min: 0.01, max: 0.16, initial: 0.04 }
 let scaleHandler: ((p: { scale: number; min: number; max: number }) => void) | undefined
 let pinnedCleared = false
 let instantCalls: number[] = []
 let animatedCalls: number[] = []
 let animatedDelayMs = 0
 let remountCount = 0
+let pinnedScale: number | null = null
+let mockBounds = { min: 0.01, max: 0.16, initial: 0.04 }
 
 vi.mock('../../src/adapter/hypertree-adapter.js', () => ({
   HypertreeAdapter: class {
@@ -71,9 +72,9 @@ vi.mock('../../src/adapter/hypertree-adapter.js', () => ({
     }
     async applyViewOptionChange() {
       remountCount += 1
-      const keep = mockScale
-      mockScale = mockBounds.initial + 0.002
-      if (Math.abs(keep - mockBounds.initial) > 1e-6) mockScale = keep
+      mockBounds = { ...mockBounds, initial: mockBounds.initial + 0.01 }
+      if (pinnedScale != null) mockScale = pinnedScale
+      else mockScale = mockBounds.initial
     }
     getStyleEpoch() {
       return 0
@@ -83,6 +84,7 @@ vi.mock('../../src/adapter/hypertree-adapter.js', () => ({
     }
     clearPinnedScale() {
       pinnedCleared = true
+      pinnedScale = null
     }
     assertFiniteScale(scale: number) {
       if (!Number.isFinite(scale)) throw new PoincareError('INVALID_SCALE')
@@ -94,15 +96,17 @@ vi.mock('../../src/adapter/hypertree-adapter.js', () => ({
     getScaleBounds() {
       return { ...mockBounds }
     }
-    applyScaleImmediate(scale: number) {
+    applyScaleImmediate(scale: number, pin = true) {
       instantCalls.push(scale)
       mockScale = scale
+      if (pin) pinnedScale = scale
       scaleHandler?.({ scale: mockScale, min: mockBounds.min, max: mockBounds.max })
     }
-    async applyScaleAnimated(scale: number) {
+    async applyScaleAnimated(scale: number, pin = true) {
       animatedCalls.push(scale)
       if (animatedDelayMs) await new Promise((r) => setTimeout(r, animatedDelayMs))
       mockScale = scale
+      if (pin) pinnedScale = scale
       scaleHandler?.({ scale: mockScale, min: mockBounds.min, max: mockBounds.max })
     }
     destroy() {}
@@ -115,6 +119,8 @@ describe('PoincareViewer scale API', () => {
 
   beforeEach(async () => {
     mockScale = 0.04
+    mockBounds = { min: 0.01, max: 0.16, initial: 0.04 }
+    pinnedScale = null
     pinnedCleared = false
     instantCalls = []
     animatedCalls = []
@@ -199,6 +205,19 @@ describe('PoincareViewer scale API', () => {
     await viewer.setScale(0.12, { animate: false })
     await viewer.setOptions({ labels: 'off' })
     expect(viewer.getScale()).toBe(0.12)
+    viewer.destroy()
+  })
+
+  it('resetScale clears pin so remount uses new initλ', async () => {
+    const viewer = new PoincareViewer({ container, graph, width: 300, height: 300 })
+    await viewer.ready
+    await viewer.setScale(0.11, { animate: false })
+    expect(pinnedScale).toBe(0.11)
+    await viewer.resetScale({ animate: false })
+    expect(pinnedScale).toBeNull()
+    await viewer.setOptions({ labels: 'off' })
+    expect(viewer.getScale()).toBe(mockBounds.initial)
+    expect(viewer.getScale()).not.toBe(0.11)
     viewer.destroy()
   })
 })

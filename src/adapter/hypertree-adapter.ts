@@ -465,8 +465,12 @@ export class HypertreeAdapter {
   }
 
   private emitScaleChanged(λ: number, min: number, max: number, trackPin = true): void {
-    if (trackPin && !this.suppressScalePinTracking && this.ht && Math.abs(λ - this.ht.initλ) > SCALE_PIN_EPS) {
-      this.pinnedScale = λ
+    if (trackPin && !this.suppressScalePinTracking && this.ht) {
+      if (Math.abs(λ - this.ht.initλ) <= SCALE_PIN_EPS) {
+        this.pinnedScale = null
+      } else {
+        this.pinnedScale = λ
+      }
     }
     this.onScaleChanged?.({ scale: λ, min, max })
   }
@@ -490,7 +494,7 @@ export class HypertreeAdapter {
     return scale
   }
 
-  applyScaleImmediate(scale: number): void {
+  applyScaleImmediate(scale: number, pin = true): void {
     if (!this.ht) throw new PoincareError('DESTROYED')
     const ht = this.ht as {
       stopAnimation?: () => void
@@ -501,7 +505,7 @@ export class HypertreeAdapter {
     }
     ht.stopAnimation?.()
     const clamped = ht.clampλ(this.assertFiniteScale(scale))
-    this.pinnedScale = clamped
+    if (pin) this.pinnedScale = clamped
     const t = ht.state.transformation
     t.onDragλ(clamped)
     const center = t.cache.centerNode
@@ -511,7 +515,7 @@ export class HypertreeAdapter {
     this.scheduleStyleRefresh()
   }
 
-  async applyScaleAnimated(scale: number): Promise<void> {
+  async applyScaleAnimated(scale: number, pin = true): Promise<void> {
     if (!this.ht) throw new PoincareError('DESTROYED')
     const ht = this.ht as {
       stopAnimation?: () => void
@@ -519,7 +523,7 @@ export class HypertreeAdapter {
       api: { gotoλ: (λ: number) => Promise<unknown> }
     }
     const clamped = ht.clampλ(this.assertFiniteScale(scale))
-    this.pinnedScale = clamped
+    if (pin) this.pinnedScale = clamped
     ht.stopAnimation?.()
     await ht.api.gotoλ(clamped)
     this.syncGraphEdges()

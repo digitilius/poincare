@@ -1,6 +1,7 @@
 import type { PoincareScaleBounds, PoincareViewer } from '@digitilius/poincare'
 
-export const SCALE_SLIDER_GUTTER_PX = 48
+/** Approximate horizontal footprint of the slider column (for layout/tests). */
+export const SCALE_SLIDER_COLUMN_PX = 48
 const ZOOM_STEP = 1.175
 
 export function scaleToSliderPosition(scale: number, bounds: PoincareScaleBounds): number {

@@ -14,7 +14,7 @@ export type DemoShellHandle = { destroy: () => void }
 type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe'
 
 const NEIGHBOR_LIST_LIMIT = 40
-const STAGE_SCALE_GUTTER_PX = 48
+const STAGE_MIN_WIDTH_PX = 450
 
 function collectNeighbors(n: PoincareNeighborhood): {
   items: Array<{ id: string; label: string }>
@@ -36,9 +36,11 @@ function collectNeighbors(n: PoincareNeighborhood): {
 }
 
 function measureStage(stage: HTMLElement) {
-  const wrap = stage.closest('[data-stage-wrap]')
-  const wrapWidth = (wrap?.clientWidth ?? stage.clientWidth) || 360
-  const width = Math.max(280, Math.floor(wrapWidth - STAGE_SCALE_GUTTER_PX))
+  const disk = stage.closest('[data-stage-disk]') as HTMLElement | null
+  const width = Math.max(
+    STAGE_MIN_WIDTH_PX,
+    Math.floor((disk?.clientWidth ?? stage.clientWidth) || STAGE_MIN_WIDTH_PX),
+  )
   const height = Math.max(280, Math.floor(width * 0.92))
   return { width, height }
 }

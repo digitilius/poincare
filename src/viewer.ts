@@ -363,10 +363,28 @@ export class PoincareViewer {
   }
 
   resetScale(options?: PoincareScaleOptions): Promise<void> {
-    this.assertAlive()
-    this.adapter.clearPinnedScale()
+    try {
+      this.assertAlive()
+    } catch (e) {
+      return Promise.reject(e)
+    }
     const { initial } = this.adapter.getScaleBounds()
-    return this.setScale(initial, options)
+    this.adapter.clearPinnedScale()
+    const animate = options?.animate !== false
+    if (!animate) {
+      try {
+        this.adapter.applyScaleImmediate(initial, false)
+      } catch (e) {
+        return Promise.reject(e)
+      }
+      return Promise.resolve()
+    }
+    const run = this.scaleAnimTail.then(async () => {
+      this.assertAlive()
+      await this.adapter.applyScaleAnimated(initial, false)
+    })
+    this.scaleAnimTail = run.catch(() => {})
+    return run
   }
 
   private emitNeighborhood(): void {

@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   scaleToSliderPosition,
   sliderPositionToScale,
-  SCALE_SLIDER_GUTTER_PX,
+  SCALE_SLIDER_COLUMN_PX,
 } from '../../src/scripts/scale-slider'
 import type { PoincareScaleBounds } from '@digitilius/poincare'
 
 const bounds: PoincareScaleBounds = { min: 0.01, max: 0.2, initial: 0.05 }
 
 describe('scale-slider log mapping', () => {
-  it('exports gutter constant', () => {
-    expect(SCALE_SLIDER_GUTTER_PX).toBe(48)
+  it('exports slider column width constant', () => {
+    expect(SCALE_SLIDER_COLUMN_PX).toBe(48)
   })
 
   it('round-trips scale through slider position', () => {
