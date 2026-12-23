@@ -6,6 +6,7 @@ import {
   type PlaygroundPresetId,
 } from '../lib/playground-presets'
 import { parseAndValidateGraph, parseGraphText, validateUploadedGraph } from '../lib/validate-upload'
+import { formula1EdgeStyle, formula1NodeStyle } from '../lib/formula-1-style'
 import { springEdgeStyle, springNodeStyle } from '../lib/spring-styling'
 import type { PoincareHubPolicy } from '@digitilius/poincare'
 import type {
@@ -116,6 +117,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   let sessionRootId = 'info-space'
   let restrictComponent = false
   let useSpringPackageStyles = false
+  let useFormula1Styles = false
   const graphCache = new Map<string, PoincareGraphInput>()
   let currentGraph: PoincareGraphInput | null = null
   let hubDegreeValue = 150
@@ -291,6 +293,10 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       v.setNodeStyle(springNodeStyle)
       v.setEdgeStyle(springEdgeStyle)
     }
+    if (useFormula1Styles) {
+      v.setNodeStyle(formula1NodeStyle)
+      v.setEdgeStyle(formula1EdgeStyle)
+    }
 
     v.on('focusChanged', () => updateInspector(v))
     v.on('neighborhoodChanged', () => updateInspector(v))
@@ -367,6 +373,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
     sessionRootId = preset.sessionRootId
     restrictComponent = Boolean(preset.restrictToSessionComponent)
     useSpringPackageStyles = Boolean(preset.springPackageStyles)
+    useFormula1Styles = Boolean(preset.formula1Styles)
     hubDegreeValue = preset.defaultHubDegree
     hubDegree.value = String(preset.defaultHubDegree)
     hubDegreeOut.textContent = String(preset.defaultHubDegree)
@@ -468,6 +475,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
     sessionRootId = focus
     restrictComponent = false
     useSpringPackageStyles = false
+    useFormula1Styles = false
     springLangWrap.hidden = true
     springLangEnabled = false
     showGraphError(null)
@@ -497,6 +505,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       sessionRootId = focus
       restrictComponent = false
       useSpringPackageStyles = false
+      useFormula1Styles = false
       springLangWrap.hidden = true
       springLangEnabled = false
       showGraphError(null)

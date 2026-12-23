@@ -87,6 +87,32 @@ const meta = demo.meta
             <label><input type="checkbox" data-movie-type="director" checked /> Directors</label>
           </fieldset>
         )}
+        {demo.slug === 'formula-1' && (
+          <>
+            <fieldset class="demo-control demo-control--fieldset">
+              <legend>Entity types</legend>
+              <label><input type="checkbox" data-f1-type="driver" checked /> Drivers</label>
+              <label><input type="checkbox" data-f1-type="constructor" checked /> Constructors</label>
+            </fieldset>
+            <fieldset class="demo-control demo-control--fieldset">
+              <legend>Layers</legend>
+              <label><input type="checkbox" data-f1-layer="became" checked /> Lineage (became)</label>
+              <label><input type="checkbox" data-f1-layer="teammate" /> Teammates</label>
+            </fieldset>
+            <label class="demo-control">
+              Era
+              <select data-f1-era>
+                <option value="all">All seasons</option>
+                <option value="1950-1960">1950–1960</option>
+                <option value="1961-1977">1961–1977</option>
+                <option value="1978-1993">1978–1993</option>
+                <option value="1994-2008">1994–2008</option>
+                <option value="2009-2021">2009–2021</option>
+                <option value="2022-2026">2022–2026</option>
+              </select>
+            </label>
+          </>
+        )}
       </div>
 
       <p class="poincare-panel__status" data-status role="status">Preparing…</p>

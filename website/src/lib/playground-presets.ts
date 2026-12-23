@@ -4,6 +4,7 @@ export type PlaygroundPresetId =
   | 'tree-of-life'
   | 'movie-universe'
   | 'spring'
+  | 'formula-1'
 
 export interface PlaygroundPreset {
   id: PlaygroundPresetId
@@ -16,6 +17,7 @@ export interface PlaygroundPreset {
   defaultHubDegree: number
   springHubLang?: boolean
   springPackageStyles?: boolean
+  formula1Styles?: boolean
 }
 
 export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
@@ -51,6 +53,16 @@ export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
     sessionRootId: 'movie:Q117085614',
     restrictToSessionComponent: true,
     defaultHubDegree: 150,
+  },
+  {
+    id: 'formula-1',
+    label: 'Formula 1 (F1DB slice)',
+    graphPath: '/data/formula-1.graph.json',
+    initialFocus: 'driver:fernando-alonso',
+    sessionRootId: 'driver:fernando-alonso',
+    restrictToSessionComponent: true,
+    defaultHubDegree: 150,
+    formula1Styles: true,
   },
   {
     id: 'spring',
