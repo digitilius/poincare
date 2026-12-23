@@ -1,5 +1,5 @@
 ---
-import { SITE_NAME, SITE_ORIGIN } from '../lib/site'
+import { SITE_NAME, canonicalUrl } from '../lib/site'
 
 export interface Props {
   title: string
@@ -8,7 +8,7 @@ export interface Props {
 }
 
 const { title, description, path = Astro.url.pathname } = Astro.props
-const canonical = new URL(path, SITE_ORIGIN).href
+const canonical = canonicalUrl(path)
 const fullTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`
 ---
 

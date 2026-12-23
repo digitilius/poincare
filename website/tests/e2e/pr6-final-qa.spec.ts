@@ -1,8 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
-
-const SITE_ORIGIN = 'https://poincare.digitilius.online'
+import { canonicalUrl, SITE_ORIGIN } from '../../src/lib/site'
 const DIST_ROOT = resolve(import.meta.dirname, '../../dist')
 
 const FORBIDDEN_GALLERY_DATASET =
@@ -77,7 +76,7 @@ async function assertSeoHead(page: Page, route: string) {
   expect(description?.trim().length).toBeGreaterThan(10)
 
   const canonical = await page.locator('link[rel="canonical"]').getAttribute('href')
-  expect(canonical).toBe(new URL(route, SITE_ORIGIN).href)
+  expect(canonical).toBe(canonicalUrl(route))
 
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title!)
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', description!)
@@ -184,10 +183,9 @@ test.describe('PR6 final QA — sitemap and robots', () => {
     expect(childMatch).toBeTruthy()
     const childName = childMatch![1].replace(SITE_ORIGIN, '').replace(/^\//, '')
     const childXml = readFileSync(join(DIST_ROOT, childName), 'utf8')
-    const normPath = (p: string) => (p === '/' || p === '' ? '/' : p.replace(/\/$/, ''))
-    const locs = [...childXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => normPath(new URL(m[1]).pathname))
+    const locs = [...childXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).href)
 
-    const publicRoutes = BUILT_ROUTES.filter((r) => r !== '/404').map((r) => normPath(r))
+    const publicRoutes = BUILT_ROUTES.filter((r) => r !== '/404').map((r) => canonicalUrl(r))
     for (const route of publicRoutes) {
       expect(locs, `missing sitemap entry for ${route}`).toContain(route)
     }
