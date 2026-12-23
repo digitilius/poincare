@@ -1,0 +1,13 @@
+<script>
+  import { bootTechIllustrations } from '../scripts/technology-illustrations'
+
+  let handle = bootTechIllustrations()
+  const rebind = () => {
+    handle.destroy()
+    handle = bootTechIllustrations()
+  }
+  document.addEventListener('astro:page-load', rebind)
+  const cleanup = () => handle.destroy()
+  document.addEventListener('astro:before-swap', cleanup)
+  window.addEventListener('pagehide', cleanup)
+</script>

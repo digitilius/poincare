@@ -1,0 +1,50 @@
+---
+layout: ../../../layouts/TechnologyArticleLayout.astro
+title: Trees, graphs, and hyperbolic space
+description: Graph distance, hyperbolic distance, screen distance, cycles, and Gromov hyperbolicity as background context.
+path: /technology/mathematics/trees-graphs-hyperbolic-space
+toc:
+  - id: distances
+    label: Three notions of distance
+  - id: cycles
+    label: Cycles and overlay edges
+  - id: gromov
+    label: Gromov hyperbolicity
+---
+
+import PoincareEmbed from '../../../components/PoincareEmbed.astro'
+
+# Trees, graphs, and hyperbolic space
+
+Digitilius Poincaré accepts **general graphs**, but hyperbolic **layout** consumes a **tree backbone**. Understanding where graph distance, hyperbolic distance, and screen distance agree (or diverge) clarifies what the viewer guarantees.
+
+<h2 id="distances">Three notions of distance</h2>
+
+1. **Graph distance** $d_G(u,v)$ — shortest path in your input graph (BFS in an unweighted graph).
+2. **Hyperbolic distance** $d_{\mathbb{H}}(z_u, z_v)$ — after the layout engine places nodes in $\mathbb{D}$.
+3. **Screen distance** — Euclidean pixels between rendered node centers on your monitor.
+
+Focus+context navigation prioritizes preserving **graph** neighborhoods around the focus while using hyperbolic motion to keep context visible. Screen distance is a display artifact filtered by culling (`view.nodes: 'culled'`) and label quotas.
+
+<h2 id="cycles">Cycles and overlay edges</h2>
+
+The adapter builds `buildPersistentSpanningTree` via BFS from the session tree root. Tree edges feed `d3-hypertree`; `createGraphEdgeLayer` draws every edge returned by `filterEdges` (tree edges, non-tree chords, and focus-filtered sets depending on `view.edges`).
+
+<figure class="tech-figure tech-demo-panel" data-tech-illustration-ready="pending">
+  <PoincareEmbed
+    graphUrl="/data/tech-cycle-demo.graph.json"
+    initialFocus="hub"
+    title="Small graph with one non-tree cycle edge"
+  />
+  <figcaption>
+    Six-node demo: BFS tree edges plus one cycle chord. Non-tree edges respect the overlay filter modes documented under Algorithms.
+  </figcaption>
+</figure>
+
+Cycle edges are not removed from your graph — they are simply not tree children in the spanning projection. Stable **public ids** (`PoincareNode.id` stored as hypertree `data.graphId`) keep identity across rebuilds.
+
+<h2 id="gromov">Gromov hyperbolicity</h2>
+
+Gromov’s $\delta$-hyperbolicity measures how closely a metric space resembles a tree **as a metric space**. Finite trees are $0$-hyperbolic; many real-world graphs are not, and **Digitilius Poincaré does not test or claim $\delta$-hyperbolicity for user graphs**.
+
+We cite Gromov hyperbolicity as **mathematical background**: it explains why hyperbolic metaphors help with tree-like data, not why every uploaded graph is tree-like. Integrators with dense cyclic structure should expect overlay edges and occasional spanning-tree rebuilds when focus crosses weak components (see [Algorithms](/technology/algorithms)).

@@ -1,0 +1,56 @@
+---
+layout: ../../../layouts/TechnologyArticleLayout.astro
+title: Poincaré disk model
+description: The conformal unit disk, hyperbolic metric, distance formula, and geodesics as orthogonal circular arcs.
+path: /technology/mathematics/poincare-disk-model
+toc:
+  - id: model
+    label: The unit disk
+  - id: metric
+    label: Hyperbolic metric
+  - id: geodesics
+    label: Geodesics
+---
+
+import TechFigure from '../../../components/TechFigure.astro'
+
+# Poincaré disk model
+
+Henri Poincaré’s conformal model represents the hyperbolic plane as the open unit disk
+
+$$
+\mathbb{D} = \{ z \in \mathbb{C} : |z| < 1 \}.
+$$
+
+Boundary points $|z|=1$ are **not** points of $\mathbb{H}^2$; they are directions at infinity.
+
+<TechFigure
+  kind="poincare-geodesics"
+  caption="Click to move the first endpoint; Shift+click moves the second. Geodesics appear as diameters or circular arcs orthogonal to ∂𝔻."
+/>
+
+<h2 id="model">The unit disk</h2>
+
+The disk is scaled to fit viewer widgets, but geometry is computed in normalized coordinates. Digitilius Poincaré clamps disk coordinates when resolving styles — for example node positions are capped with `Math.min(..., 0.999999)` in `src/style/metrics.ts` so metric formulas remain finite.
+
+<h2 id="metric">Hyperbolic metric</h2>
+
+The Riemannian metric on $\mathbb{D}$ in coordinates $z = x + iy$ is
+
+$$
+ds = \frac{2\,|dz|}{1 - |z|^2}.
+$$
+
+Distance between $z_1, z_2 \in \mathbb{D}$ is
+
+$$
+d(z_1, z_2) = \operatorname{arcosh}\left( 1 + \frac{2\,|z_1 - z_2|^2}{(1-|z_1|^2)(1-|z_2|^2)} \right).
+$$
+
+Hyperbolic circumference at radius $r = |z|$ grows like $2\pi\sinh\bigl(2\operatorname{atanh}(r)\bigr)$; the library evaluates $2\operatorname{atanh}(r)$ with $r$ clamped to `0.9999` in `hyperbolicDistanceFromRadius` inside `src/style/metrics.ts`.
+
+<h2 id="geodesics">Geodesics</h2>
+
+Geodesics in $\mathbb{D}$ are Euclidean circular arcs (or diameters) **orthogonal** to the boundary circle $\partial\mathbb{D}$. The layout engine draws edges along hyperbolic geodesics; non-tree edges may be trimmed at node boundaries so arrowheads clear markers (`trimPathPolyline` in `src/adapter/path-trim.ts`, with margin `paint.width * 1.5 + 0.003` in `src/adapter/graph-edge-layer.ts`).
+
+Focus navigation re-centers the disk via automorphisms described in the [Möbius transformations](/technology/mathematics/mobius-transformations) article. This geometry is standard; Digitilius Poincaré’s engineering work is the graph policy and TypeScript API layered on top of the hypertree renderer.

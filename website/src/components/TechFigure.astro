@@ -1,0 +1,38 @@
+---
+import InteractiveLogo from './InteractiveLogo.astro'
+
+export interface Props {
+  kind:
+    | 'euclidean-vs-hyperbolic-growth'
+    | 'poincare-geodesics'
+    | 'mobius-logo'
+    | 'tessellation-logo'
+    | 'hyperbolic-models'
+  caption?: string
+  logoHint?: string
+  canvasHeight?: number
+}
+
+const canvasWidth = 640
+const { kind, caption, logoHint, canvasHeight = kind === 'hyperbolic-models' ? 440 : 360 } = Astro.props
+const canvasAspect = `${canvasWidth} / ${canvasHeight}`
+---
+
+<figure class="tech-figure" data-tech-figure={kind} data-testid={`tech-illustration-${kind}`}>
+  {
+    kind === 'mobius-logo' || kind === 'tessellation-logo' ? (
+      <InteractiveLogo hint={logoHint} />
+    ) : (
+      <div class="tech-figure__canvas-wrap">
+        <canvas
+          data-tech-canvas
+          width={canvasWidth}
+          height={canvasHeight}
+          style={`--tech-canvas-aspect: ${canvasAspect}`}
+          aria-label={caption ?? 'Technology illustration'}
+          tabindex="0"></canvas>
+      </div>
+    )
+  }
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

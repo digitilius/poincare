@@ -1,0 +1,48 @@
+---
+layout: ../../../layouts/TechnologyArticleLayout.astro
+title: Why hyperbolic geometry?
+description: Exponential growth in hyperbolic planar area and perimeter versus polynomial growth in Euclidean geometry.
+path: /technology/mathematics/why-hyperbolic-geometry
+toc:
+  - id: growth
+    label: Area and perimeter growth
+  - id: trees
+    label: Trees and branching
+  - id: engineering
+    label: Engineering takeaway
+---
+
+import TechFigure from '../../../components/TechFigure.astro'
+
+# Why hyperbolic geometry?
+
+Hierarchies — file trees, taxonomies, org charts — add children faster than a flat map can place them without overlap. Hyperbolic geometry allocates **exponentially** more room near the boundary of a bounded disk than Euclidean geometry does in a disk of the same visual radius.
+
+<TechFigure
+  kind="euclidean-vs-hyperbolic-growth"
+  caption="Animated comparison (disabled under prefers-reduced-motion): Euclidean perimeter grows linearly in radius; hyperbolic perimeter grows like sinh ρ."
+/>
+
+<h2 id="growth">Area and perimeter growth</h2>
+
+In the Euclidean plane $\mathbb{E}^2$, a disk of radius $r$ has area $A = \pi r^2$ and circumference $L = 2\pi r$ — polynomial growth.
+
+In the hyperbolic plane $\mathbb{H}^2$ (curvature $K = -1$), a hyperbolic circle of radius $\rho$ has area and length
+
+$$
+A(\rho) = 4\pi\sinh^2\frac{\rho}{2}, \qquad L(\rho) = 2\pi\sinh\rho.
+$$
+
+As $\rho$ increases, $L(\rho)$ and $A(\rho)$ grow **exponentially** in $\rho$. That is why hyperbolic space is the standard geometric metaphor for exponentially branching structures: a fixed drawing canvas can host far more “levels” near the boundary than a Euclidean disk of the same pixel radius.
+
+This article summarizes classical material (see the [history page](/technology/history)); Digitilius Poincaré does not claim novelty for these formulas.
+
+<h2 id="trees">Trees and branching</h2>
+
+A (finite) tree with bounded degree and depth $d$ has on the order of $b^d$ leaves for branching factor $b$. Embedding such a tree in $\mathbb{E}^2$ with uniform edge length forces rapid overlap. In $\mathbb{H}^2$, hyperbolic trees — used in layout engines including Bergé / `d3-hypertree` — spread descendants toward the boundary while keeping center-to-descendant graph distance meaningful.
+
+The library uses hyperbolic **layout**, not a proof that your arbitrary application graph is a tree. Cycles and dense regions are handled via spanning-tree projection and overlay edges ([trees & graphs article](/technology/mathematics/trees-graphs-hyperbolic-space)).
+
+<h2 id="engineering">Engineering takeaway</h2>
+
+Digitilius Poincaré uses the Poincaré disk model because it is **conformal** (angles preserved) and because established focus+context navigation on hyperbolic trees is implemented in the vendored hypertree engine. Your integration still supplies a full graph; the mathematics here explains why hyperbolic coordinates are a productive choice for focus+context — not a certificate that every graph is hyperbolic in the Gromov sense.

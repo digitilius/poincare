@@ -1,0 +1,18 @@
+{
+  "nodes": [
+    { "id": "hub", "label": "Session hub" },
+    { "id": "branch-a", "label": "Branch A" },
+    { "id": "branch-b", "label": "Branch B" },
+    { "id": "leaf-c", "label": "Leaf C" },
+    { "id": "leaf-d", "label": "Leaf D" },
+    { "id": "cycle-node", "label": "Cycle vertex" }
+  ],
+  "edges": [
+    { "id": "t1", "source": "hub", "target": "branch-a", "directed": false, "relation": "hierarchy" },
+    { "id": "t2", "source": "hub", "target": "branch-b", "directed": false, "relation": "hierarchy" },
+    { "id": "t3", "source": "branch-a", "target": "leaf-c", "directed": false, "relation": "hierarchy" },
+    { "id": "t4", "source": "branch-b", "target": "leaf-d", "directed": false, "relation": "hierarchy" },
+    { "id": "t5", "source": "leaf-c", "target": "cycle-node", "directed": false, "relation": "hierarchy" },
+    { "id": "c1", "source": "leaf-d", "target": "cycle-node", "directed": false, "relation": "cycle" }
+  ]
+}

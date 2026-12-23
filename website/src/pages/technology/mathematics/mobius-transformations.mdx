@@ -1,0 +1,44 @@
+---
+layout: ../../../layouts/TechnologyArticleLayout.astro
+title: Möbius transformations
+description: Disk automorphisms that translate hyperbolic focus and power the interactive Digitilius Poincaré brand mark.
+path: /technology/mathematics/mobius-transformations
+toc:
+  - id: automorphisms
+    label: Disk automorphisms
+  - id: focus
+    label: Focus translation
+  - id: demo
+    label: Interactive demo
+---
+
+import TechFigure from '../../../components/TechFigure.astro'
+
+# Möbius transformations
+
+Orientation-preserving isometries of $\mathbb{D}$ are Möbius transformations fixing $\mathbb{D}$. A common parameterization uses $w \in \mathbb{D}$ and
+
+$$
+f_w(z) = \frac{z + w}{1 + \bar{w}\,z}.
+$$
+
+For $|w| < 1$, $f_w$ maps $\mathbb{D}$ onto itself, fixes no interior point unless $w = 0$, and acts as hyperbolic translation toward $w$.
+
+<h2 id="automorphisms">Disk automorphisms</h2>
+
+The map $f_w$ is a composition of hyperbolic rotations and translations. It preserves the hyperbolic metric and sends geodesics to geodesics — the basis of “move the layout instead of redrawing the graph from scratch” in focus+context viewers.
+
+On the website brand demo, the control parameter $w$ is clamped so $|w| \le 0.3$ (`interactive-logo.ts`), keeping the transformed logo comfortably inside the visible disk.
+
+<h2 id="focus">Focus translation</h2>
+
+In Digitilius Poincaré, changing focus ultimately drives the hypertree engine’s `gotoNode` navigation so the chosen graph id approaches the visual center. Semantically, that motion is the same family of disk reparameterizations studied since Poincaré’s model (1882). The **library** exposes stable graph ids and events; it does not ask integrators to supply Möbius parameters directly.
+
+<h2 id="demo">Interactive demo</h2>
+
+<TechFigure
+  kind="mobius-logo"
+  logoHint="Pointer and arrow keys drive the disk automorphism on the brand path; Escape returns to center."
+/>
+
+The animation applies $f_w$ to vertices sampled from the exported SVG path — an engineering visualization. It is not a mathematical proof about tessellation regularity (see [hyperbolic tessellations](/technology/mathematics/hyperbolic-tessellations)).

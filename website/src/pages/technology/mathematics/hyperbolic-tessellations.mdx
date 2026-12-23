@@ -1,0 +1,40 @@
+---
+layout: ../../../layouts/TechnologyArticleLayout.astro
+title: Hyperbolic tessellations
+description: Regular {p, q} tilings of the hyperbolic plane and the Digitilius Poincaré brand mark as a visual motif.
+path: /technology/mathematics/hyperbolic-tessellations
+toc:
+  - id: regular-tilings
+    label: 'Regular {p, q} tilings'
+  - id: brand-mark
+    label: Brand mark
+---
+
+import TechFigure from '../../../components/TechFigure.astro'
+
+# Hyperbolic tessellations
+
+A **regular tiling** $\{p, q\}$ has $p$-gons meeting $q$ at each vertex. In $\mathbb{H}^2$, such tilings exist when
+
+$$
+\frac{1}{p} + \frac{1}{q} < \frac{1}{2}.
+$$
+
+Examples include $\{7, 3\}$ (heptagons, three per vertex) and $\{5, 4\}$ — the family behind M. C. Escher’s *Circle Limit* prints (1958–1960), after correspondence with H. S. M. Coxeter.
+
+<h2 id="regular-tilings">Regular $\{p, q\}$ tilings</h2>
+
+Hyperbolic tessellations are a standard way to visualize negative curvature: tiles shrink toward the boundary in the Poincaré model while retaining equal hyperbolic area. Coxeter’s symmetry groups and Escher’s artworks are primary references on the [history page](/technology/history).
+
+Digitilius Poincaré does **not** claim to add new results about tessellation theory.
+
+<h2 id="brand-mark">Brand mark</h2>
+
+<TechFigure
+  kind="tessellation-logo"
+  logoHint="The Digitilius Poincaré logo path is animated inside the Poincaré disk — a visual motif inspired by hyperbolic tessellation art."
+/>
+
+The Digitilius Poincaré logomark is a **visual motif** inspired by hyperbolic tessellation artwork (including Escher–Coxeter aesthetics). The supplied SVG path is engineered for brand recognition and the interactive automorphism demo.
+
+**Analytic exactness** of that path as a regular $\{p, q\}$ tessellation — specific $p$, $q$, edge lengths, and symmetry group — has **not** been verified in this repository. Treat the mark as design informed by hyperbolic art, not as a certified mathematical fundamental domain.
