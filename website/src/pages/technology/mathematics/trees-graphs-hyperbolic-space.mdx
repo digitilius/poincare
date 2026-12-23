@@ -28,7 +28,7 @@ Focus+context navigation prioritizes preserving **graph** neighborhoods around t
 
 <h2 id="cycles">Cycles and overlay edges</h2>
 
-The adapter builds `buildPersistentSpanningTree` via BFS from the session tree root. Tree edges feed `d3-hypertree`; remaining edges render in `createGraphEdgeLayer` when `view.edges` allows.
+The adapter builds `buildPersistentSpanningTree` via BFS from the session tree root. Tree edges feed `d3-hypertree`; `createGraphEdgeLayer` draws every edge returned by `filterEdges` (tree edges, non-tree chords, and focus-filtered sets depending on `view.edges`).
 
 <figure class="tech-figure tech-demo-panel" data-tech-illustration-ready="pending">
   <PoincareEmbed

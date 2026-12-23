@@ -105,8 +105,8 @@ const toc = [
       </li>
     </ul>
     <p>
-      <code>c-fallback</code> returns when the target is absent from <code>loadedVertexSet</code> or goto cannot resolve the
-      node index.
+      <code>c-fallback</code> returns when the target is absent from <code>loadedVertexSet</code>, when
+      <code>runGotoOnly</code> fails to resolve the layout node, or when goto cannot resolve the node index.
     </p>
   </section>
 
@@ -114,8 +114,11 @@ const toc = [
     <h2>Numerical clamps present in src/</h2>
     <p>The following constants are implemented today — do not assume additional stabilizers beyond these without reading the code.</p>
     <ul>
-      <li><code>diskRadiusFromNodeCache</code> caps polar radius at <strong>0.999999</strong> (`src/style/metrics.ts`).</li>
-      <li><code>hyperbolicRadiusFromDisk</code> clamps disk radius to <strong>0.9999</strong> before <code>atanh</code>.</li>
+      <li>
+        <code>diskRadiusFromCache</code> caps polar radius at <strong>0.999999</strong> (see
+        <code>src/style/metrics.ts</code>).
+      </li>
+      <li><code>hyperbolicDistanceFromRadius</code> clamps disk radius to <strong>0.9999</strong> before <code>atanh</code>.</li>
       <li>
         Interactive logo demo clamps automorphism parameter to <strong>|w| ≤ 0.3</strong> on the website only (
         <code>website/src/scripts/interactive-logo.ts</code>).
@@ -127,9 +130,9 @@ const toc = [
   <section class="api-section" id="visibility">
     <h2>Visibility, hubs, and styling pipeline</h2>
     <p>
-      <code>view.nodes: 'culled'</code> (default) relies on hypertree culling; <code>'all'</code> patches the nodes layer to
-      <code>show: 'all'</code>. Neighborhood reports mark <code>geometrically-culled</code> neighbors when they are not shown in
-      view.
+      <code>DEFAULT_VIEW_OPTIONS.nodes</code> is <code>'all'</code>, which patches the hypertree nodes layer to
+      <code>show: 'all'</code>. Opt-in <code>view.nodes: 'culled'</code> relies on hypertree culling. Neighborhood reports mark
+      <code>geometrically-culled</code> neighbors when they are not shown in view.
     </p>
     <p>
       <code>view.labels: 'priority'</code> enables weighted label filters with quotas from

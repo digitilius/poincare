@@ -68,6 +68,14 @@ test.describe('Technology routes', () => {
     await page.goto('/technology/mathematics/poincare-disk-model')
     await expect(page.locator('[data-tech-illustration-ready="true"]').first()).toBeVisible({ timeout: 10_000 })
 
+    await page.goto('/technology/mathematics/models-of-hyperbolic-space')
+    const modelsCanvas = page.locator('[data-testid="tech-illustration-hyperbolic-models"] canvas')
+    await expect(modelsCanvas).toBeVisible()
+    const box = await modelsCanvas.boundingBox()
+    expect(box).toBeTruthy()
+    await modelsCanvas.click({ position: { x: box!.width * 0.28, y: box!.height * 0.32 } })
+    await expect(page.locator('[data-tech-illustration-ready="true"]')).toBeVisible()
+
     await page.goto('/technology/mathematics/mobius-transformations')
     await expect(page.locator('[data-interactive-logo] canvas')).toBeVisible()
 
@@ -119,7 +127,11 @@ test.describe('Technology routes', () => {
     expect(darkDiff!).toBeGreaterThan(30)
   })
 
-  test('technology .astro prose avoids raw markdown backticks', () => {
+  test('technology pages render without literal backticks in main prose', async ({ page }) => {
+    await page.goto('/technology/algorithms')
+    const text = await page.locator('.docs-content').first().innerText()
+    expect(text.includes('`')).toBe(false)
+
     const root = resolve(import.meta.dirname, '../../src/pages/technology')
     const files = walkAstro(root)
     const offenders: string[] = []
@@ -132,7 +144,6 @@ test.describe('Technology routes', () => {
           continue
         }
         if (inFrontmatter) continue
-        if (line.includes('<') && line.includes('>')) continue
         if (line.includes('`')) offenders.push(`${file}: ${line.trim()}`)
       }
     }

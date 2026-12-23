@@ -279,95 +279,188 @@ function r2fix(x: number, y: number) {
   return x * x + y * y
 }
 
-function hyperboloidFromPoincare(x: number, y: number): [number, number] {
+function mobiusApply(z: [number, number], w: [number, number]): [number, number] {
+  const [x, y] = z
+  const [u, v] = w
+  const nr = x + u
+  const ni = y + v
+  const dr = 1 + u * x + v * y
+  const di = v * x - u * y
+  const den2 = dr * dr + di * di
+  if (den2 < 1e-12) return [0, 0]
+  return [(nr * dr + ni * di) / den2, (ni * dr - nr * di) / den2]
+}
+
+function hyperboloidXYZ(x: number, y: number): [number, number, number] {
   const r2 = Math.min(r2fix(x, y), 0.999999)
   const denom = 1 - r2
-  const X = (2 * x) / denom
-  const Y = (2 * y) / denom
-  const Z = (1 + r2) / denom
-  const norm = Math.sqrt(X * X + Y * Y + Z * Z)
-  const lat = Math.acos(Z / norm)
-  const lon = Math.atan2(Y, X)
-  return [lon, lat]
+  return [(2 * x) / denom, (2 * y) / denom, (1 + r2) / denom]
 }
+
+const BASE_TRIANGLE: [number, number][] = [
+  [0.02, 0.02],
+  [0.38, 0.06],
+  [0.1, 0.32],
+]
 
 function mountModels(canvas: HTMLCanvasElement): TechIllustrationHandle {
   const W = 640
-  const H = 360
+  const H = 440
   const ctx = applyDpi(canvas, W, H)
   if (!ctx) return { destroy() {} }
 
-  const triangle: [number, number][] = [
-    [0, 0],
-    [0.42, 0.05],
-    [0.12, 0.38],
-  ]
+  let shift: [number, number] = [0.12, 0.06]
+  let dragging = false
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-  const drawPanel = (
-    x0: number,
-    y0: number,
-    pw: number,
-    ph: number,
-    title: string,
-    map: (x: number, y: number) => [number, number],
-    project: (u: number, v: number, px: number, py: number, R: number) => [number, number],
-  ) => {
+  const layout = () => {
+    const pad = 14
+    const top = 34
+    const bottom = 26
+    const gridH = H - top - bottom
+    const cellW = (W - pad * 3) / 2
+    const cellH = (gridH - pad) / 2
+    return {
+      poincare: { x: pad, y: top, w: cellW, h: cellH },
+      klein: { x: pad * 2 + cellW, y: top, w: cellW, h: cellH },
+      upper: { x: pad, y: top + cellH + pad, w: cellW, h: cellH },
+      hyper: { x: pad * 2 + cellW, y: top + cellH + pad, w: cellW, h: cellH },
+    }
+  }
+
+  const diskRadius = (panel: { w: number; h: number }) => Math.min(panel.w, panel.h) * 0.38
+
+  const shiftedTriangle = (): [number, number][] => BASE_TRIANGLE.map((p) => mobiusApply(p, shift))
+
+  const drawTriangle = (pts: [number, number][], map: (x: number, y: number) => [number, number], toPx: (u: number, v: number) => [number, number]) => {
     const c = readThemeColors()
-    const cx = x0 + pw / 2
-    const cy = y0 + ph / 2 + 8
-    const R = Math.min(pw, ph) * 0.36
-    ctx.fillStyle = c.muted
-    ctx.font = '11px system-ui, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText(title, x0 + pw / 2, y0 + 14)
-
-    ctx.strokeStyle = c.border
-    ctx.beginPath()
-    ctx.rect(x0 + 8, y0 + 22, pw - 16, ph - 30)
-    ctx.stroke()
-
-    ctx.strokeStyle = c.disk
-    ctx.beginPath()
-    ctx.arc(cx, cy, R, 0, 2 * Math.PI)
-    ctx.stroke()
-
     ctx.strokeStyle = c.accent
-    ctx.lineWidth = 1.5
+    ctx.fillStyle = c.accent
+    ctx.globalAlpha = 0.12
     ctx.beginPath()
-    for (let i = 0; i < triangle.length; i++) {
-      const [x, y] = triangle[i]
-      const [u, v] = map(x, y)
-      const [px, py] = project(u, v, cx, cy, R)
+    for (let i = 0; i < pts.length; i++) {
+      const [u, v] = map(pts[i][0], pts[i][1])
+      const [px, py] = toPx(u, v)
       if (i === 0) ctx.moveTo(px, py)
       else ctx.lineTo(px, py)
     }
     ctx.closePath()
+    ctx.fill()
+    ctx.globalAlpha = 1
+    ctx.lineWidth = 1.75
     ctx.stroke()
     ctx.lineWidth = 1
   }
 
   const draw = () => {
     const c = readThemeColors()
+    const panels = layout()
+    const tri = shiftedTriangle()
     ctx.clearRect(0, 0, W, H)
     ctx.fillStyle = c.surface
     ctx.fillRect(0, 0, W, H)
 
-    const pw = W / 4 - 4
-    const ph = H - 40
-    const y0 = 28
-    drawPanel(4, y0, pw, ph, 'Poincaré 𝔻', (x, y) => [x, y], (u, v, cx, cy, R) => [cx + u * R, cy + v * R])
-    drawPanel(4 + pw, y0, pw, ph, 'Klein', (x, y) => kleinFromPoincare(x, y), (u, v, cx, cy, R) => [
-      cx + u * R * 0.95,
-      cy + v * R * 0.95,
-    ])
-    drawPanel(4 + 2 * pw, y0, pw, ph, 'Upper ℍ', (x, y) => upperHalfFromPoincare(x, y), (u, v, cx, cy, R) => {
-      const scale = R * 0.45
-      return [cx + u * scale, cy + 30 - v * scale * 2]
+    const label = (panel: { x: number; y: number; w: number }, text: string) => {
+      ctx.fillStyle = c.muted
+      ctx.font = '11px system-ui, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText(text, panel.x + panel.w / 2, panel.y - 6)
+    }
+
+    const frame = (panel: { x: number; y: number; w: number; h: number }) => {
+      ctx.strokeStyle = c.border
+      ctx.beginPath()
+      ctx.rect(panel.x + 4, panel.y + 4, panel.w - 8, panel.h - 8)
+      ctx.stroke()
+    }
+
+    // Poincaré 𝔻
+    const p = panels.poincare
+    frame(p)
+    label(p, 'Poincaré 𝔻')
+    const pcx = p.x + p.w / 2
+    const pcy = p.y + p.h / 2 + 4
+    const pR = diskRadius(p)
+    ctx.fillStyle = c.disk
+    ctx.globalAlpha = 0.1
+    ctx.beginPath()
+    ctx.arc(pcx, pcy, pR, 0, 2 * Math.PI)
+    ctx.fill()
+    ctx.globalAlpha = 1
+    ctx.strokeStyle = c.disk
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(pcx, pcy, pR, 0, 2 * Math.PI)
+    ctx.stroke()
+    ctx.lineWidth = 1
+    drawTriangle(tri, (x, y) => [x, y], (u, v) => [pcx + u * pR, pcy + v * pR])
+    ctx.fillStyle = c.muted
+    ctx.font = '10px system-ui, sans-serif'
+    ctx.fillText('drag / click to shift', pcx, p.y + p.h - 10)
+
+    // Klein
+    const k = panels.klein
+    frame(k)
+    label(k, 'Beltrami–Klein 𝔻')
+    const kcx = k.x + k.w / 2
+    const kcy = k.y + k.h / 2 + 4
+    const kR = diskRadius(k)
+    ctx.strokeStyle = c.disk
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(kcx, kcy, kR, 0, 2 * Math.PI)
+    ctx.stroke()
+    ctx.lineWidth = 1
+    drawTriangle(tri, kleinFromPoincare, (u, v) => [kcx + u * kR, kcy + v * kR])
+
+    // Upper half-plane
+    const u = panels.upper
+    frame(u)
+    label(u, 'Upper half-plane ℍ')
+    const ucx = u.x + u.w / 2
+    const axisY = u.y + u.h - 28
+    const scaleU = u.w * 0.22
+    const scaleV = u.h * 0.38
+    ctx.strokeStyle = c.disk
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(u.x + 16, axisY)
+    ctx.lineTo(u.x + u.w - 16, axisY)
+    ctx.stroke()
+    ctx.fillStyle = c.muted
+    ctx.font = '9px system-ui, sans-serif'
+    ctx.textAlign = 'right'
+    ctx.fillText('Im(z)=0', u.x + u.w - 18, axisY + 12)
+    ctx.textAlign = 'center'
+    drawTriangle(tri, upperHalfFromPoincare, (uu, vv) => {
+      if (vv <= 0) return [ucx, axisY]
+      return [ucx + uu * scaleU, axisY - vv * scaleV]
     })
-    drawPanel(4 + 3 * pw, y0, pw, ph, 'Hyperboloid', (x, y) => hyperboloidFromPoincare(x, y), (lon, lat, cx, cy, R) => [
-      cx + Math.cos(lon) * Math.sin(lat) * R * 0.9,
-      cy + Math.sin(lon) * Math.sin(lat) * R * 0.9,
-    ])
+
+    // Hyperboloid sheet (projected silhouette + triangle)
+    const h = panels.hyper
+    frame(h)
+    label(h, 'Hyperboloid 𝔹²')
+    const hcx = h.x + h.w / 2
+    const hcy = h.y + h.h / 2 + 6
+    const hs = Math.min(h.w, h.h) * 0.22
+    ctx.strokeStyle = c.geodesic
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    for (let t = -2.6; t <= 2.6; t += 0.08) {
+      const X = Math.sinh(t)
+      const Z = Math.cosh(t)
+      const px = hcx + X * hs
+      const py = hcy - (Z - 1) * hs * 0.55
+      if (t === -2.6) ctx.moveTo(px, py)
+      else ctx.lineTo(px, py)
+    }
+    ctx.stroke()
+    ctx.lineWidth = 1
+    drawTriangle(tri, (x, y) => [x, y], (x, y) => {
+      const [X, Y, Z] = hyperboloidXYZ(x, y)
+      return [hcx + X * hs * 0.45, hcy - (Z - 1) * hs * 0.45 - Y * hs * 0.35]
+    })
 
     ctx.fillStyle = c.muted
     ctx.font = '12px system-ui, sans-serif'
@@ -375,12 +468,92 @@ function mountModels(canvas: HTMLCanvasElement): TechIllustrationHandle {
     ctx.fillText('Explanatory comparison — not Digitilius Poincaré renderer modes', W / 2, H - 8)
   }
 
+  const pickPoincareDisk = (px: number, py: number): [number, number] | null => {
+    const panels = layout()
+    const panel = panels.poincare
+    if (px < panel.x || px > panel.x + panel.w || py < panel.y || py > panel.y + panel.h) return null
+    const pcx = panel.x + panel.w / 2
+    const pcy = panel.y + panel.h / 2 + 4
+    const pR = diskRadius(panel)
+    let dx = (px - pcx) / pR
+    let dy = (py - pcy) / pR
+    const m = Math.hypot(dx, dy)
+    if (m > 0.92) {
+      dx *= 0.92 / m
+      dy *= 0.92 / m
+    }
+    return [0.42 * dx, 0.42 * dy]
+  }
+
+  const setShift = (next: [number, number]) => {
+    let [u, v] = next
+    const m = Math.hypot(u, v)
+    if (m > 0.42) {
+      u *= 0.42 / m
+      v *= 0.42 / m
+    }
+    shift = [u, v]
+    draw()
+  }
+
+  const onPointerDown = (ev: PointerEvent) => {
+    const rect = canvas.getBoundingClientRect()
+    const px = ((ev.clientX - rect.left) / rect.width) * W
+    const py = ((ev.clientY - rect.top) / rect.height) * H
+    const w = pickPoincareDisk(px, py)
+    if (!w) return
+    dragging = true
+    canvas.setPointerCapture(ev.pointerId)
+    setShift(w)
+  }
+
+  const onPointerMove = (ev: PointerEvent) => {
+    if (!dragging) return
+    const rect = canvas.getBoundingClientRect()
+    const px = ((ev.clientX - rect.left) / rect.width) * W
+    const py = ((ev.clientY - rect.top) / rect.height) * H
+    const w = pickPoincareDisk(px, py)
+    if (w) setShift(w)
+  }
+
+  const onPointerUp = () => {
+    dragging = false
+  }
+
+  const onKeyDown = (ev: KeyboardEvent) => {
+    const step = reduced.matches ? 0.1 : 0.06
+    const keys: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+      Escape: [0, 0],
+    }
+    const d = keys[ev.key]
+    if (!d) return
+    ev.preventDefault()
+    if (ev.key === 'Escape') setShift([0, 0])
+    else setShift([shift[0] + d[0], shift[1] + d[1]])
+  }
+
   window.addEventListener('poincare-site-theme', draw)
+  reduced.addEventListener('change', draw)
+  canvas.addEventListener('pointerdown', onPointerDown)
+  canvas.addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointerup', onPointerUp)
+  canvas.addEventListener('pointercancel', onPointerUp)
+  canvas.addEventListener('keydown', onKeyDown)
   draw()
 
   return {
     destroy() {
       window.removeEventListener('poincare-site-theme', draw)
+      reduced.removeEventListener('change', draw)
+      canvas.removeEventListener('pointerdown', onPointerDown)
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointerup', onPointerUp)
+      canvas.removeEventListener('pointercancel', onPointerUp)
+      canvas.removeEventListener('keydown', onKeyDown)
     },
   }
 }

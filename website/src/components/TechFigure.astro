@@ -10,9 +10,10 @@ export interface Props {
     | 'hyperbolic-models'
   caption?: string
   logoHint?: string
+  canvasHeight?: number
 }
 
-const { kind, caption, logoHint } = Astro.props
+const { kind, caption, logoHint, canvasHeight = kind === 'hyperbolic-models' ? 440 : 360 } = Astro.props
 ---
 
 <figure class="tech-figure" data-tech-figure={kind} data-testid={`tech-illustration-${kind}`}>
@@ -24,7 +25,7 @@ const { kind, caption, logoHint } = Astro.props
         <canvas
           data-tech-canvas
           width="640"
-          height="360"
+          height={canvasHeight}
           aria-label={caption ?? 'Technology illustration'}
           tabindex="0"></canvas>
       </div>
