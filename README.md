@@ -32,13 +32,13 @@ npm run ci             # typecheck + build + unit + browser + pack:smoke
 
 | Export | Role |
 |--------|------|
-| `PoincareViewer` | Viewer: navigation, `setOptions`, selection, **styling** (`setTheme`, `setStyle`, `updateStyle`, `resetStyle`, `exportStyle` / `importStyle`, `setNodeStyle`, `setEdgeStyle`, `registerNodeRenderer`, …), `getDiagnostics`, events |
+| `PoincareViewer` | Viewer: navigation, hyperbolic **scale** (`getScale`, `getScaleBounds`, `setScale`, `resetScale`, `scaleChanged`), `setOptions`, selection, **styling** (`setTheme`, `setStyle`, `updateStyle`, `resetStyle`, `exportStyle` / `importStyle`, `setNodeStyle`, `setEdgeStyle`, `registerNodeRenderer`, …), `getDiagnostics`, events |
 | `DEFAULT_VIEW_OPTIONS` | Default `PoincareViewOptions` object |
 | `validateGraph` | Normalize / validate `PoincareGraphInput` |
 | `sanitizeImageUrl` | Safe `data:` / `https:` image URLs for node `image` style |
 | `PoincareError` | Typed errors (`FOCUS_HIDDEN_HUB`, `DESTROYED`, `SESSION_ROOT_FILTERED`, …) |
 
-Types: `PoincareGraphInput`, `PoincareViewOptions`, `PoincareStyleInput`, `PoincareThemeName`, `NodeShape`, `NodeRenderer`, `SemanticZoomStyle`, `PoincareDiagnostics` (includes `styleEpoch`, `theme`), styling context types.
+Types: `PoincareGraphInput`, `PoincareViewOptions`, `PoincareScaleBounds`, `PoincareScaleOptions`, `PoincareStyleInput`, `PoincareThemeName`, `NodeShape`, `NodeRenderer`, `SemanticZoomStyle`, `PoincareDiagnostics` (includes `styleEpoch`, `theme`), styling context types.
 
 Themes: `classic`, `light`, `dark`, `minimal`. Node shapes: `circle`, `square`, `diamond`, `triangle`, `rounded-rect`.
 
@@ -72,6 +72,12 @@ viewer.setNodeStyle((node, ctx) => (ctx.degree > 10 ? { strokeWidth: 2 } : {}))
 viewer.updateStyle({ edges: { arrowEnd: true } })
 const result = await viewer.focus('other-id') // PoincareFocusResult | mechanism c-goto / c-rebuild
 await viewer.setOptions({ labels: 'off', hubs: 'show' })
+
+viewer.on('scaleChanged', ({ scale, min, max }) => console.log(scale, min, max))
+await viewer.setScale(viewer.getScale() * 1.2, { animate: true })
+await viewer.setScale(viewer.getScaleBounds().initial, { animate: true }) // fit
+viewer.resetScale()
+
 viewer.destroy()
 ```
 

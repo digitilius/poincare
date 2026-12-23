@@ -108,6 +108,16 @@ export interface PoincareFocusResult {
   rebuildCount: number
 }
 
+export interface PoincareScaleBounds {
+  min: number
+  max: number
+  initial: number
+}
+
+export interface PoincareScaleOptions {
+  animate?: boolean
+}
+
 export interface PoincareViewerOptions {
   container: HTMLElement
   graph: PoincareGraphInput
@@ -127,6 +137,7 @@ export type PoincareEventMap = {
   historyChanged: { canBack: boolean; canForward: boolean }
   optionsChanged: PoincareViewOptions
   selectionChange: { selection: PoincareNodeId[] }
+  scaleChanged: { scale: number; min: number; max: number }
   error: { error: Error }
   destroyed: undefined
 }

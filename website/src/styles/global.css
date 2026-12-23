@@ -481,9 +481,70 @@ a:hover {
   gap: var(--space-2);
 }
 
-.demo-shell__stage-wrap {
+.stage-with-scale {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.stage-with-scale__disk {
   position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 12rem;
+}
+
+.demo-shell__stage-wrap.stage-with-scale {
+  min-height: 12rem;
+}
+
+[data-demo-shell]:fullscreen .stage-with-scale {
+  gap: var(--space-3);
+}
+
+.poincare-scale-slider {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+}
+
+.poincare-scale-slider__btn {
+  font: inherit;
+  line-height: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.poincare-scale-slider__btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.poincare-scale-slider__btn--reset {
+  font-size: 1.1rem;
+}
+
+.poincare-scale-slider__range {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 2rem;
+  height: 8.5rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
 }
 
 .demo-shell__loading {
@@ -566,7 +627,7 @@ a:hover {
 
 @media (min-width: 64rem) {
   .playground__layout {
-    grid-template-columns: minmax(16rem, 22rem) minmax(28rem, 1fr) minmax(14rem, 20rem);
+    grid-template-columns: minmax(15rem, 20rem) minmax(33rem, 1fr) minmax(13rem, 18rem);
     align-items: start;
   }
 }
@@ -639,11 +700,12 @@ a:hover {
   margin-top: var(--space-2);
 }
 
-.playground__stage-wrap {
-  position: relative;
+.playground__stage-wrap.stage-with-scale {
   min-height: 24rem;
-  width: 100%;
-  min-width: 28rem;
+}
+
+.playground__stage-wrap .stage-with-scale__disk {
+  min-height: 24rem;
 }
 
 .playground__stage {

@@ -180,10 +180,12 @@ import { PLAYGROUND_PRESETS } from '../lib/playground-presets'
           </div>
         </div>
 
-        <div class="playground__stage-wrap" data-stage-wrap>
-          <span class="demo-shell__loading" data-loading>Loading graph…</span>
-          <div class="playground__stage demo-shell__stage poincare-panel__stage" data-stage hidden></div>
-          <p class="demo-shell__error" data-viewer-error hidden role="alert"></p>
+        <div class="stage-with-scale playground__stage-wrap" data-stage-wrap>
+          <div class="stage-with-scale__disk" data-stage-disk>
+            <span class="demo-shell__loading" data-loading>Loading graph…</span>
+            <div class="playground__stage demo-shell__stage poincare-panel__stage" data-stage hidden></div>
+            <p class="demo-shell__error" data-viewer-error hidden role="alert"></p>
+          </div>
         </div>
         <p class="playground__status" data-status role="status">Preparing playground…</p>
       </div>

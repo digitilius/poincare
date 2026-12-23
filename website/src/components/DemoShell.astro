@@ -57,11 +57,13 @@ const meta = demo.meta
         </div>
       </div>
 
-      <div class="demo-shell__stage-wrap" data-stage-wrap>
-        <span class="demo-shell__loading" data-loading>Loading dataset…</span>
-        <div class="demo-shell__stage poincare-panel__stage" data-stage hidden></div>
-        <p class="demo-shell__error" data-error hidden role="alert"></p>
-        <p class="demo-shell__filter-hint" data-filter-hint hidden role="status"></p>
+      <div class="stage-with-scale demo-shell__stage-wrap" data-stage-wrap>
+        <div class="stage-with-scale__disk" data-stage-disk>
+          <span class="demo-shell__loading" data-loading>Loading dataset…</span>
+          <div class="demo-shell__stage poincare-panel__stage" data-stage hidden></div>
+          <p class="demo-shell__error" data-error hidden role="alert"></p>
+          <p class="demo-shell__filter-hint" data-filter-hint hidden role="status"></p>
+        </div>
       </div>
 
       <div class="demo-shell__demo-controls" data-demo-controls>

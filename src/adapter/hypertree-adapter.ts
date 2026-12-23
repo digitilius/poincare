@@ -6,7 +6,8 @@ import {
   canonicalSpanningTreeRoot,
 } from '../graph/spanning-tree.js'
 import type { MountResult } from '../graph/mount.js'
-import type { PoincareMountPolicy, PoincareViewOptions } from '../types.js'
+import type { PoincareMountPolicy, PoincareScaleBounds, PoincareViewOptions } from '../types.js'
+import { PoincareError } from '../errors.js'
 import { createGraphEdgeLayer } from './graph-edge-layer.js'
 import { createNodeShapeLayer } from './node-shape-layer.js'
 import { ensureGraphEdgeMarkers } from './graph-edge-markers.js'
@@ -50,6 +51,9 @@ export interface NavStepResult {
 export type NodeClickHandler = (graphId: string) => void
 export type SelectionToggleHandler = (graphId: string) => void
 export type StyleErrorHandler = (error: Error) => void
+export type ScaleChangedHandler = (payload: { scale: number; min: number; max: number }) => void
+
+const SCALE_PIN_EPS = 1e-6
 
 export class HypertreeAdapter {
   readonly parent: HTMLElement
@@ -95,6 +99,9 @@ export class HypertreeAdapter {
   private readonly nodeStyleContextById = new Map<string, NodeStyleContext>()
   private readonly rendererErrorDeduper = new RendererErrorDeduper()
   private lastLabelAreaMax: number | null = null
+  private pinnedScale: number | null = null
+  private suppressScalePinTracking = false
+  private onScaleChanged?: ScaleChangedHandler
   private readonly handleRendererError: RendererErrorHandler = (phase, error, info) => {
     if (
       !this.rendererErrorDeduper.shouldEmit(
@@ -449,6 +456,87 @@ export class HypertreeAdapter {
     layers?.labels?.update?.style?.()
   }
 
+  setScaleChangeHandler(handler: ScaleChangedHandler | undefined): void {
+    this.onScaleChanged = handler
+  }
+
+  clearPinnedScale(): void {
+    this.pinnedScale = null
+  }
+
+  private emitScaleChanged(λ: number, min: number, max: number, trackPin = true): void {
+    if (trackPin && !this.suppressScalePinTracking && this.ht) {
+      if (Math.abs(λ - this.ht.initλ) <= SCALE_PIN_EPS) {
+        this.pinnedScale = null
+      } else {
+        this.pinnedScale = λ
+      }
+    }
+    this.onScaleChanged?.({ scale: λ, min, max })
+  }
+
+  getScale(): number {
+    const ht = this.ht as { state?: { transformation?: { state?: { λ?: number } } } } | undefined
+    const λ = ht?.state?.transformation?.state?.λ
+    if (typeof λ !== 'number') throw new PoincareError('DESTROYED')
+    return λ
+  }
+
+  getScaleBounds(): PoincareScaleBounds {
+    if (!this.ht) throw new PoincareError('DESTROYED')
+    const ht = this.ht as { zoomBounds: [number, number]; initλ: number }
+    const [min, max] = ht.zoomBounds
+    return { min, max, initial: ht.initλ }
+  }
+
+  assertFiniteScale(scale: number): number {
+    if (!Number.isFinite(scale)) throw new PoincareError('INVALID_SCALE', 'Non-finite hyperbolic scale')
+    return scale
+  }
+
+  applyScaleImmediate(scale: number, pin = true): void {
+    if (!this.ht) throw new PoincareError('DESTROYED')
+    const ht = this.ht as {
+      stopAnimation?: () => void
+      clampλ: (λ: number) => number
+      state: { transformation: { onDragλ: (λ: number) => void; cache: { centerNode?: unknown } } }
+      updateLayoutPath_: (n: unknown) => void
+      update?: { transformation?: () => void }
+    }
+    ht.stopAnimation?.()
+    const clamped = ht.clampλ(this.assertFiniteScale(scale))
+    if (pin) this.pinnedScale = clamped
+    const t = ht.state.transformation
+    t.onDragλ(clamped)
+    const center = t.cache.centerNode
+    if (center) ht.updateLayoutPath_(center)
+    ht.update?.transformation?.()
+    this.syncGraphEdges()
+    this.scheduleStyleRefresh()
+  }
+
+  async applyScaleAnimated(scale: number, pin = true): Promise<void> {
+    if (!this.ht) throw new PoincareError('DESTROYED')
+    const ht = this.ht as {
+      stopAnimation?: () => void
+      clampλ: (λ: number) => number
+      api: { gotoλ: (λ: number) => Promise<unknown> }
+    }
+    const clamped = ht.clampλ(this.assertFiniteScale(scale))
+    if (pin) this.pinnedScale = clamped
+    ht.stopAnimation?.()
+    await ht.api.gotoλ(clamped)
+    this.syncGraphEdges()
+    this.scheduleStyleRefresh()
+  }
+
+  private applyPinnedScaleIfNeeded(): void {
+    if (this.pinnedScale == null || !this.ht) return
+    const ht = this.ht as { clampλ: (λ: number) => number }
+    const clamped = ht.clampλ(this.pinnedScale)
+    this.applyScaleImmediate(clamped)
+  }
+
   getFocusId(): string {
     return this.currentFocus
   }
@@ -577,6 +665,7 @@ export class HypertreeAdapter {
       await this.runGotoOnly(focusStill)
       this.applySemanticsAndSync(focusStill)
     }
+    this.applyPinnedScaleIfNeeded()
   }
 
   async applyViewOptionChange(prev: PoincareViewOptions, next: PoincareViewOptions): Promise<void> {
@@ -752,6 +841,9 @@ export class HypertreeAdapter {
       navigation: { start: { type: 'fit' as const }, origin: 'center' as const },
       interaction: {
         animation: { duration: anim, far: 'geodesic' as const, speed: null },
+        onZoomChange: (λ: number, zoom: { min: number; max: number }) => {
+          this.emitScaleChanged(λ, zoom.min, zoom.max)
+        },
         highlight: {
           node: this.viewOptions.labels === 'priority' ? ('center' as const) : ('mousehover' as const),
           update: 'live' as const,
@@ -809,19 +901,25 @@ export class HypertreeAdapter {
   }
 
   private async swapModel(): Promise<void> {
-    this.deferGraphEdges = true
-    this.ht.api.clearSelection()
-    await this.ht.api.setModel(this.makeModelPersistent() as never)
-    await this.ht.initPromise
-    this.ht.stopAnimation?.()
-    this.deferGraphEdges = false
-    this.ht.update?.data?.()
-    this.flushView()
-    await waitHypertreeIdle(this.ht)
-    this.rebuildNodeIndex()
-    this.finalizeSvgIds()
-    this.applySemanticsAndSync(this.currentFocus)
-    this.syncGraphEdges()
+    this.suppressScalePinTracking = true
+    try {
+      this.deferGraphEdges = true
+      this.ht.api.clearSelection()
+      await this.ht.api.setModel(this.makeModelPersistent() as never)
+      await this.ht.initPromise
+      this.ht.stopAnimation?.()
+      this.deferGraphEdges = false
+      this.ht.update?.data?.()
+      this.flushView()
+      await waitHypertreeIdle(this.ht)
+      this.rebuildNodeIndex()
+      this.finalizeSvgIds()
+      this.applySemanticsAndSync(this.currentFocus)
+      this.syncGraphEdges()
+      this.applyPinnedScaleIfNeeded()
+    } finally {
+      this.suppressScalePinTracking = false
+    }
   }
 
   private async reloadPersistentModel(rootId: string, countRebuild: boolean): Promise<void> {
