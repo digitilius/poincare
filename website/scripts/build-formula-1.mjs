@@ -290,7 +290,7 @@ export async function buildFormula1Dataset({ zipBuf } = {}) {
 
   for (const driverId of [...keptDrivers].sort()) {
     const d = driverById.get(driverId)
-    const label = (d?.fullName || d?.name || '').trim()
+    const label = (d?.name || '').trim()
     if (!label) throw new Error(`Driver ${driverId} has empty label`)
     const years = driverYears.get(driverId) ?? new Set()
     const yearArr = years.size ? [...years] : []
@@ -311,7 +311,7 @@ export async function buildFormula1Dataset({ zipBuf } = {}) {
 
   for (const cId of [...keptConstructors].sort()) {
     const c = constructorById.get(cId)
-    const label = (c?.fullName || c?.name || '').trim()
+    const label = (c?.name || '').trim()
     if (!label) throw new Error(`Constructor ${cId} has empty label`)
     const bounds = constructorYearBounds.get(cId)
     nodes.push({

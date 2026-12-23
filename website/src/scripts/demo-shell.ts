@@ -4,8 +4,8 @@ import { springEdgeStyle, springNodeStyle } from '../lib/spring-styling'
 import { cladeColor, cladeOf, treeOfLifeBaseStyle } from '../lib/tree-of-life-style'
 import {
   filterFormula1Graph,
-  FORMULA1_ALONSO_FOCUS,
   FORMULA1_FILTER_HINT,
+  pickFormula1Focus,
   type Formula1EraId,
 } from '../lib/formula-1-filter'
 import { formula1EdgeStyle, formula1NodeStyle } from '../lib/formula-1-style'
@@ -171,6 +171,7 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
   let aborted = false
   let initialFocusId = initialFocus
   let themeListener: (() => void) | null = null
+  let viewerOffFns: Array<() => void> = []
   let scaleSlider: { destroy(): void; sync(): void } | null = null
   let scaleUserAdjusted = false
   let preservedScale: number | null = null
@@ -263,7 +264,17 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
     syncHistoryButtons(v)
   }
 
+  const detachViewerListeners = () => {
+    if (themeListener) {
+      window.removeEventListener('poincare-site-theme', themeListener)
+      themeListener = null
+    }
+    for (const off of viewerOffFns) off()
+    viewerOffFns = []
+  }
+
   const teardownViewer = () => {
+    detachViewerListeners()
     scaleSlider?.destroy()
     scaleSlider = null
     if (viewer) {
@@ -276,7 +287,6 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
   const teardown = () => {
     for (const off of offFns) off()
     offFns.length = 0
-    if (themeListener) window.removeEventListener('poincare-site-theme', themeListener)
     teardownViewer()
   }
 
@@ -329,6 +339,8 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
       import('@digitilius/poincare/style.css'),
     ])
     if (aborted) throw new Error('aborted')
+
+    detachViewerListeners()
 
     labelById = new Map(graph.nodes.map((n) => [n.id, n.label]))
     nodeById = new Map(graph.nodes.map((n) => [n.id, n]))
@@ -385,14 +397,15 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
       v.setEdgeStyle(formula1EdgeStyle)
     }
 
-    v.on('focusChanged', () => updateInspector(v))
-    v.on('neighborhoodChanged', () => updateInspector(v))
-    v.on('selectionChange', () => updateInspector(v))
-    v.on('historyChanged', () => syncHistoryButtons(v))
-    v.on('error', ({ error }) => setStatus(`Error: ${error.message}`))
+    viewerOffFns.push(v.on('focusChanged', () => updateInspector(v)))
+    viewerOffFns.push(v.on('neighborhoodChanged', () => updateInspector(v)))
+    viewerOffFns.push(v.on('selectionChange', () => updateInspector(v)))
+    viewerOffFns.push(v.on('historyChanged', () => syncHistoryButtons(v)))
+    viewerOffFns.push(v.on('error', ({ error }) => setStatus(`Error: ${error.message}`)))
 
-    themeListener = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
-    window.addEventListener('poincare-site-theme', themeListener)
+    const onTheme = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
+    themeListener = onTheme
+    window.addEventListener('poincare-site-theme', onTheme)
 
     const { mountScaleSlider } = await import('./scale-slider')
     scaleSlider?.destroy()
@@ -521,11 +534,9 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
           return
         }
         const filtered = filterFormula1Graph(fullGraph!, opts)
-        const focus =
-          filtered.nodes.some((n) => n.id === FORMULA1_ALONSO_FOCUS)
-            ? FORMULA1_ALONSO_FOCUS
-            : (filtered.nodes[0]?.id ?? initialFocusId)
-        const sessionForFilter = resolveSessionRoot(filtered, initialFocusId, focus)
+        const currentFocus = viewer?.getNeighborhood().focusId
+        const focus = pickFormula1Focus(filtered, currentFocus)
+        const sessionForFilter = resolveSessionRoot(filtered, focus, focus)
         await mountGraph(filtered, focus, sessionForFilter)
       }
 

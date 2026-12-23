@@ -49,15 +49,85 @@ function nodeType(node: { metadata?: Record<string, unknown> }): string | undefi
   return node.metadata?.type as string | undefined
 }
 
+export function nodeDegreeInGraph(graph: PoincareGraphInput, nodeId: string): number {
+  let d = 0
+  for (const e of graph.edges) {
+    if (e.source === nodeId || e.target === nodeId) d++
+  }
+  return d
+}
+
+export function largestWeakComponentIds(graph: PoincareGraphInput): Set<string> {
+  const ids = new Set(graph.nodes.map((n) => n.id))
+  const adj = new Map<string, string[]>()
+  for (const id of ids) adj.set(id, [])
+  for (const e of graph.edges) {
+    if (!ids.has(e.source) || !ids.has(e.target)) continue
+    adj.get(e.source)!.push(e.target)
+    adj.get(e.target)!.push(e.source)
+  }
+  let best = new Set<string>()
+  const seen = new Set<string>()
+  for (const start of ids) {
+    if (seen.has(start)) continue
+    const comp = new Set<string>()
+    const stack = [start]
+    while (stack.length) {
+      const u = stack.pop()!
+      if (comp.has(u)) continue
+      comp.add(u)
+      seen.add(u)
+      for (const v of adj.get(u) ?? []) {
+        if (!comp.has(v)) stack.push(v)
+      }
+    }
+    if (comp.size > best.size) best = comp
+  }
+  return best
+}
+
+export const FORMULA1_ALONSO_FOCUS = 'driver:fernando-alonso'
+
+/** Pick a focus node with incident edges in the filtered graph. */
+export function pickFormula1Focus(graph: PoincareGraphInput, currentFocusId?: string): string {
+  const ids = new Set(graph.nodes.map((n) => n.id))
+
+  const ifConnected = (id: string | undefined): string | null => {
+    if (!id || !ids.has(id)) return null
+    return nodeDegreeInGraph(graph, id) > 0 ? id : null
+  }
+
+  const keepCurrent = ifConnected(currentFocusId)
+  if (keepCurrent) return keepCurrent
+
+  const alonso = ifConnected(FORMULA1_ALONSO_FOCUS)
+  if (alonso) return alonso
+
+  const component = largestWeakComponentIds(graph)
+  let bestId = graph.nodes.find((n) => component.has(n.id))?.id ?? graph.nodes[0]?.id ?? FORMULA1_ALONSO_FOCUS
+  let bestDeg = -1
+  for (const n of graph.nodes) {
+    if (!component.has(n.id)) continue
+    const deg = nodeDegreeInGraph(graph, n.id)
+    if (deg > bestDeg) {
+      bestDeg = deg
+      bestId = n.id
+    }
+  }
+  return bestId
+}
+
 export function synthesizeTeammateEdges(
-  graph: PoincareGraphInput,
+  full: PoincareGraphInput,
+  keptDriverIds: Set<string>,
   era: { from: number; to: number } | null,
 ): PoincareEdge[] {
-  const droveFor = graph.edges.filter((e) => e.relation === 'drove_for')
+  const droveFor = full.edges.filter((e) => e.relation === 'drove_for')
   const byConstructor = new Map<string, Array<{ driverId: string; years: number[] }>>()
   for (const e of droveFor) {
     const driverId = e.source.startsWith('driver:') ? e.source : e.target
     const constructorId = e.source.startsWith('constructor:') ? e.source : e.target
+    if (!keptDriverIds.has(driverId)) continue
     const years = (e.metadata as { years?: number[] })?.years ?? []
     if (!edgeYearsIntersect(years, era)) continue
     if (!byConstructor.has(constructorId)) byConstructor.set(constructorId, [])
@@ -105,7 +175,7 @@ export function filterFormula1Graph(
   opts: Formula1FilterOptions,
 ): PoincareGraphInput {
   const era = eraBounds(opts.era)
-  let nodes = full.nodes.filter((n) => {
+  const nodes = full.nodes.filter((n) => {
     const t = nodeType(n)
     if (t === 'driver' && !opts.drivers) return false
     if (t === 'constructor' && !opts.constructors) return false
@@ -115,9 +185,13 @@ export function filterFormula1Graph(
   })
 
   const allowed = new Set(nodes.map((n) => n.id))
+  const keptDriverIds = new Set(
+    nodes.filter((n) => nodeType(n) === 'driver').map((n) => n.id),
+  )
 
   let edges = full.edges.filter((e) => {
     if (e.relation === 'drove_for') {
+      if (!opts.constructors) return false
       if (!allowed.has(e.source) || !allowed.has(e.target)) return false
       const years = (e.metadata as { years?: number[] })?.years
       return edgeYearsIntersect(years, era)
@@ -132,9 +206,8 @@ export function filterFormula1Graph(
     return false
   })
 
-  if (opts.teammates) {
-    const base = { nodes, edges }
-    edges = [...edges, ...synthesizeTeammateEdges(base, era)]
+  if (opts.teammates && opts.drivers) {
+    edges = [...edges, ...synthesizeTeammateEdges(full, keptDriverIds, era)]
   }
 
   return { nodes, edges }
@@ -142,5 +215,3 @@ export function filterFormula1Graph(
 
 export const FORMULA1_FILTER_HINT =
   'Adjust entity types, layers, or era to show at least two nodes with one or more edges.'
-
-export const FORMULA1_ALONSO_FOCUS = 'driver:fernando-alonso'

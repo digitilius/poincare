@@ -60,7 +60,7 @@ const LIVERY_LIGHT: Record<string, TeamPalette> = {
   benetton: { fill: '#00b800', stroke: '#006400' },
   jordan: { fill: '#d4a800', stroke: '#5c4800' },
   toleman: { fill: '#003087', stroke: '#001844' },
-  minardi: { fill: '#f8f8f8', stroke: '#a00a20' },
+  minardi: { fill: '#e5e7eb', stroke: '#4b5563' },
   'toro-rosso': { fill: '#003189', stroke: '#001a44' },
   alphatauri: { fill: '#2b4562', stroke: '#0f1a28' },
   stewart: { fill: '#0033a0', stroke: '#001a50' },

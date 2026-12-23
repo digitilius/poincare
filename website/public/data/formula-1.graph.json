@@ -13,7 +13,7 @@
     },
     {
       "id": "driver:alain-prost",
-      "label": "Alain Marie Pascal Prost",
+      "label": "Alain Prost",
       "metadata": {
         "type": "driver",
         "yearFrom": 1980,
@@ -24,7 +24,7 @@
     },
     {
       "id": "driver:alan-jones",
-      "label": "Alan Stanley Jones",
+      "label": "Alan Jones",
       "metadata": {
         "type": "driver",
         "yearFrom": 1975,
@@ -57,7 +57,7 @@
     },
     {
       "id": "driver:alexander-albon",
-      "label": "Alexander Philippe Albon Ansusinha",
+      "label": "Alexander Albon",
       "metadata": {
         "type": "driver",
         "yearFrom": 2019,
@@ -68,7 +68,7 @@
     },
     {
       "id": "driver:alexander-wurz",
-      "label": "Alexander Georg Wurz",
+      "label": "Alexander Wurz",
       "metadata": {
         "type": "driver",
         "yearFrom": 1997,
@@ -79,7 +79,7 @@
     },
     {
       "id": "driver:alfonso-de-portago",
-      "label": "Alfonso Antonio Vicente Eduardo Angel Blas Francisco de Borja Cabeza de Vaca y Leighton",
+      "label": "Alfonso de Portago",
       "metadata": {
         "type": "driver",
         "yearFrom": 1956,
@@ -101,7 +101,7 @@
     },
     {
       "id": "driver:art-cross",
-      "label": "Arthur Francis Cross",
+      "label": "Art Cross",
       "metadata": {
         "type": "driver",
         "yearFrom": 1952,
@@ -112,7 +112,7 @@
     },
     {
       "id": "driver:arvid-lindblad",
-      "label": "Arvid Anand Olof Lindblad",
+      "label": "Arvid Lindblad",
       "metadata": {
         "type": "driver",
         "yearFrom": 2026,
@@ -123,7 +123,7 @@
     },
     {
       "id": "driver:ayrton-senna",
-      "label": "Ayrton Senna da Silva",
+      "label": "Ayrton Senna",
       "metadata": {
         "type": "driver",
         "yearFrom": 1984,
@@ -134,7 +134,7 @@
     },
     {
       "id": "driver:bill-holland",
-      "label": "Willard Saulsbury Holland",
+      "label": "Bill Holland",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -145,7 +145,7 @@
     },
     {
       "id": "driver:bill-vukovich",
-      "label": "William Vukovich",
+      "label": "Bill Vukovich",
       "metadata": {
         "type": "driver",
         "yearFrom": 1951,
@@ -156,7 +156,7 @@
     },
     {
       "id": "driver:bob-anderson",
-      "label": "Robert Hugh Fearon Anderson",
+      "label": "Bob Anderson",
       "metadata": {
         "type": "driver",
         "yearFrom": 1963,
@@ -167,7 +167,7 @@
     },
     {
       "id": "driver:bob-sweikert",
-      "label": "Robert Charles Sweikert",
+      "label": "Bob Sweikert",
       "metadata": {
         "type": "driver",
         "yearFrom": 1952,
@@ -178,7 +178,7 @@
     },
     {
       "id": "driver:brian-redman",
-      "label": "Brian Herman Thomas Redman",
+      "label": "Brian Redman",
       "metadata": {
         "type": "driver",
         "yearFrom": 1968,
@@ -189,7 +189,7 @@
     },
     {
       "id": "driver:bruce-mclaren",
-      "label": "Bruce Leslie McLaren",
+      "label": "Bruce McLaren",
       "metadata": {
         "type": "driver",
         "yearFrom": 1958,
@@ -211,7 +211,7 @@
     },
     {
       "id": "driver:carlos-menditeguy",
-      "label": "Carlos Alberto Menditéguy",
+      "label": "Carlos Menditéguy",
       "metadata": {
         "type": "driver",
         "yearFrom": 1953,
@@ -222,7 +222,7 @@
     },
     {
       "id": "driver:carlos-pace",
-      "label": "José Carlos Pace",
+      "label": "Carlos Pace",
       "metadata": {
         "type": "driver",
         "yearFrom": 1972,
@@ -233,7 +233,7 @@
     },
     {
       "id": "driver:carlos-reutemann",
-      "label": "Carlos Alberto Reutemann",
+      "label": "Carlos Reutemann",
       "metadata": {
         "type": "driver",
         "yearFrom": 1972,
@@ -244,7 +244,7 @@
     },
     {
       "id": "driver:carlos-sainz-jr",
-      "label": "Carlos Sainz Vázquez de Castro",
+      "label": "Carlos Sainz Jr.",
       "metadata": {
         "type": "driver",
         "yearFrom": 2015,
@@ -266,7 +266,7 @@
     },
     {
       "id": "driver:charles-leclerc",
-      "label": "Charles Marc Hervé Perceval Leclerc",
+      "label": "Charles Leclerc",
       "metadata": {
         "type": "driver",
         "yearFrom": 2018,
@@ -277,7 +277,7 @@
     },
     {
       "id": "driver:chris-amon",
-      "label": "Christopher Arthur Amon",
+      "label": "Chris Amon",
       "metadata": {
         "type": "driver",
         "yearFrom": 1963,
@@ -288,7 +288,7 @@
     },
     {
       "id": "driver:clay-regazzoni",
-      "label": "Gianclaudio Giuseppe Regazzoni",
+      "label": "Clay Regazzoni",
       "metadata": {
         "type": "driver",
         "yearFrom": 1970,
@@ -299,7 +299,7 @@
     },
     {
       "id": "driver:cliff-allison",
-      "label": "Henry Clifford Allison",
+      "label": "Cliff Allison",
       "metadata": {
         "type": "driver",
         "yearFrom": 1958,
@@ -310,7 +310,7 @@
     },
     {
       "id": "driver:damon-hill",
-      "label": "Damon Graham Devereux Hill",
+      "label": "Damon Hill",
       "metadata": {
         "type": "driver",
         "yearFrom": 1992,
@@ -321,7 +321,7 @@
     },
     {
       "id": "driver:dan-gurney",
-      "label": "Daniel Sexton Gurney",
+      "label": "Dan Gurney",
       "metadata": {
         "type": "driver",
         "yearFrom": 1959,
@@ -332,7 +332,7 @@
     },
     {
       "id": "driver:daniel-ricciardo",
-      "label": "Daniel Joseph Ricciardo",
+      "label": "Daniel Ricciardo",
       "metadata": {
         "type": "driver",
         "yearFrom": 2011,
@@ -343,7 +343,7 @@
     },
     {
       "id": "driver:daniil-kvyat",
-      "label": "Daniil Vyacheslavovich Kvyat",
+      "label": "Daniil Kvyat",
       "metadata": {
         "type": "driver",
         "yearFrom": 2014,
@@ -354,7 +354,7 @@
     },
     {
       "id": "driver:david-coulthard",
-      "label": "David Marshall Coulthard",
+      "label": "David Coulthard",
       "metadata": {
         "type": "driver",
         "yearFrom": 1994,
@@ -365,7 +365,7 @@
     },
     {
       "id": "driver:denny-hulme",
-      "label": "Denis Clive Hulme",
+      "label": "Denny Hulme",
       "metadata": {
         "type": "driver",
         "yearFrom": 1965,
@@ -376,7 +376,7 @@
     },
     {
       "id": "driver:derek-warwick",
-      "label": "Derek Stanley Arthur Warwick",
+      "label": "Derek Warwick",
       "metadata": {
         "type": "driver",
         "yearFrom": 1981,
@@ -387,7 +387,7 @@
     },
     {
       "id": "driver:didier-pironi",
-      "label": "Didier Joseph Louis Pironi",
+      "label": "Didier Pironi",
       "metadata": {
         "type": "driver",
         "yearFrom": 1978,
@@ -409,7 +409,7 @@
     },
     {
       "id": "driver:dorino-serafini",
-      "label": "Teodoro Serafini",
+      "label": "Dorino Serafini",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -420,7 +420,7 @@
     },
     {
       "id": "driver:duane-carter",
-      "label": "Duane Claude Carter",
+      "label": "Duane Carter",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -431,7 +431,7 @@
     },
     {
       "id": "driver:eddie-cheever",
-      "label": "Edward McKay Cheever Jr.",
+      "label": "Eddie Cheever",
       "metadata": {
         "type": "driver",
         "yearFrom": 1978,
@@ -442,7 +442,7 @@
     },
     {
       "id": "driver:eddie-irvine",
-      "label": "Edmund Irvine Jr.",
+      "label": "Eddie Irvine",
       "metadata": {
         "type": "driver",
         "yearFrom": 1993,
@@ -486,7 +486,7 @@
     },
     {
       "id": "driver:esteban-ocon",
-      "label": "Esteban José Jean-Pierre Ocon-Khelfane",
+      "label": "Esteban Ocon",
       "metadata": {
         "type": "driver",
         "yearFrom": 2016,
@@ -530,7 +530,7 @@
     },
     {
       "id": "driver:fernando-alonso",
-      "label": "Fernando Alonso Díaz",
+      "label": "Fernando Alonso",
       "metadata": {
         "type": "driver",
         "yearFrom": 2001,
@@ -541,7 +541,7 @@
     },
     {
       "id": "driver:franco-colapinto",
-      "label": "Franco Alejandro Colapinto",
+      "label": "Franco Colapinto",
       "metadata": {
         "type": "driver",
         "yearFrom": 2024,
@@ -552,7 +552,7 @@
     },
     {
       "id": "driver:francois-cevert",
-      "label": "Albert François Cevert Goldenberg",
+      "label": "François Cevert",
       "metadata": {
         "type": "driver",
         "yearFrom": 1969,
@@ -563,7 +563,7 @@
     },
     {
       "id": "driver:gabriel-bortoleto",
-      "label": "Gabriel Lourenzo Bortoleto Oliveira",
+      "label": "Gabriel Bortoleto",
       "metadata": {
         "type": "driver",
         "yearFrom": 2025,
@@ -574,7 +574,7 @@
     },
     {
       "id": "driver:george-amick",
-      "label": "George Reggie Amick Jr.",
+      "label": "George Amick",
       "metadata": {
         "type": "driver",
         "yearFrom": 1958,
@@ -585,7 +585,7 @@
     },
     {
       "id": "driver:george-follmer",
-      "label": "George Richard Follmer",
+      "label": "George Follmer",
       "metadata": {
         "type": "driver",
         "yearFrom": 1973,
@@ -596,7 +596,7 @@
     },
     {
       "id": "driver:george-russell",
-      "label": "George William Russell",
+      "label": "George Russell",
       "metadata": {
         "type": "driver",
         "yearFrom": 2019,
@@ -651,7 +651,7 @@
     },
     {
       "id": "driver:gilles-villeneuve",
-      "label": "Joseph Gilles Henri Villeneuve",
+      "label": "Gilles Villeneuve",
       "metadata": {
         "type": "driver",
         "yearFrom": 1977,
@@ -662,7 +662,7 @@
     },
     {
       "id": "driver:graham-hill",
-      "label": "Norman Graham Hill",
+      "label": "Graham Hill",
       "metadata": {
         "type": "driver",
         "yearFrom": 1958,
@@ -673,7 +673,7 @@
     },
     {
       "id": "driver:gunnar-nilsson",
-      "label": "Gunnar Axel Arvid Nilsson",
+      "label": "Gunnar Nilsson",
       "metadata": {
         "type": "driver",
         "yearFrom": 1976,
@@ -706,7 +706,7 @@
     },
     {
       "id": "driver:harry-schell",
-      "label": "Harry Lawrence O'Reilly Schell",
+      "label": "Harry Schell",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -717,7 +717,7 @@
     },
     {
       "id": "driver:heikki-kovalainen",
-      "label": "Heikki Johannes Kovalainen",
+      "label": "Heikki Kovalainen",
       "metadata": {
         "type": "driver",
         "yearFrom": 2007,
@@ -739,7 +739,7 @@
     },
     {
       "id": "driver:henri-pescarolo",
-      "label": "Henri Jacques William Pescarolo",
+      "label": "Henri Pescarolo",
       "metadata": {
         "type": "driver",
         "yearFrom": 1968,
@@ -750,7 +750,7 @@
     },
     {
       "id": "driver:innes-ireland",
-      "label": "Robert McGregor Innes Ireland",
+      "label": "Innes Ireland",
       "metadata": {
         "type": "driver",
         "yearFrom": 1959,
@@ -761,7 +761,7 @@
     },
     {
       "id": "driver:isack-hadjar",
-      "label": "Isack Alexandre Hadjar",
+      "label": "Isack Hadjar",
       "metadata": {
         "type": "driver",
         "yearFrom": 2025,
@@ -772,7 +772,7 @@
     },
     {
       "id": "driver:ivan-capelli",
-      "label": "Ivan Franco Capelli",
+      "label": "Ivan Capelli",
       "metadata": {
         "type": "driver",
         "yearFrom": 1985,
@@ -783,7 +783,7 @@
     },
     {
       "id": "driver:jack-brabham",
-      "label": "Sir John Arthur Brabham",
+      "label": "Jack Brabham",
       "metadata": {
         "type": "driver",
         "yearFrom": 1955,
@@ -794,7 +794,7 @@
     },
     {
       "id": "driver:jack-doohan",
-      "label": "Jack Michael Doohan",
+      "label": "Jack Doohan",
       "metadata": {
         "type": "driver",
         "yearFrom": 2024,
@@ -805,7 +805,7 @@
     },
     {
       "id": "driver:jack-mcgrath",
-      "label": "John James McGrath",
+      "label": "Jack McGrath",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -816,7 +816,7 @@
     },
     {
       "id": "driver:jackie-oliver",
-      "label": "Keith Jack Oliver",
+      "label": "Jackie Oliver",
       "metadata": {
         "type": "driver",
         "yearFrom": 1967,
@@ -827,7 +827,7 @@
     },
     {
       "id": "driver:jackie-stewart",
-      "label": "Sir John Young Stewart",
+      "label": "Jackie Stewart",
       "metadata": {
         "type": "driver",
         "yearFrom": 1965,
@@ -838,7 +838,7 @@
     },
     {
       "id": "driver:jacky-ickx",
-      "label": "Jacques Bernard Edmon Martin Henri Ickx",
+      "label": "Jacky Ickx",
       "metadata": {
         "type": "driver",
         "yearFrom": 1966,
@@ -849,7 +849,7 @@
     },
     {
       "id": "driver:jacques-laffite",
-      "label": "Jacques-Henri Marie Sabin Laffite",
+      "label": "Jacques Laffite",
       "metadata": {
         "type": "driver",
         "yearFrom": 1974,
@@ -860,7 +860,7 @@
     },
     {
       "id": "driver:jacques-villeneuve",
-      "label": "Jacques Joseph Charles Villeneuve",
+      "label": "Jacques Villeneuve",
       "metadata": {
         "type": "driver",
         "yearFrom": 1996,
@@ -871,7 +871,7 @@
     },
     {
       "id": "driver:james-hunt",
-      "label": "James Simon Wallis Hunt",
+      "label": "James Hunt",
       "metadata": {
         "type": "driver",
         "yearFrom": 1973,
@@ -893,7 +893,7 @@
     },
     {
       "id": "driver:jean-alesi",
-      "label": "Jean Robert Alesi",
+      "label": "Jean Alesi",
       "metadata": {
         "type": "driver",
         "yearFrom": 1989,
@@ -904,7 +904,7 @@
     },
     {
       "id": "driver:jean-behra",
-      "label": "Jean Marie Behra",
+      "label": "Jean Behra",
       "metadata": {
         "type": "driver",
         "yearFrom": 1952,
@@ -915,7 +915,7 @@
     },
     {
       "id": "driver:jean-pierre-beltoise",
-      "label": "Jean-Pierre Maurice Georges Beltoise",
+      "label": "Jean-Pierre Beltoise",
       "metadata": {
         "type": "driver",
         "yearFrom": 1966,
@@ -926,7 +926,7 @@
     },
     {
       "id": "driver:jean-pierre-jabouille",
-      "label": "Jean-Pierre Alain Jabouille",
+      "label": "Jean-Pierre Jabouille",
       "metadata": {
         "type": "driver",
         "yearFrom": 1975,
@@ -937,7 +937,7 @@
     },
     {
       "id": "driver:jean-pierre-jarier",
-      "label": "Jean-Pierre Jacques Jarier",
+      "label": "Jean-Pierre Jarier",
       "metadata": {
         "type": "driver",
         "yearFrom": 1971,
@@ -948,7 +948,7 @@
     },
     {
       "id": "driver:jenson-button",
-      "label": "Jenson Alexander Lyons Button",
+      "label": "Jenson Button",
       "metadata": {
         "type": "driver",
         "yearFrom": 2000,
@@ -959,7 +959,7 @@
     },
     {
       "id": "driver:jim-clark",
-      "label": "James Clark, Jr.",
+      "label": "Jim Clark",
       "metadata": {
         "type": "driver",
         "yearFrom": 1960,
@@ -970,7 +970,7 @@
     },
     {
       "id": "driver:jim-rathmann",
-      "label": "Royal Richard Rathmann",
+      "label": "Jim Rathmann",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -981,7 +981,7 @@
     },
     {
       "id": "driver:jimmy-bryan",
-      "label": "James Ernest Bryan",
+      "label": "Jimmy Bryan",
       "metadata": {
         "type": "driver",
         "yearFrom": 1952,
@@ -992,7 +992,7 @@
     },
     {
       "id": "driver:jimmy-davies",
-      "label": "James Richard Davies",
+      "label": "Jimmy Davies",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1003,7 +1003,7 @@
     },
     {
       "id": "driver:jj-lehto",
-      "label": "Jyrki Juhani Järvilehto",
+      "label": "JJ Lehto",
       "metadata": {
         "type": "driver",
         "yearFrom": 1989,
@@ -1014,7 +1014,7 @@
     },
     {
       "id": "driver:jo-bonnier",
-      "label": "Joakim Bonnier",
+      "label": "Jo Bonnier",
       "metadata": {
         "type": "driver",
         "yearFrom": 1957,
@@ -1025,7 +1025,7 @@
     },
     {
       "id": "driver:jo-siffert",
-      "label": "Joseph Siffert",
+      "label": "Jo Siffert",
       "metadata": {
         "type": "driver",
         "yearFrom": 1962,
@@ -1036,7 +1036,7 @@
     },
     {
       "id": "driver:jochen-mass",
-      "label": "Jochen Richard Mass",
+      "label": "Jochen Mass",
       "metadata": {
         "type": "driver",
         "yearFrom": 1973,
@@ -1047,7 +1047,7 @@
     },
     {
       "id": "driver:jochen-rindt",
-      "label": "Karl Jochen Rindt",
+      "label": "Jochen Rindt",
       "metadata": {
         "type": "driver",
         "yearFrom": 1964,
@@ -1058,7 +1058,7 @@
     },
     {
       "id": "driver:jody-scheckter",
-      "label": "Jody David Scheckter",
+      "label": "Jody Scheckter",
       "metadata": {
         "type": "driver",
         "yearFrom": 1972,
@@ -1069,7 +1069,7 @@
     },
     {
       "id": "driver:john-love",
-      "label": "John Maxwell Lineham Love",
+      "label": "John Love",
       "metadata": {
         "type": "driver",
         "yearFrom": 1962,
@@ -1080,7 +1080,7 @@
     },
     {
       "id": "driver:john-surtees",
-      "label": "John Norman Surtees",
+      "label": "John Surtees",
       "metadata": {
         "type": "driver",
         "yearFrom": 1960,
@@ -1091,7 +1091,7 @@
     },
     {
       "id": "driver:john-watson",
-      "label": "John Marshall Watson",
+      "label": "John Watson",
       "metadata": {
         "type": "driver",
         "yearFrom": 1973,
@@ -1102,7 +1102,7 @@
     },
     {
       "id": "driver:johnnie-parsons",
-      "label": "John Woodrow Parsons",
+      "label": "Johnnie Parsons",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1124,7 +1124,7 @@
     },
     {
       "id": "driver:johnny-herbert",
-      "label": "John Paul Herbert",
+      "label": "Johnny Herbert",
       "metadata": {
         "type": "driver",
         "yearFrom": 1989,
@@ -1135,7 +1135,7 @@
     },
     {
       "id": "driver:johnny-servoz-gavin",
-      "label": "Georges-Francis Servoz-Gavin",
+      "label": "Johnny Servoz-Gavin",
       "metadata": {
         "type": "driver",
         "yearFrom": 1967,
@@ -1146,7 +1146,7 @@
     },
     {
       "id": "driver:johnny-thomson",
-      "label": "John Ashley Thomson",
+      "label": "Johnny Thomson",
       "metadata": {
         "type": "driver",
         "yearFrom": 1953,
@@ -1157,7 +1157,7 @@
     },
     {
       "id": "driver:jos-verstappen",
-      "label": "Johannes Franciscus Verstappen",
+      "label": "Jos Verstappen",
       "metadata": {
         "type": "driver",
         "yearFrom": 1994,
@@ -1179,7 +1179,7 @@
     },
     {
       "id": "driver:juan-manuel-fangio",
-      "label": "Juan Manuel Fangio Déramo",
+      "label": "Juan Manuel Fangio",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1190,7 +1190,7 @@
     },
     {
       "id": "driver:juan-pablo-montoya",
-      "label": "Juan Pablo Montoya Roldán",
+      "label": "Juan Pablo Montoya",
       "metadata": {
         "type": "driver",
         "yearFrom": 2001,
@@ -1223,7 +1223,7 @@
     },
     {
       "id": "driver:keke-rosberg",
-      "label": "Keijo Erik Rosberg",
+      "label": "Keke Rosberg",
       "metadata": {
         "type": "driver",
         "yearFrom": 1978,
@@ -1234,7 +1234,7 @@
     },
     {
       "id": "driver:kevin-magnussen",
-      "label": "Kevin Jan Magnussen",
+      "label": "Kevin Magnussen",
       "metadata": {
         "type": "driver",
         "yearFrom": 2014,
@@ -1245,7 +1245,7 @@
     },
     {
       "id": "driver:kimi-antonelli",
-      "label": "Andrea Kimi Antonelli",
+      "label": "Kimi Antonelli",
       "metadata": {
         "type": "driver",
         "yearFrom": 2025,
@@ -1256,7 +1256,7 @@
     },
     {
       "id": "driver:kimi-raikkonen",
-      "label": "Kimi-Matias Räikkönen",
+      "label": "Kimi Räikkönen",
       "metadata": {
         "type": "driver",
         "yearFrom": 2001,
@@ -1267,7 +1267,7 @@
     },
     {
       "id": "driver:lance-stroll",
-      "label": "Lance Strulovitch",
+      "label": "Lance Stroll",
       "metadata": {
         "type": "driver",
         "yearFrom": 2017,
@@ -1289,7 +1289,7 @@
     },
     {
       "id": "driver:lee-wallard",
-      "label": "Leland Wallard",
+      "label": "Lee Wallard",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1300,7 +1300,7 @@
     },
     {
       "id": "driver:lewis-hamilton",
-      "label": "Lewis Carl Davidson Hamilton",
+      "label": "Lewis Hamilton",
       "metadata": {
         "type": "driver",
         "yearFrom": 2007,
@@ -1311,7 +1311,7 @@
     },
     {
       "id": "driver:liam-lawson",
-      "label": "Liam Jared Lawson",
+      "label": "Liam Lawson",
       "metadata": {
         "type": "driver",
         "yearFrom": 2023,
@@ -1333,7 +1333,7 @@
     },
     {
       "id": "driver:louis-chiron",
-      "label": "Louis Alexandre Chiron",
+      "label": "Louis Chiron",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1344,7 +1344,7 @@
     },
     {
       "id": "driver:louis-rosier",
-      "label": "Louis Claude Rosier",
+      "label": "Louis Rosier",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1355,7 +1355,7 @@
     },
     {
       "id": "driver:lucien-bianchi",
-      "label": "Luciano Bianchi",
+      "label": "Lucien Bianchi",
       "metadata": {
         "type": "driver",
         "yearFrom": 1960,
@@ -1377,7 +1377,7 @@
     },
     {
       "id": "driver:luigi-fagioli",
-      "label": "Luigi Cristiano Fagioli",
+      "label": "Luigi Fagioli",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1410,7 +1410,7 @@
     },
     {
       "id": "driver:manny-ayulo",
-      "label": "Manuel Leaonedas Ayulo",
+      "label": "Manny Ayulo",
       "metadata": {
         "type": "driver",
         "yearFrom": 1951,
@@ -1421,7 +1421,7 @@
     },
     {
       "id": "driver:mario-andretti",
-      "label": "Mario Gabriele Andretti",
+      "label": "Mario Andretti",
       "metadata": {
         "type": "driver",
         "yearFrom": 1968,
@@ -1443,7 +1443,7 @@
     },
     {
       "id": "driver:mark-donohue",
-      "label": "Mark Neary Donohue Jr.",
+      "label": "Mark Donohue",
       "metadata": {
         "type": "driver",
         "yearFrom": 1971,
@@ -1454,7 +1454,7 @@
     },
     {
       "id": "driver:mark-webber",
-      "label": "Mark Alan Webber",
+      "label": "Mark Webber",
       "metadata": {
         "type": "driver",
         "yearFrom": 2002,
@@ -1465,7 +1465,7 @@
     },
     {
       "id": "driver:martin-brundle",
-      "label": "Martin John Brundle",
+      "label": "Martin Brundle",
       "metadata": {
         "type": "driver",
         "yearFrom": 1985,
@@ -1487,7 +1487,7 @@
     },
     {
       "id": "driver:mauri-rose",
-      "label": "Maurice Rose",
+      "label": "Mauri Rose",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1498,7 +1498,7 @@
     },
     {
       "id": "driver:maurice-trintignant",
-      "label": "Maurice Bienvenu Jean Paul Trintignant",
+      "label": "Maurice Trintignant",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1520,7 +1520,7 @@
     },
     {
       "id": "driver:max-verstappen",
-      "label": "Max Emilian Verstappen",
+      "label": "Max Verstappen",
       "metadata": {
         "type": "driver",
         "yearFrom": 2015,
@@ -1531,7 +1531,7 @@
     },
     {
       "id": "driver:michael-andretti",
-      "label": "Michael Mario Andretti",
+      "label": "Michael Andretti",
       "metadata": {
         "type": "driver",
         "yearFrom": 1993,
@@ -1564,7 +1564,7 @@
     },
     {
       "id": "driver:mika-hakkinen",
-      "label": "Mika Pauli Häkkinen",
+      "label": "Mika Häkkinen",
       "metadata": {
         "type": "driver",
         "yearFrom": 1991,
@@ -1575,7 +1575,7 @@
     },
     {
       "id": "driver:mika-salo",
-      "label": "Mika Juhani Salo",
+      "label": "Mika Salo",
       "metadata": {
         "type": "driver",
         "yearFrom": 1994,
@@ -1586,7 +1586,7 @@
     },
     {
       "id": "driver:mike-hailwood",
-      "label": "Stanley Michael Bailey Hailwood",
+      "label": "Mike Hailwood",
       "metadata": {
         "type": "driver",
         "yearFrom": 1963,
@@ -1597,7 +1597,7 @@
     },
     {
       "id": "driver:mike-hawthorn",
-      "label": "John Michael Hawthorn",
+      "label": "Mike Hawthorn",
       "metadata": {
         "type": "driver",
         "yearFrom": 1952,
@@ -1608,7 +1608,7 @@
     },
     {
       "id": "driver:mike-nazaruk",
-      "label": "Michael Nazaruk",
+      "label": "Mike Nazaruk",
       "metadata": {
         "type": "driver",
         "yearFrom": 1951,
@@ -1619,7 +1619,7 @@
     },
     {
       "id": "driver:mike-parkes",
-      "label": "Michael Johnson Parkes",
+      "label": "Mike Parkes",
       "metadata": {
         "type": "driver",
         "yearFrom": 1966,
@@ -1630,7 +1630,7 @@
     },
     {
       "id": "driver:mike-spence",
-      "label": "Michael Henderson Spence",
+      "label": "Mike Spence",
       "metadata": {
         "type": "driver",
         "yearFrom": 1963,
@@ -1641,7 +1641,7 @@
     },
     {
       "id": "driver:nelson-piquet",
-      "label": "Nelson Piquet Souto Maior",
+      "label": "Nelson Piquet",
       "metadata": {
         "type": "driver",
         "yearFrom": 1978,
@@ -1652,7 +1652,7 @@
     },
     {
       "id": "driver:nelson-piquet-jr",
-      "label": "Nelson Ângelo Tamsma Piquet Souto Maior",
+      "label": "Nelson Piquet Jr.",
       "metadata": {
         "type": "driver",
         "yearFrom": 2008,
@@ -1663,7 +1663,7 @@
     },
     {
       "id": "driver:nick-heidfeld",
-      "label": "Nick Lars Heidfeld",
+      "label": "Nick Heidfeld",
       "metadata": {
         "type": "driver",
         "yearFrom": 2000,
@@ -1674,7 +1674,7 @@
     },
     {
       "id": "driver:nico-hulkenberg",
-      "label": "Nicolas Hülkenberg",
+      "label": "Nico Hülkenberg",
       "metadata": {
         "type": "driver",
         "yearFrom": 2010,
@@ -1685,7 +1685,7 @@
     },
     {
       "id": "driver:nico-rosberg",
-      "label": "Nico Erik Rosberg",
+      "label": "Nico Rosberg",
       "metadata": {
         "type": "driver",
         "yearFrom": 2006,
@@ -1696,7 +1696,7 @@
     },
     {
       "id": "driver:nicola-larini",
-      "label": "Nicola Giuseppe Larini",
+      "label": "Nicola Larini",
       "metadata": {
         "type": "driver",
         "yearFrom": 1987,
@@ -1707,7 +1707,7 @@
     },
     {
       "id": "driver:nigel-mansell",
-      "label": "Nigel Ernest James Mansell",
+      "label": "Nigel Mansell",
       "metadata": {
         "type": "driver",
         "yearFrom": 1980,
@@ -1718,7 +1718,7 @@
     },
     {
       "id": "driver:niki-lauda",
-      "label": "Andreas Nikolaus Lauda",
+      "label": "Niki Lauda",
       "metadata": {
         "type": "driver",
         "yearFrom": 1971,
@@ -1729,7 +1729,7 @@
     },
     {
       "id": "driver:nino-farina",
-      "label": "Emilio Giuseppe Farina",
+      "label": "Nino Farina",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1740,7 +1740,7 @@
     },
     {
       "id": "driver:oliver-bearman",
-      "label": "Oliver James Bearman",
+      "label": "Oliver Bearman",
       "metadata": {
         "type": "driver",
         "yearFrom": 2024,
@@ -1751,7 +1751,7 @@
     },
     {
       "id": "driver:olivier-gendebien",
-      "label": "Olivier Jean Marie Fernand Gendebien",
+      "label": "Olivier Gendebien",
       "metadata": {
         "type": "driver",
         "yearFrom": 1956,
@@ -1762,7 +1762,7 @@
     },
     {
       "id": "driver:olivier-panis",
-      "label": "Olivier Jean Denis Marie Panis",
+      "label": "Olivier Panis",
       "metadata": {
         "type": "driver",
         "yearFrom": 1994,
@@ -1773,7 +1773,7 @@
     },
     {
       "id": "driver:onofre-marimon",
-      "label": "Onofre Agustín Marimón",
+      "label": "Onofre Marimón",
       "metadata": {
         "type": "driver",
         "yearFrom": 1951,
@@ -1784,7 +1784,7 @@
     },
     {
       "id": "driver:oscar-piastri",
-      "label": "Oscar Jack Piastri",
+      "label": "Oscar Piastri",
       "metadata": {
         "type": "driver",
         "yearFrom": 2023,
@@ -1795,7 +1795,7 @@
     },
     {
       "id": "driver:pastor-maldonado",
-      "label": "Pastor Rafael Maldonado Motta",
+      "label": "Pastor Maldonado",
       "metadata": {
         "type": "driver",
         "yearFrom": 2011,
@@ -1806,7 +1806,7 @@
     },
     {
       "id": "driver:pat-flaherty",
-      "label": "George Francis Flaherty",
+      "label": "Pat Flaherty",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1817,7 +1817,7 @@
     },
     {
       "id": "driver:patrick-depailler",
-      "label": "Patrick André Eugène Joseph Depailler",
+      "label": "Patrick Depailler",
       "metadata": {
         "type": "driver",
         "yearFrom": 1972,
@@ -1828,7 +1828,7 @@
     },
     {
       "id": "driver:patrick-tambay",
-      "label": "Patrick Daniel Tambay",
+      "label": "Patrick Tambay",
       "metadata": {
         "type": "driver",
         "yearFrom": 1977,
@@ -1861,7 +1861,7 @@
     },
     {
       "id": "driver:paul-russo",
-      "label": "Paul Frank Russo",
+      "label": "Paul Russo",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1872,7 +1872,7 @@
     },
     {
       "id": "driver:pedro-de-la-rosa",
-      "label": "Pedro Martínez de la Rosa",
+      "label": "Pedro de la Rosa",
       "metadata": {
         "type": "driver",
         "yearFrom": 1999,
@@ -1883,7 +1883,7 @@
     },
     {
       "id": "driver:pedro-rodriguez",
-      "label": "Pedro Rodríguez de la Vega",
+      "label": "Pedro Rodríguez",
       "metadata": {
         "type": "driver",
         "yearFrom": 1963,
@@ -1894,7 +1894,7 @@
     },
     {
       "id": "driver:peter-arundell",
-      "label": "Peter John Arundell",
+      "label": "Peter Arundell",
       "metadata": {
         "type": "driver",
         "yearFrom": 1964,
@@ -1905,7 +1905,7 @@
     },
     {
       "id": "driver:peter-collins",
-      "label": "Peter John Collins",
+      "label": "Peter Collins",
       "metadata": {
         "type": "driver",
         "yearFrom": 1952,
@@ -1916,7 +1916,7 @@
     },
     {
       "id": "driver:peter-gethin",
-      "label": "Peter Kenneth Gethin",
+      "label": "Peter Gethin",
       "metadata": {
         "type": "driver",
         "yearFrom": 1970,
@@ -1927,7 +1927,7 @@
     },
     {
       "id": "driver:peter-revson",
-      "label": "Peter Jeffrey Revlon Revson",
+      "label": "Peter Revson",
       "metadata": {
         "type": "driver",
         "yearFrom": 1964,
@@ -1938,7 +1938,7 @@
     },
     {
       "id": "driver:peter-whitehead",
-      "label": "Peter Nield Whitehead",
+      "label": "Peter Whitehead",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1949,7 +1949,7 @@
     },
     {
       "id": "driver:phil-hill",
-      "label": "Philip Toll Hill, Jr.",
+      "label": "Phil Hill",
       "metadata": {
         "type": "driver",
         "yearFrom": 1958,
@@ -1960,7 +1960,7 @@
     },
     {
       "id": "driver:philippe-streiff",
-      "label": "Philippe Pierre Streiff",
+      "label": "Philippe Streiff",
       "metadata": {
         "type": "driver",
         "yearFrom": 1984,
@@ -1971,7 +1971,7 @@
     },
     {
       "id": "driver:piero-taruffi",
-      "label": "Pierino Antonio Alberto Taruffi",
+      "label": "Piero Taruffi",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -1982,7 +1982,7 @@
     },
     {
       "id": "driver:pierre-gasly",
-      "label": "Pierre Jean-Jacques Gasly",
+      "label": "Pierre Gasly",
       "metadata": {
         "type": "driver",
         "yearFrom": 2017,
@@ -1993,7 +1993,7 @@
     },
     {
       "id": "driver:piers-courage",
-      "label": "Piers Raymond Courage",
+      "label": "Piers Courage",
       "metadata": {
         "type": "driver",
         "yearFrom": 1966,
@@ -2004,7 +2004,7 @@
     },
     {
       "id": "driver:rafael-camara",
-      "label": "Rafael Chaves Câmara",
+      "label": "Rafael Câmara",
       "metadata": {
         "type": "driver",
         "yearFrom": 2026,
@@ -2026,7 +2026,7 @@
     },
     {
       "id": "driver:reg-parnell",
-      "label": "Reginald Parnell",
+      "label": "Reg Parnell",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -2037,7 +2037,7 @@
     },
     {
       "id": "driver:reine-wisell",
-      "label": "Reine Tore Leif Wisell",
+      "label": "Reine Wisell",
       "metadata": {
         "type": "driver",
         "yearFrom": 1970,
@@ -2048,7 +2048,7 @@
     },
     {
       "id": "driver:rene-arnoux",
-      "label": "René Alexandre Arnoux",
+      "label": "René Arnoux",
       "metadata": {
         "type": "driver",
         "yearFrom": 1978,
@@ -2059,7 +2059,7 @@
     },
     {
       "id": "driver:riccardo-patrese",
-      "label": "Riccardo Gabriele Patrese",
+      "label": "Riccardo Patrese",
       "metadata": {
         "type": "driver",
         "yearFrom": 1977,
@@ -2070,7 +2070,7 @@
     },
     {
       "id": "driver:richard-attwood",
-      "label": "Richard James David Attwood",
+      "label": "Richard Attwood",
       "metadata": {
         "type": "driver",
         "yearFrom": 1965,
@@ -2081,7 +2081,7 @@
     },
     {
       "id": "driver:richie-ginther",
-      "label": "Paul Richard Ginther",
+      "label": "Richie Ginther",
       "metadata": {
         "type": "driver",
         "yearFrom": 1960,
@@ -2092,7 +2092,7 @@
     },
     {
       "id": "driver:robert-kubica",
-      "label": "Robert Józef Kubica",
+      "label": "Robert Kubica",
       "metadata": {
         "type": "driver",
         "yearFrom": 2006,
@@ -2103,7 +2103,7 @@
     },
     {
       "id": "driver:robert-manzon",
-      "label": "Robert Jean Joseph Manzon",
+      "label": "Robert Manzon",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -2114,7 +2114,7 @@
     },
     {
       "id": "driver:roberto-moreno",
-      "label": "Roberto Pupo Moreno",
+      "label": "Roberto Moreno",
       "metadata": {
         "type": "driver",
         "yearFrom": 1987,
@@ -2125,7 +2125,7 @@
     },
     {
       "id": "driver:rodger-ward",
-      "label": "Rodger Morris Ward",
+      "label": "Rodger Ward",
       "metadata": {
         "type": "driver",
         "yearFrom": 1951,
@@ -2136,7 +2136,7 @@
     },
     {
       "id": "driver:rolf-stommelen",
-      "label": "Rolf Johann Stommelen",
+      "label": "Rolf Stommelen",
       "metadata": {
         "type": "driver",
         "yearFrom": 1969,
@@ -2147,7 +2147,7 @@
     },
     {
       "id": "driver:romain-grosjean",
-      "label": "Romain David Jeremie Grosjean",
+      "label": "Romain Grosjean",
       "metadata": {
         "type": "driver",
         "yearFrom": 2009,
@@ -2158,7 +2158,7 @@
     },
     {
       "id": "driver:ron-flockhart",
-      "label": "William Ronald Flockhart",
+      "label": "Ron Flockhart",
       "metadata": {
         "type": "driver",
         "yearFrom": 1956,
@@ -2169,7 +2169,7 @@
     },
     {
       "id": "driver:ronnie-peterson",
-      "label": "Bengt Ronnie Peterson",
+      "label": "Ronnie Peterson",
       "metadata": {
         "type": "driver",
         "yearFrom": 1970,
@@ -2180,7 +2180,7 @@
     },
     {
       "id": "driver:roy-salvadori",
-      "label": "Roy Francesco Salvadori",
+      "label": "Roy Salvadori",
       "metadata": {
         "type": "driver",
         "yearFrom": 1952,
@@ -2191,7 +2191,7 @@
     },
     {
       "id": "driver:rubens-barrichello",
-      "label": "Rubens Gonçalves Barrichello",
+      "label": "Rubens Barrichello",
       "metadata": {
         "type": "driver",
         "yearFrom": 1993,
@@ -2202,7 +2202,7 @@
     },
     {
       "id": "driver:rudi-fischer",
-      "label": "Rudolf Fischer",
+      "label": "Rudi Fischer",
       "metadata": {
         "type": "driver",
         "yearFrom": 1951,
@@ -2224,7 +2224,7 @@
     },
     {
       "id": "driver:sam-hanks",
-      "label": "Samuel Dwight Hanks",
+      "label": "Sam Hanks",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -2246,7 +2246,7 @@
     },
     {
       "id": "driver:sergio-perez",
-      "label": "Sergio Michel Pérez Mendoza",
+      "label": "Sergio Pérez",
       "metadata": {
         "type": "driver",
         "yearFrom": 2011,
@@ -2257,7 +2257,7 @@
     },
     {
       "id": "driver:stefan-johansson",
-      "label": "Stefan Nils Edwin Johansson",
+      "label": "Stefan Johansson",
       "metadata": {
         "type": "driver",
         "yearFrom": 1983,
@@ -2279,7 +2279,7 @@
     },
     {
       "id": "driver:stirling-moss",
-      "label": "Stirling Craufurd Moss",
+      "label": "Stirling Moss",
       "metadata": {
         "type": "driver",
         "yearFrom": 1951,
@@ -2290,7 +2290,7 @@
     },
     {
       "id": "driver:stuart-lewis-evans",
-      "label": "Stuart Nigel Lewis-Evans",
+      "label": "Stuart Lewis-Evans",
       "metadata": {
         "type": "driver",
         "yearFrom": 1957,
@@ -2312,7 +2312,7 @@
     },
     {
       "id": "driver:teo-fabi",
-      "label": "Teodorico Fabi",
+      "label": "Teo Fabi",
       "metadata": {
         "type": "driver",
         "yearFrom": 1982,
@@ -2323,7 +2323,7 @@
     },
     {
       "id": "driver:thierry-boutsen",
-      "label": "Thierry Marc Alain Boutsen",
+      "label": "Thierry Boutsen",
       "metadata": {
         "type": "driver",
         "yearFrom": 1983,
@@ -2334,7 +2334,7 @@
     },
     {
       "id": "driver:tiago-monteiro",
-      "label": "Tiago Vagaroso da Costa Monteiro",
+      "label": "Tiago Monteiro",
       "metadata": {
         "type": "driver",
         "yearFrom": 2005,
@@ -2345,7 +2345,7 @@
     },
     {
       "id": "driver:tim-schenken",
-      "label": "Timothy Theodore Schenken",
+      "label": "Tim Schenken",
       "metadata": {
         "type": "driver",
         "yearFrom": 1970,
@@ -2367,7 +2367,7 @@
     },
     {
       "id": "driver:tom-pryce",
-      "label": "Thomas Maldwyn Pryce",
+      "label": "Tom Pryce",
       "metadata": {
         "type": "driver",
         "yearFrom": 1974,
@@ -2378,7 +2378,7 @@
     },
     {
       "id": "driver:tony-bettenhausen",
-      "label": "Melvin Eugene Bettenhausen",
+      "label": "Tony Bettenhausen",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -2389,7 +2389,7 @@
     },
     {
       "id": "driver:tony-brooks",
-      "label": "Charles Anthony Standish Brooks",
+      "label": "Tony Brooks",
       "metadata": {
         "type": "driver",
         "yearFrom": 1956,
@@ -2400,7 +2400,7 @@
     },
     {
       "id": "driver:tony-maggs",
-      "label": "Anthony Francis O'Connell Maggs",
+      "label": "Tony Maggs",
       "metadata": {
         "type": "driver",
         "yearFrom": 1961,
@@ -2422,7 +2422,7 @@
     },
     {
       "id": "driver:troy-ruttman",
-      "label": "Troy Lynn Ruttman",
+      "label": "Troy Ruttman",
       "metadata": {
         "type": "driver",
         "yearFrom": 1950,
@@ -2444,7 +2444,7 @@
     },
     {
       "id": "driver:valtteri-bottas",
-      "label": "Valtteri Viktor Bottas",
+      "label": "Valtteri Bottas",
       "metadata": {
         "type": "driver",
         "yearFrom": 2013,
@@ -2455,7 +2455,7 @@
     },
     {
       "id": "driver:vitaly-petrov",
-      "label": "Vitaly Aleksandrovich Petrov",
+      "label": "Vitaly Petrov",
       "metadata": {
         "type": "driver",
         "yearFrom": 2010,
@@ -2477,7 +2477,7 @@
     },
     {
       "id": "driver:willy-mairesse",
-      "label": "Willem Edouard Numa Ghislain Mairesse",
+      "label": "Willy Mairesse",
       "metadata": {
         "type": "driver",
         "yearFrom": 1960,
@@ -2488,7 +2488,7 @@
     },
     {
       "id": "driver:wolfgang-von-trips",
-      "label": "Wolfgang Alexander Albert Eduard Maximilian Reichsgraf Berghe von Trips",
+      "label": "Wolfgang von Trips",
       "metadata": {
         "type": "driver",
         "yearFrom": 1957,
@@ -2510,7 +2510,7 @@
     },
     {
       "id": "constructor:ags",
-      "label": "Automobiles Gonfaronnaises Sportives",
+      "label": "AGS",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1986,
@@ -2522,7 +2522,7 @@
     },
     {
       "id": "constructor:alfa-romeo",
-      "label": "Alfa Romeo Racing",
+      "label": "Alfa Romeo",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2019,
@@ -2534,7 +2534,7 @@
     },
     {
       "id": "constructor:alphatauri",
-      "label": "Scuderia AlphaTauri",
+      "label": "AlphaTauri",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2020,
@@ -2546,7 +2546,7 @@
     },
     {
       "id": "constructor:alpine",
-      "label": "Alpine F1 Team",
+      "label": "Alpine",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2021,
@@ -2558,7 +2558,7 @@
     },
     {
       "id": "constructor:alta",
-      "label": "Alta Car and Engineering Company",
+      "label": "Alta",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1950,
@@ -2570,7 +2570,7 @@
     },
     {
       "id": "constructor:amon",
-      "label": "Chris Amon Racing",
+      "label": "Amon",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1974,
@@ -2582,7 +2582,7 @@
     },
     {
       "id": "constructor:andrea-moda",
-      "label": "Andrea Moda Formula",
+      "label": "Andrea Moda",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1992,
@@ -2594,7 +2594,7 @@
     },
     {
       "id": "constructor:arrows",
-      "label": "Arrows Grand Prix International",
+      "label": "Arrows",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1978,
@@ -2618,7 +2618,7 @@
     },
     {
       "id": "constructor:ats",
-      "label": "Automobili Turismo e Sport",
+      "label": "ATS",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1963,
@@ -2630,7 +2630,7 @@
     },
     {
       "id": "constructor:ats-wheels",
-      "label": "ATS Wheels",
+      "label": "ATS",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1978,
@@ -2654,7 +2654,7 @@
     },
     {
       "id": "constructor:bar",
-      "label": "British American Racing",
+      "label": "BAR",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1999,
@@ -2678,7 +2678,7 @@
     },
     {
       "id": "constructor:benetton",
-      "label": "Benetton Formula",
+      "label": "Benetton",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1986,
@@ -2690,7 +2690,7 @@
     },
     {
       "id": "constructor:bmw-sauber",
-      "label": "BMW Sauber F1 Team",
+      "label": "BMW Sauber",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2006,
@@ -2702,7 +2702,7 @@
     },
     {
       "id": "constructor:brabham",
-      "label": "Motor Racing Developments",
+      "label": "Brabham",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1962,
@@ -2714,7 +2714,7 @@
     },
     {
       "id": "constructor:brawn",
-      "label": "Brawn GP Formula One Team",
+      "label": "Brawn",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2009,
@@ -2726,7 +2726,7 @@
     },
     {
       "id": "constructor:brm",
-      "label": "British Racing Motors",
+      "label": "BRM",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1951,
@@ -2750,7 +2750,7 @@
     },
     {
       "id": "constructor:brp",
-      "label": "British Racing Partnership",
+      "label": "BRP",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1963,
@@ -2786,7 +2786,7 @@
     },
     {
       "id": "constructor:caterham",
-      "label": "Caterham F1 Team",
+      "label": "Caterham",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2012,
@@ -2798,7 +2798,7 @@
     },
     {
       "id": "constructor:coloni",
-      "label": "Scuderia Coloni",
+      "label": "Coloni",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1987,
@@ -2810,7 +2810,7 @@
     },
     {
       "id": "constructor:connaught",
-      "label": "Connaught Engineering",
+      "label": "Connaught",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1952,
@@ -2822,7 +2822,7 @@
     },
     {
       "id": "constructor:cooper",
-      "label": "Cooper Car Company",
+      "label": "Cooper",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1952,
@@ -2834,7 +2834,7 @@
     },
     {
       "id": "constructor:dallara",
-      "label": "Dallara Automobili",
+      "label": "Dallara",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1988,
@@ -2846,7 +2846,7 @@
     },
     {
       "id": "constructor:de-tomaso",
-      "label": "De Tomaso Modena",
+      "label": "De Tomaso",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1961,
@@ -2882,7 +2882,7 @@
     },
     {
       "id": "constructor:eagle",
-      "label": "All American Racers",
+      "label": "Eagle",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1966,
@@ -2894,7 +2894,7 @@
     },
     {
       "id": "constructor:eifelland",
-      "label": "Team Eifelland Caravans",
+      "label": "Eifelland",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1972,
@@ -2906,7 +2906,7 @@
     },
     {
       "id": "constructor:enb",
-      "label": "Ecurie National Belge",
+      "label": "ENB",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1962,
@@ -2918,7 +2918,7 @@
     },
     {
       "id": "constructor:ensign",
-      "label": "Ensign Racing",
+      "label": "Ensign",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1973,
@@ -2942,7 +2942,7 @@
     },
     {
       "id": "constructor:era",
-      "label": "English Racing Automobiles",
+      "label": "ERA",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1950,
@@ -2954,7 +2954,7 @@
     },
     {
       "id": "constructor:eurobrun",
-      "label": "EuroBrun Racing",
+      "label": "EuroBrun",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1988,
@@ -2978,7 +2978,7 @@
     },
     {
       "id": "constructor:ferrari",
-      "label": "Scuderia Ferrari",
+      "label": "Ferrari",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1950,
@@ -2990,7 +2990,7 @@
     },
     {
       "id": "constructor:fittipaldi",
-      "label": "Fittipaldi Automotive",
+      "label": "Fittipaldi",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1975,
@@ -3014,7 +3014,7 @@
     },
     {
       "id": "constructor:footwork",
-      "label": "Footwork Arrows",
+      "label": "Footwork",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1991,
@@ -3026,7 +3026,7 @@
     },
     {
       "id": "constructor:force-india",
-      "label": "Force India F1 Team",
+      "label": "Force India",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2008,
@@ -3038,7 +3038,7 @@
     },
     {
       "id": "constructor:forti",
-      "label": "Forti Corse",
+      "label": "Forti",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1995,
@@ -3074,7 +3074,7 @@
     },
     {
       "id": "constructor:haas",
-      "label": "Haas F1 Team",
+      "label": "Haas",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2016,
@@ -3086,7 +3086,7 @@
     },
     {
       "id": "constructor:hesketh",
-      "label": "Hesketh Racing",
+      "label": "Hesketh",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1974,
@@ -3098,7 +3098,7 @@
     },
     {
       "id": "constructor:hill",
-      "label": "Embassy Racing With Graham Hill",
+      "label": "Hill",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1975,
@@ -3110,7 +3110,7 @@
     },
     {
       "id": "constructor:honda",
-      "label": "Honda Racing F1 Team",
+      "label": "Honda",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2006,
@@ -3122,7 +3122,7 @@
     },
     {
       "id": "constructor:hrt",
-      "label": "Hispania Racing Team",
+      "label": "HRT",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2010,
@@ -3134,7 +3134,7 @@
     },
     {
       "id": "constructor:hwm",
-      "label": "Hersham and Walton Motors",
+      "label": "HWM",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1951,
@@ -3158,7 +3158,7 @@
     },
     {
       "id": "constructor:jaguar",
-      "label": "Jaguar Racing F1 Team",
+      "label": "Jaguar",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2000,
@@ -3170,7 +3170,7 @@
     },
     {
       "id": "constructor:jordan",
-      "label": "Jordan Grand Prix",
+      "label": "Jordan",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1991,
@@ -3182,7 +3182,7 @@
     },
     {
       "id": "constructor:kick-sauber",
-      "label": "Kick Sauber F1 Team",
+      "label": "Kick Sauber",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2024,
@@ -3242,7 +3242,7 @@
     },
     {
       "id": "constructor:leyton-house",
-      "label": "Leyton House Racing",
+      "label": "Leyton House",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1990,
@@ -3254,7 +3254,7 @@
     },
     {
       "id": "constructor:ligier",
-      "label": "Equipe Ligier",
+      "label": "Ligier",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1976,
@@ -3266,7 +3266,7 @@
     },
     {
       "id": "constructor:lola",
-      "label": "Lola Cars",
+      "label": "Lola",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1962,
@@ -3278,7 +3278,7 @@
     },
     {
       "id": "constructor:lotus",
-      "label": "Team Lotus",
+      "label": "Lotus",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1958,
@@ -3290,7 +3290,7 @@
     },
     {
       "id": "constructor:lotus-f1",
-      "label": "Lotus F1 Team",
+      "label": "Lotus",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2012,
@@ -3314,7 +3314,7 @@
     },
     {
       "id": "constructor:manor",
-      "label": "Manor Racing",
+      "label": "Manor",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2016,
@@ -3326,7 +3326,7 @@
     },
     {
       "id": "constructor:march",
-      "label": "March Engineering",
+      "label": "March",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1970,
@@ -3338,7 +3338,7 @@
     },
     {
       "id": "constructor:martini",
-      "label": "Automobiles Martini",
+      "label": "Martini",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1978,
@@ -3350,7 +3350,7 @@
     },
     {
       "id": "constructor:marussia",
-      "label": "Marussia F1 Team",
+      "label": "Marussia",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2012,
@@ -3374,7 +3374,7 @@
     },
     {
       "id": "constructor:matra",
-      "label": "Equipe Matra Sports",
+      "label": "Matra",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1966,
@@ -3386,7 +3386,7 @@
     },
     {
       "id": "constructor:mclaren",
-      "label": "McLaren Racing",
+      "label": "McLaren",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1966,
@@ -3398,7 +3398,7 @@
     },
     {
       "id": "constructor:mercedes",
-      "label": "Mercedes AMG F1",
+      "label": "Mercedes",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2010,
@@ -3410,7 +3410,7 @@
     },
     {
       "id": "constructor:midland",
-      "label": "Midland F1 Racing",
+      "label": "Midland",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2006,
@@ -3422,7 +3422,7 @@
     },
     {
       "id": "constructor:minardi",
-      "label": "Minardi F1 Team",
+      "label": "Minardi",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1985,
@@ -3434,7 +3434,7 @@
     },
     {
       "id": "constructor:modena",
-      "label": "Modena Team",
+      "label": "Modena",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1991,
@@ -3470,7 +3470,7 @@
     },
     {
       "id": "constructor:onyx",
-      "label": "Onyx Grand Prix",
+      "label": "Onyx",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1989,
@@ -3482,7 +3482,7 @@
     },
     {
       "id": "constructor:osca",
-      "label": "Officine Specializzate Costruzione Automobili",
+      "label": "O.S.C.A.",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1951,
@@ -3494,7 +3494,7 @@
     },
     {
       "id": "constructor:osella",
-      "label": "Osella Squadra Corse",
+      "label": "Osella",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1980,
@@ -3506,7 +3506,7 @@
     },
     {
       "id": "constructor:parnelli",
-      "label": "Vel's Parnelli Jones Racing",
+      "label": "Parnelli",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1974,
@@ -3530,7 +3530,7 @@
     },
     {
       "id": "constructor:penske",
-      "label": "Team Penske",
+      "label": "Penske",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1974,
@@ -3578,7 +3578,7 @@
     },
     {
       "id": "constructor:prost",
-      "label": "Prost Grand Prix",
+      "label": "Prost",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1997,
@@ -3602,7 +3602,7 @@
     },
     {
       "id": "constructor:racing-point",
-      "label": "Racing Point F1 Team",
+      "label": "Racing Point",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2019,
@@ -3614,7 +3614,7 @@
     },
     {
       "id": "constructor:rb",
-      "label": "Racing Bulls",
+      "label": "RB",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2024,
@@ -3626,7 +3626,7 @@
     },
     {
       "id": "constructor:red-bull",
-      "label": "Red Bull Racing",
+      "label": "Red Bull",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2005,
@@ -3638,7 +3638,7 @@
     },
     {
       "id": "constructor:renault",
-      "label": "Renault Sport Formula One Team",
+      "label": "Renault",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2002,
@@ -3650,7 +3650,7 @@
     },
     {
       "id": "constructor:rial",
-      "label": "Rial Racing",
+      "label": "Rial",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1988,
@@ -3662,7 +3662,7 @@
     },
     {
       "id": "constructor:sauber",
-      "label": "Sauber F1 Team",
+      "label": "Sauber",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1993,
@@ -3686,7 +3686,7 @@
     },
     {
       "id": "constructor:shadow",
-      "label": "Shadow Racing Cars",
+      "label": "Shadow",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1973,
@@ -3722,7 +3722,7 @@
     },
     {
       "id": "constructor:spirit",
-      "label": "Spirit Racing",
+      "label": "Spirit",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1983,
@@ -3734,7 +3734,7 @@
     },
     {
       "id": "constructor:spyker",
-      "label": "Spyker F1 Team",
+      "label": "Spyker",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2007,
@@ -3758,7 +3758,7 @@
     },
     {
       "id": "constructor:stewart",
-      "label": "Stewart Grand Prix",
+      "label": "Stewart",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1997,
@@ -3770,7 +3770,7 @@
     },
     {
       "id": "constructor:super-aguri",
-      "label": "Super Aguri F1 Team",
+      "label": "Super Aguri",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2006,
@@ -3782,7 +3782,7 @@
     },
     {
       "id": "constructor:surtees",
-      "label": "Surtees Racing Organisation",
+      "label": "Surtees",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1970,
@@ -3806,7 +3806,7 @@
     },
     {
       "id": "constructor:tecno",
-      "label": "Tecno Racing Team",
+      "label": "Tecno",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1969,
@@ -3818,7 +3818,7 @@
     },
     {
       "id": "constructor:theodore",
-      "label": "Theodore Racing",
+      "label": "Theodore",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1978,
@@ -3830,7 +3830,7 @@
     },
     {
       "id": "constructor:token",
-      "label": "Token Racing",
+      "label": "Token",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1974,
@@ -3842,7 +3842,7 @@
     },
     {
       "id": "constructor:toleman",
-      "label": "Toleman Motorsport",
+      "label": "Toleman",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1981,
@@ -3854,7 +3854,7 @@
     },
     {
       "id": "constructor:toro-rosso",
-      "label": "Scuderia Toro Rosso",
+      "label": "Toro Rosso",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2006,
@@ -3866,7 +3866,7 @@
     },
     {
       "id": "constructor:toyota",
-      "label": "Toyota Racing",
+      "label": "Toyota",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2002,
@@ -3890,7 +3890,7 @@
     },
     {
       "id": "constructor:trojan",
-      "label": "Trojan-Tauranac Racing",
+      "label": "Trojan",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1974,
@@ -3914,7 +3914,7 @@
     },
     {
       "id": "constructor:tyrrell",
-      "label": "Tyrrell Racing",
+      "label": "Tyrrell",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1970,
@@ -3950,7 +3950,7 @@
     },
     {
       "id": "constructor:virgin",
-      "label": "Virgin Racing",
+      "label": "Virgin",
       "metadata": {
         "type": "constructor",
         "yearFrom": 2010,
@@ -3986,7 +3986,7 @@
     },
     {
       "id": "constructor:williams",
-      "label": "Williams Grand Prix Engineering",
+      "label": "Williams",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1978,
@@ -3998,7 +3998,7 @@
     },
     {
       "id": "constructor:wolf",
-      "label": "Walter Wolf Racing",
+      "label": "Wolf",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1977,
@@ -4010,7 +4010,7 @@
     },
     {
       "id": "constructor:wolf-williams",
-      "label": "Wolf-Williams Racing",
+      "label": "Wolf-Williams",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1976,
@@ -4022,7 +4022,7 @@
     },
     {
       "id": "constructor:zakspeed",
-      "label": "Zakspeed Racing",
+      "label": "Zakspeed",
       "metadata": {
         "type": "constructor",
         "yearFrom": 1985,

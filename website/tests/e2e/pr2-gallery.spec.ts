@@ -134,6 +134,54 @@ test.describe('Gallery PR2', () => {
     await hubs.check()
   })
 
+  test('formula-1 drivers-only teammates renders graph', async ({ page }) => {
+    await page.goto('/gallery/formula-1')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-f1-type="constructor"]').uncheck()
+    await page.locator('[data-f1-layer="teammate"]').check()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
+    const firstLine = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]?.trim() ?? ''
+    expect(firstLine).toMatch(/Alonso|Hamilton|[A-Za-z]/)
+  })
+
+  test('formula-1 constructors-only shows became lineage focus', async ({ page }) => {
+    await page.goto('/gallery/formula-1')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-f1-type="driver"]').uncheck()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    const focusText = await page.locator('[data-focus-panel]').innerText()
+    expect(focusText).not.toContain('constructor:ags')
+    await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
+  })
+
+  test('formula-1 theme toggle after remount has no pageerror', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.goto('/gallery/formula-1')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-f1-era]').selectOption('2009-2021')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-theme-toggle]').click()
+    await page.waitForTimeout(300)
+    await page.locator('[data-theme-toggle]').click()
+    expect(pageErrors).toEqual([])
+  })
+
+  test('movie-universe theme toggle after filter remount has no pageerror', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.goto('/gallery/movie-universe')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-movie-type="director"]').uncheck()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-theme-toggle]').click()
+    await page.waitForTimeout(300)
+    expect(pageErrors).toEqual([])
+  })
+
   test('formula-1 era, layers, and entity filters remount without pageerror', async ({ page }) => {
     const pageErrors: string[] = []
     page.on('pageerror', (err) => pageErrors.push(String(err)))
