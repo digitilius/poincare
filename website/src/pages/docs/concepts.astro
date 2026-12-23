@@ -1,0 +1,147 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+
+const toc = [
+  { id: 'graph-model', label: 'Graph model' },
+  { id: 'projection', label: 'Hyperbolic projection' },
+  { id: 'focus', label: 'Focus + context' },
+  { id: 'rebuild', label: 'Navigation & rebuild' },
+  { id: 'identity', label: 'Node & edge identity' },
+  { id: 'hubs', label: 'Hub filtering' },
+  { id: 'styling', label: 'Rendering & styling' },
+]
+---
+
+<DocsLayout
+  title="Concepts"
+  description="How Digitilius Poincaré models graphs, projects them onto the Poincaré disk, navigates focus, and applies styles."
+  path="/docs/concepts"
+  toc={toc}
+>
+  <h1>Concepts</h1>
+  <p class="lede">
+    These notes mirror the implementation in <code>src/graph/</code>, <code>src/adapter/</code>, <code>src/viewer.ts</code
+    >, and <code>src/style/</code>. They explain behavior you will see when integrating <code>PoincareViewer</code>.
+  </p>
+
+  <section class="api-section" id="graph-model">
+    <h2>Graph model</h2>
+    <p>
+      Applications pass a <code>PoincareGraphInput</code> with parallel <code>nodes</code> and <code>edges</code> arrays.
+      Each <code>PoincareNode</code> exposes a stable string <code>id</code>, human-readable <code>label</code>, and optional
+      <code>metadata</code>. Each <code>PoincareEdge</code> has its own <code>id</code>, <code>source</code> and
+      <code>target</code> node ids, a <code>directed</code> flag, and a string <code>relation</code> tag used by style
+      rules.
+    </p>
+    <p>
+      <code>validateGraph</code> enforces non-empty graphs, unique ids, whitespace-free identifiers, valid endpoints, and
+      optional <code>initialFocus</code> membership. Validation runs automatically in the viewer constructor.
+    </p>
+    <p>
+      Directed edges contribute separately to incoming and outgoing neighborhoods; undirected edges are treated as mutual
+      adjacency when building neighborhood reports.
+    </p>
+  </section>
+
+  <section class="api-section" id="projection">
+    <h2>Hyperbolic tree projection</h2>
+    <p>
+      The layout engine needs a tree. <code>buildPersistentSpanningTree</code> performs a breadth-first spanning tree from a
+      session tree root over the mounted subgraph. Tree edges become the hypertree backbone; edges that are not in the
+      spanning tree are still part of the graph and can be drawn in the graph overlay layer when view options allow.
+    </p>
+    <p>
+      Cycles in the input graph are handled by choosing tree edges via BFS discovery order—the projection is stable for a
+      given root. Non-tree edges respect <code>view.edges</code> modes: <code>focus</code> (incident to focus),
+      <code>tree</code>, <code>all</code>, or <code>none</code>.
+    </p>
+  </section>
+
+  <section class="api-section" id="focus">
+    <h2>Focus + context on the Poincaré disk</h2>
+    <p>
+      One node is the logical focus at a time. Focus navigation recenters the disk so the focused node moves toward the
+      visual center while neighbors remain visible in hyperbolic space. Semantic state (incoming vs outgoing vs undirected)
+      is derived from directed edge orientation relative to focus.
+    </p>
+    <p>
+      <code>getNeighborhood()</code> returns structured lists (<code>incoming</code>, <code>outgoing</code>,
+      <code>both</code>, <code>undirected</code>) plus <code>missing</code> entries when a neighbor is not mounted, filtered
+      as a hub, geometrically culled, or too small on screen.
+    </p>
+  </section>
+
+  <section class="api-section" id="rebuild">
+    <h2>Persistent navigation and rebuild policy</h2>
+    <p>Many focus moves reuse the same hypertree model and only run a goto operation (<code>c-goto</code>).</p>
+    <ul>
+      <li>
+        <strong>Hub mode toggle</strong> (<code>view.hubs</code> <code>show</code> ↔ <code>hide</code>) remounts the mount
+        graph and may rebuild the spanning projection.
+      </li>
+      <li>
+        <strong>Labels or nodes mode change</strong> (<code>labels</code> or <code>nodes</code> in
+        <code>PoincareViewOptions</code>) triggers a model swap and increments the adapter rebuild counter.
+      </li>
+      <li>
+        <strong>Weak-component change</strong> when focus targets a node outside the current persistent component forces a
+        reload of the spanning tree rooted appropriately (<code>c-rebuild</code>).
+      </li>
+      <li>
+        <strong>Centering fallback</strong> if the rendered center remains farther than
+        <code>RENDERED_CENTER_THRESHOLD</code> after retry, the adapter reloads the persistent model and recenters (
+        <code>c-rebuild</code> with reason <code>centering-failure-after-retry</code>).
+      </li>
+    </ul>
+    <p>
+      Style and theme updates (<code>setTheme</code>, <code>setStyle</code>, custom renderers) generally repaint without a
+      layout rebuild. Edge visibility changes that do not require remount apply semantics and sync overlay edges only.
+    </p>
+  </section>
+
+  <section class="api-section" id="identity">
+    <h2>Node and edge identity</h2>
+    <p>
+      <code>PoincareNode.id</code> is the public identity your application uses in focus, selection, and events. Internally,
+      <code>d3-hypertree</code> nodes carry layout paths and cached objects; the adapter maps between graph ids and layout
+      nodes via <code>GraphNodeIndex</code> and never exposes internal paths in the public API.
+    </p>
+    <p>Renaming labels or metadata does not change identity; ids must remain stable for the lifetime of a viewer instance.</p>
+  </section>
+
+  <section class="api-section" id="hubs">
+    <h2>Hub filtering</h2>
+    <p>
+      Dense graphs often contain high-degree utility nodes. Supply a <code>PoincareHubPolicy</code> on
+      <code>PoincareMountPolicy.hubPolicy</code>. The policy’s <code>isHub</code> receives a
+      <code>PoincareHubContext</code> with the node, undirected degree, and full graph input.
+    </p>
+    <p>
+      With <code>view.hubs: 'hide'</code>, hub nodes are removed from the mounted subgraph (subject to weak-component
+      restriction). The session root cannot be filtered as a hub. A common pattern marks package or annotation namespaces and
+      degree thresholds—similar to the Spring Framework gallery’s policy in
+      <code>website/src/lib/spring-hub-policy.ts</code>.
+    </p>
+  </section>
+
+  <section class="api-section" id="styling">
+    <h2>Rendering, styling, and visibility</h2>
+    <p>
+      Themes (<code>light</code>, <code>dark</code>, <code>classic</code>, <code>minimal</code>) seed defaults.
+      <code>setStyle</code> replaces the current user style with a new <code>PoincareStyleInput</code>;
+      <code>updateStyle</code> merges a partial patch into the existing user style.
+      Functional overrides include <code>setNodeStyle</code>, <code>setEdgeStyle</code>, and <code>setLabelFormatter</code>.
+    </p>
+    <p>
+      <code>view.nodes</code> accepts <code>all</code> or <code>culled</code>. <code>view.labels</code> controls label
+      placement density (<code>priority</code>, <code>default</code>, <code>off</code>).
+      <code>semanticZoom</code> in the style config adjusts radii, label visibility, and renderer choice by level of detail.
+      Register custom drawing with <code>registerNodeRenderer</code> / <code>registerEdgeRenderer</code> and select them via
+      the <code>renderer</code> field on node or edge styles.
+    </p>
+    <p>
+      <code>exportStyle</code> / <code>importStyle</code> serialize resolved theme style JSON; dynamic functions are omitted
+      from exports by design.
+    </p>
+  </section>
+</DocsLayout>

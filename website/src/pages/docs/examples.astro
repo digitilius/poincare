@@ -1,0 +1,74 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import {
+  EXAMPLE_BASIC_SNIPPET,
+  EXAMPLE_THEME_SNIPPET,
+  EXAMPLE_HUB_SNIPPET,
+  EXAMPLE_SEMANTIC_ZOOM_SNIPPET,
+  EXAMPLE_STYLE_IO_SNIPPET,
+} from '../../lib/doc-snippets'
+
+const toc = [
+  { id: 'basic', label: 'Basic graph & events' },
+  { id: 'themes', label: 'Themes & styling' },
+  { id: 'hubs', label: 'Hub filtering' },
+  { id: 'semantic-zoom', label: 'Semantic zoom & renderers' },
+  { id: 'style-io', label: 'Style import/export' },
+  { id: 'try', label: 'Try interactively' },
+]
+---
+
+<DocsLayout
+  title="Examples"
+  description="Type-checked Digitilius Poincaré integration examples for focus, styling, hubs, semantic zoom, and style serialization."
+  path="/docs/examples"
+  toc={toc}
+>
+  <h1>Examples</h1>
+  <p class="lede">
+    Snippets below are compiled against <code>dist/poincare.d.ts</code> in CI. Use the playground and gallery for larger
+    graphs without shipping gallery datasets in documentation pages.
+  </p>
+
+  <section class="api-section" id="basic">
+    <h2>Basic graph initialization, focus, and selection</h2>
+    <CodeBlock code={EXAMPLE_BASIC_SNIPPET} />
+  </section>
+
+  <section class="api-section" id="themes">
+    <h2>Themes and custom node styling</h2>
+    <p>
+      Combine built-in themes with <code>setStyle</code> patches and functional <code>setNodeStyle</code> overrides.
+    </p>
+    <CodeBlock code={EXAMPLE_THEME_SNIPPET} />
+  </section>
+
+  <section class="api-section" id="hubs">
+    <h2>Hub filtering on dense graphs</h2>
+    <p>Hide utility hubs while keeping the mount graph connected to the session root.</p>
+    <CodeBlock code={EXAMPLE_HUB_SNIPPET} />
+  </section>
+
+  <section class="api-section" id="semantic-zoom">
+    <h2>Semantic zoom and custom node renderers</h2>
+    <p>
+      Configure <code>semanticZoom</code> thresholds and register an SVG <code>NodeRenderer</code> referenced by name in style
+      config.
+    </p>
+    <CodeBlock code={EXAMPLE_SEMANTIC_ZOOM_SNIPPET} />
+  </section>
+
+  <section class="api-section" id="style-io">
+    <h2>Exporting and importing styles</h2>
+    <CodeBlock code={EXAMPLE_STYLE_IO_SNIPPET} />
+  </section>
+
+  <section class="api-section" id="try">
+    <h2>Try interactively</h2>
+    <ul>
+      <li><a href="/playground">Playground</a> — presets, live view toggles, JSON upload.</li>
+      <li><a href="/gallery">Gallery</a> — curated real-world graphs with licensing metadata.</li>
+    </ul>
+  </section>
+</DocsLayout>

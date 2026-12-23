@@ -1,0 +1,108 @@
+---
+import SiteFooter from '../components/SiteFooter.astro'
+import SiteHeader from '../components/SiteHeader.astro'
+import SeoHead from '../components/SeoHead.astro'
+import { DOCS_SIDEBAR, docsNavActive } from '../lib/docs-nav'
+import '../styles/global.css'
+import '../styles/prose.css'
+import '../styles/docs.css'
+
+export interface Props {
+  title: string
+  description: string
+  path: string
+  toc?: { id: string; label: string }[]
+}
+
+const { title, description, path, toc } = Astro.props
+const pathname = Astro.url.pathname
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <SeoHead title={title} description={description} path={path} />
+    <script is:inline>
+      ;(function () {
+        try {
+          var k = 'poincare-site-theme'
+          var stored = localStorage.getItem(k)
+          var dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          var theme = stored === 'light' || stored === 'dark' ? stored : dark ? 'dark' : 'light'
+          document.documentElement.setAttribute('data-theme', theme)
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="shell">
+      <SiteHeader />
+      <div class="docs-layout" id="main" data-testid="docs-layout">
+        <aside class="docs-sidebar" aria-label="Documentation">
+          <nav>
+            <ul class="docs-sidebar__list">
+              {
+                DOCS_SIDEBAR.map((item) => (
+                  <li>
+                    <a
+                      href={item.href}
+                      aria-current={docsNavActive(pathname, item.href) ? 'page' : undefined}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </nav>
+        </aside>
+        <div class="docs-main">
+          <main class="docs-content prose">
+            <slot />
+          </main>
+          {
+            toc && toc.length > 0 && (
+              <aside class="docs-toc" aria-label="On this page">
+                <p class="docs-toc__title">On this page</p>
+                <ul>
+                  {toc.map((entry) => (
+                    <li>
+                      <a href={`#${entry.id}`}>{entry.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            )
+          }
+        </div>
+      </div>
+      <SiteFooter />
+    </div>
+    <script>
+      function initCopyButtons() {
+        for (const block of document.querySelectorAll('[data-code-block]')) {
+          const btn = block.querySelector('[data-copy-code]')
+          const code = block.querySelector('[data-code-text]')
+          if (!(btn instanceof HTMLButtonElement) || !code || btn.dataset.bound) continue
+          btn.dataset.bound = 'true'
+          btn.addEventListener('click', async () => {
+            const text = code.textContent ?? ''
+            try {
+              await navigator.clipboard.writeText(text)
+              btn.textContent = 'Copied'
+              btn.dataset.copied = 'true'
+              window.setTimeout(() => {
+                btn.textContent = 'Copy'
+                delete btn.dataset.copied
+              }, 2000)
+            } catch {
+              btn.textContent = 'Failed'
+            }
+          })
+        }
+      }
+      initCopyButtons()
+    </script>
+  </body>
+</html>

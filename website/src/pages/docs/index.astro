@@ -1,13 +1,49 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro'
+import DocsLayout from '../../layouts/DocsLayout.astro'
 ---
 
-<BaseLayout
+<DocsLayout
   title="Documentation"
-  description="Digitilius Poincaré documentation — Getting Started, concepts, and API reference coming soon."
+  description="Digitilius Poincaré v0.2.0 documentation — installation, concepts, API reference, examples, and licensing."
   path="/docs"
-  prose>
+>
   <h1>Documentation</h1>
-  <p class="lede">Structured docs and an API catalog generated from <code>dist/poincare.d.ts</code> are coming soon.</p>
-  <p><a href="/docs/getting-started">Getting Started (placeholder)</a></p>
-</BaseLayout>
+  <p class="lede">
+  <strong>@digitilius/poincare</strong> is not published on npm yet. Clone
+    <a href="https://github.com/digitilius/poincare">digitilius/poincare</a>, build from the repository root (
+    <code>npm ci && npm run build</code>), and depend on the built package locally (
+    <code>"@digitilius/poincare": "file:.."</code>) until an official npm release ships.
+  </p>
+  <p>
+    Digitilius Poincaré is a source-available hyperbolic graph viewer (PolyForm Small Business License 1.0.0). These docs
+    describe the public v0.2.0 API exported from <code>src/index.ts</code> and the generated
+    <code>dist/poincare.d.ts</code> catalog.
+  </p>
+
+  <div class="docs-card-grid">
+    <a class="docs-card" href="/docs/getting-started">
+      <h2>Getting Started</h2>
+      <p>Install from the repository, mount a viewer, handle events, and tear down cleanly.</p>
+    </a>
+    <a class="docs-card" href="/docs/concepts">
+      <h2>Concepts</h2>
+      <p>Graph model, hyperbolic projection, focus, rebuild policy, hubs, styling, and identity.</p>
+    </a>
+    <a class="docs-card" href="/docs/api">
+      <h2>API Reference</h2>
+      <p>Generated from TypeScript declarations — <code>PoincareViewer</code>, types, helpers, and events.</p>
+    </a>
+    <a class="docs-card" href="/docs/examples">
+      <h2>Examples</h2>
+      <p>Themes, hub policies, semantic zoom, custom renderers, and style import/export.</p>
+    </a>
+    <a class="docs-card" href="/licensing">
+      <h2>Licensing</h2>
+      <p>PolyForm Small Business terms, third-party notices, and gallery dataset attribution.</p>
+    </a>
+    <a class="docs-card" href="/playground">
+      <h2>Playground</h2>
+      <p>Experiment interactively with presets and JSON uploads.</p>
+    </a>
+  </div>
+</DocsLayout>

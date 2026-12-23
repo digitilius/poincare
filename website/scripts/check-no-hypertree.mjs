@@ -14,10 +14,16 @@ function walk(dir, out = []) {
   return out
 }
 
+const allowD3HypertreeDocs = new Set([
+  resolve(root, 'pages/licensing.astro'),
+  resolve(root, 'pages/docs/concepts.astro'),
+])
+
 const hits = []
 for (const file of walk(root)) {
   const text = readFileSync(file, 'utf8')
   for (const re of forbidden) {
+    if (re.source === 'd3-hypertree' && allowD3HypertreeDocs.has(file)) continue
     if (re.test(text)) {
       hits.push({ file, pattern: re.source })
     }

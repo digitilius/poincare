@@ -1,19 +1,92 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro'
+import DocsLayout from '../../layouts/DocsLayout.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import { QUICK_START_NPM_NOTE, QUICK_START_SNIPPET } from '../../lib/quick-start-snippet'
+import NpmUnpublishedNote from '../../components/NpmUnpublishedNote.astro'
+import {
+  INSTALL_SNIPPET,
+  CONTAINER_CSS_SNIPPET,
+  GRAPH_DATA_SNIPPET,
+  INIT_VIEWER_SNIPPET,
+  NAVIGATION_SNIPPET,
+  EVENTS_SNIPPET,
+  CLEANUP_SNIPPET,
+} from '../../lib/doc-snippets'
+
+const toc = [
+  { id: 'install', label: 'Install' },
+  { id: 'container', label: 'Container & CSS' },
+  { id: 'graph', label: 'Graph data' },
+  { id: 'viewer', label: 'Initialize viewer' },
+  { id: 'navigation', label: 'Navigation' },
+  { id: 'events', label: 'Events' },
+  { id: 'cleanup', label: 'Cleanup' },
+]
 ---
 
-<BaseLayout
+<DocsLayout
   title="Getting Started"
-  description="Install and initialize Digitilius Poincaré v0.2.0 — full step-by-step docs coming soon."
+  description="Install Digitilius Poincaré from the repository, initialize PoincareViewer, subscribe to events, and destroy the instance."
   path="/docs/getting-started"
-  prose>
+  toc={toc}
+>
   <h1>Getting Started</h1>
-  <p class="lede">{QUICK_START_NPM_NOTE}</p>
-  <p>
-    The complete seven-step guide (container markup, events, teardown, and publishing notes) is coming soon. For now, this page
-    hosts the verified v0.2.0 initialization snippet:
-  </p>
-  <CodeBlock code={QUICK_START_SNIPPET} />
-</BaseLayout>
+  <NpmUnpublishedNote />
+
+  <ol class="docs-steps">
+    <li id="install">
+      <h2>Install and build</h2>
+      <p>
+        The npm package name is <code>@digitilius/poincare</code>, but publication is pending. Link against a local build
+        of this repository so TypeScript resolves <code>dist/poincare.d.ts</code>.
+      </p>
+      <CodeBlock code={INSTALL_SNIPPET} lang="shell" />
+    </li>
+    <li id="container">
+      <h2>Container element and stylesheet</h2>
+      <p>
+        Provide a sized DOM element. Import the bundled stylesheet so the Poincaré disk, labels, and transitions render
+        correctly.
+      </p>
+      <CodeBlock code={CONTAINER_CSS_SNIPPET} />
+    </li>
+    <li id="graph">
+      <h2>Graph data</h2>
+      <p>
+        Supply a <code>PoincareGraphInput</code> with stable string <code>id</code> fields on nodes and edges. Use
+        <code>validateGraph</code> before constructing the viewer to catch duplicate ids and missing endpoints early.
+      </p>
+      <CodeBlock code={GRAPH_DATA_SNIPPET} />
+    </li>
+    <li id="viewer">
+      <h2>Initialize <code>PoincareViewer</code></h2>
+      <p>
+        Construct the viewer with <code>container</code>, <code>graph</code>, and optional <code>view</code>,
+        <code>theme</code>, <code>mount</code>, and dimensions. Await <code>viewer.ready</code> before treating the
+        instance as interactive.
+      </p>
+      <CodeBlock code={INIT_VIEWER_SNIPPET} />
+    </li>
+    <li id="navigation">
+      <h2>Programmatic navigation</h2>
+      <p>
+        Move focus with <code>focus</code>, traverse history with <code>back</code> and <code>forward</code>, and pass
+        <code>{`{ pushHistory: false }`}</code> when you need to reposition without recording a history step. Each
+        navigation resolves to a <code>PoincareFocusResult</code> with layout diagnostics.
+      </p>
+      <CodeBlock code={NAVIGATION_SNIPPET} />
+    </li>
+    <li id="events">
+      <h2>Events</h2>
+      <p>
+        Subscribe with <code>viewer.on</code>. Event names and payloads match <code>PoincareEventMap</code> in the
+        public type exports.
+      </p>
+      <CodeBlock code={EVENTS_SNIPPET} />
+    </li>
+    <li id="cleanup">
+      <h2>Cleanup</h2>
+      <p>Call <code>destroy()</code> to detach listeners, tear down the layout engine, and clear the container.</p>
+      <CodeBlock code={CLEANUP_SNIPPET} />
+    </li>
+  </ol>
+</DocsLayout>

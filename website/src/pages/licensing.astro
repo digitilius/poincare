@@ -1,15 +1,122 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro'
+import DocsLayout from '../layouts/DocsLayout.astro'
+
+const toc = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'free-use', label: 'Free use (small business)' },
+  { id: 'commercial', label: 'Commercial licensing' },
+  { id: 'copyright', label: 'Copyright' },
+  { id: 'third-party', label: 'Third-party software' },
+  { id: 'datasets', label: 'Gallery datasets' },
+]
+
+const licenseUrl = 'https://github.com/digitilius/poincare/blob/main/LICENSE'
+const mitLicenseUrl = 'https://github.com/digitilius/poincare/blob/main/licenses/MIT-LICENSE'
 ---
 
-<BaseLayout
+<DocsLayout
   title="Licensing"
-  description="Digitilius Poincaré PolyForm Small Business licensing and third-party notices coming soon."
+  description="Digitilius Poincaré is source-available under PolyForm Small Business 1.0.0 — not open source. Third-party and dataset notices."
   path="/licensing"
-  prose>
+  toc={toc}
+>
   <h1>Licensing</h1>
-  <p class="lede">
-    Digitilius Poincaré is licensed under PolyForm Small Business 1.0.0. It is not open source. Full licensing text,
-    third-party notices for vendored layout dependencies, and dataset licenses will be published here soon.
+  <p class="lede" data-licensing-summary>
+    Digitilius Poincaré is <strong>source-available</strong> under the
+    <a href="https://polyformproject.org/licenses/small-business/1.0.0">PolyForm Small Business License 1.0.0</a>. It is not
+    open source.
   </p>
-</BaseLayout>
+
+  <section class="api-section" id="overview">
+    <h2>PolyForm Small Business License 1.0.0</h2>
+    <p>
+      The software in the <a href="https://github.com/digitilius/poincare">digitilius/poincare</a> repository is offered under
+      PolyForm Small Business 1.0.0. You receive copyright and patent licenses to use, modify, and distribute the software
+      according to the license terms. Full text:
+      <a href={licenseUrl}>LICENSE on GitHub</a>.
+    </p>
+    <p>
+      Required notice (from the repository root):
+      <br />
+      <code>Required Notice: Copyright 2025-2026 Digitilius (https://github.com/digitilius/poincare)</code>
+    </p>
+  </section>
+
+  <section class="api-section" id="free-use">
+    <h2>Free use for qualifying small businesses</h2>
+    <p>
+      The license defines when use “for the benefit of your company” is a permitted purpose. From the authoritative
+      <code>LICENSE</code> file (section <strong>Small Business</strong>):
+    </p>
+    <blockquote>
+      <p>
+        Use of the software for the benefit of your company is use for a permitted purpose if your company has fewer than
+        100 total individuals working as employees and independent contractors, and less than 1,000,000 USD (2019) total
+        revenue in the prior tax year. Adjust this revenue threshold for inflation according to the United States Bureau of
+        Labor Statistics' consumer price index for all urban consumers, U.S. city average, for all items, not seasonally
+        adjusted, with 1982–1984=100 reference base.
+      </p>
+    </blockquote>
+    <p>
+      Other sections (distribution, changes, patent defense, violations, and disclaimer of liability) apply as written in
+      <a href={licenseUrl}>LICENSE</a>. This page is a summary; the repository file controls.
+    </p>
+  </section>
+
+  <section class="api-section" id="commercial">
+    <h2>Commercial licensing inquiries</h2>
+    <p class="licensing-placeholder" data-commercial-placeholder>
+      <strong>Placeholder.</strong> Organizations that do not qualify for the PolyForm Small Business free-use conditions,
+      or that need terms beyond that license, should contact Digitilius through the channel published on
+      <a href="https://github.com/digitilius">github.com/digitilius</a> for commercial licensing. No pricing, service levels,
+      or contact email is listed here until an official channel is published.
+    </p>
+  </section>
+
+  <section class="api-section" id="copyright">
+    <h2>Copyright</h2>
+    <p>Copyright © 2025–2026 Digitilius (<a href="https://github.com/digitilius/poincare">digitilius/poincare</a>).</p>
+  </section>
+
+  <section class="api-section" id="third-party">
+    <h2>Third-party software</h2>
+    <h3>d3-hypertree</h3>
+    <p>
+      Layout and navigation build on <a href="https://github.com/glouwa/d3-hypertree">d3-hypertree</a> (vendored in this
+      repository). Copyright © 2018–2026 Michael Glatzhofer. That component is licensed under
+      <strong>PolyForm Small Business License 1.0.0</strong> in the upstream project.
+    </p>
+    <p>
+      Portions of d3-hypertree 1.1.3 are incorporated under the MIT license text preserved verbatim in
+      <a href={mitLicenseUrl}>licenses/MIT-LICENSE</a> in this repository (Copyright © 2018 Michael Glatzhofer).
+    </p>
+  </section>
+
+  <section class="api-section" id="datasets">
+    <h2>Gallery datasets (public website)</h2>
+    <p>Interactive gallery graphs on this site are separate works with their own licenses:</p>
+    <ul>
+      <li>
+        <strong>Tree of Life</strong> — data from
+        <a href="https://tree.opentreeoflife.org">Open Tree of Life</a>, used under
+        <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0 Universal</a>.
+      </li>
+      <li>
+        <strong>Movie Universe</strong> — structured data from
+        <a href="https://www.wikidata.org">Wikidata</a>, used under
+        <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> where applicable.
+      </li>
+      <li>
+        <strong>Spring Framework class graph</strong> — derived from
+        <a href="https://github.com/spring-projects/spring-framework">spring-projects/spring-framework</a> at tag v7.1.1,
+        used under the
+        <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a> with the copyright notice stated in
+        gallery metadata (VMware, Inc. and contributors).
+      </li>
+    </ul>
+    <p>
+      Dataset files live under <code>website/public/data/</code> with accompanying <code>*.meta.json</code> license fields.
+      Viewing gallery pages may download those JSON graphs; documentation pages do not load them.
+    </p>
+  </section>
+</DocsLayout>

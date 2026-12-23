@@ -1,0 +1,76 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import catalog from '../../generated/api-catalog.json'
+
+const toc = [
+  { id: 'package-exports', label: 'Package exports' },
+  { id: catalog.poincareViewer.id, label: 'PoincareViewer' },
+  { id: 'events', label: 'Events' },
+  ...catalog.symbols.map((s) => ({ id: s.id, label: s.name })),
+]
+---
+
+<DocsLayout
+  title="API Reference"
+  description="Digitilius Poincaré v0.2.0 public API generated from dist/poincare.d.ts and src/index.ts exports."
+  path="/docs/api"
+  toc={toc}
+>
+  <h1>API Reference</h1>
+  <p class="lede">
+    Catalog version <code>{catalog.packageVersion}</code>, generated from <code>{catalog.generatedFrom}</code>. Regenerate
+    with <code>npm run gen:api-docs</code> inside <code>website/</code> after library changes. CI fails if this page drifts
+    from the built declarations.
+  </p>
+
+  <section class="api-section" id="package-exports">
+    <h2>Package exports</h2>
+    <p>Values and functions re-exported from <code>@digitilius/poincare</code>:</p>
+    <p><code>{catalog.valueExports.join(', ')}</code></p>
+    <p>Type-only exports:</p>
+    <p><code>{catalog.typeExports.join(', ')}</code></p>
+  </section>
+
+  <section class="api-section" id={catalog.poincareViewer.id}>
+    <h2><span class="api-symbol">{catalog.poincareViewer.name}</span></h2>
+    <p class="api-kind">Class</p>
+    <p>Primary entry point for embedding the hyperbolic viewer.</p>
+    <ul class="api-member-list">
+      {
+        catalog.poincareViewer.members.map((m) => (
+          <li>
+            <code>{m.kind === 'method' || m.kind === 'constructor' ? m.signature : m.signature}</code>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="api-section" id="events">
+    <h2>Events (<code>PoincareEventMap</code>)</h2>
+    <ul class="api-member-list">
+      {
+        catalog.events.map((ev) => (
+          <li>
+            <code>{ev.name}</code>: <code>{ev.type}</code>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {
+    catalog.symbols.map((sym) => (
+      <section class="api-section" id={sym.id}>
+        <h2>
+          <span class="api-symbol">{sym.name}</span>
+        </h2>
+        <p class="api-kind">
+          {sym.kind} · {sym.module}
+        </p>
+        <CodeBlock code={sym.declaration} />
+      </section>
+    ))
+  }
+</DocsLayout>

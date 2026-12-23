@@ -7,6 +7,9 @@ export interface Props {
 const { code, lang = 'typescript' } = Astro.props
 ---
 
-<div class="code-block">
-  <pre><code class={`language-${lang}`}>{code}</code></pre>
+<div class="code-block" data-code-block>
+  <button type="button" class="code-block__copy" data-copy-code aria-label="Copy code to clipboard">
+    Copy
+  </button>
+  <pre><code class={`language-${lang}`} data-code-text>{code}</code></pre>
 </div>
