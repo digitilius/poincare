@@ -20,6 +20,7 @@ import type {
 export type PlaygroundHandle = { destroy: () => void }
 
 const NEIGHBOR_LIMIT = 40
+const STAGE_SCALE_GUTTER_PX = 48
 
 function collectNeighbors(n: PoincareNeighborhood) {
   const seen = new Set<string>()
@@ -38,7 +39,8 @@ function collectNeighbors(n: PoincareNeighborhood) {
 
 function measureStage(stage: HTMLElement) {
   const wrap = stage.closest('[data-stage-wrap]')
-  const width = Math.max(450, Math.floor((wrap?.clientWidth ?? stage.clientWidth) || 480))
+  const wrapWidth = (wrap?.clientWidth ?? stage.clientWidth) || 480
+  const width = Math.max(450, Math.floor(wrapWidth - STAGE_SCALE_GUTTER_PX))
   const height = Math.max(400, Math.floor(width * 0.92))
   return { width, height }
 }
@@ -89,6 +91,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   const styleError = root.querySelector<HTMLElement>('[data-style-error]')!
 
   const stage = root.querySelector<HTMLElement>('[data-stage]')!
+  const stageWrap = root.querySelector<HTMLElement>('[data-stage-wrap]')!
   const loading = root.querySelector<HTMLElement>('[data-loading]')!
   const viewerError = root.querySelector<HTMLElement>('[data-viewer-error]')!
   const status = root.querySelector<HTMLElement>('[data-status]')!
@@ -115,6 +118,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   let currentGraph: PoincareGraphInput | null = null
   let hubDegreeValue = 150
   let springLangEnabled = false
+  let scaleSlider: { destroy(): void; sync(): void } | null = null
   const offFns: Array<() => void> = []
 
   const readView = (): PoincareViewOptions => ({
@@ -228,6 +232,8 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   }
 
   const teardownViewer = () => {
+    scaleSlider?.destroy()
+    scaleSlider = null
     if (viewer) {
       viewer.destroy()
       viewer = null
@@ -293,6 +299,10 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
     const onSiteTheme = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
     window.addEventListener('poincare-site-theme', onSiteTheme)
     offFns.push(() => window.removeEventListener('poincare-site-theme', onSiteTheme))
+
+    const { mountScaleSlider } = await import('./scale-slider')
+    scaleSlider?.destroy()
+    scaleSlider = mountScaleSlider(stageWrap, v)
 
     updateInspector(v)
     return v

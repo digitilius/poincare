@@ -15,6 +15,8 @@ import {
   type PoincareEventMap,
   type PoincareFocusOptions,
   type PoincareFocusResult,
+  type PoincareScaleBounds,
+  type PoincareScaleOptions,
   type PoincareGraphInput,
   type PoincareNeighborhood,
   type PoincareViewOptions,
@@ -39,6 +41,8 @@ export class PoincareViewer {
   private lastRenderedCenterDistance: number | null = null
   private lastMechanism: string | null = null
   private queue: Promise<unknown> = Promise.resolve()
+  private scaleAnimTail: Promise<void> = Promise.resolve()
+  private pendingAnimatedScale: number | undefined
   private listeners = new Map<keyof PoincareEventMap, Set<EventHandler<keyof PoincareEventMap>>>()
   private readyResolve!: () => void
   private readyReject!: (e: Error) => void
@@ -107,6 +111,9 @@ export class PoincareViewer {
     })
     this.adapter.setNodeClickHandler((id) => {
       void this.enqueue(() => this.navigateFocus(id).then(() => undefined))
+    })
+    this.adapter.setScaleChangeHandler((payload) => {
+      if (!this.destroyed) this.emit('scaleChanged', payload)
     })
     await this.adapter.init(focusId)
     this.readyResolve()
@@ -316,6 +323,52 @@ export class PoincareViewer {
     return [...this.selection].sort()
   }
 
+  getScale(): number {
+    this.assertAlive()
+    return this.adapter.getScale()
+  }
+
+  getScaleBounds(): PoincareScaleBounds {
+    this.assertAlive()
+    return this.adapter.getScaleBounds()
+  }
+
+  setScale(scale: number, options?: PoincareScaleOptions): Promise<void> {
+    try {
+      this.assertAlive()
+      this.adapter.assertFiniteScale(scale)
+    } catch (e) {
+      return Promise.reject(e)
+    }
+    const animate = options?.animate !== false
+    if (!animate) {
+      try {
+        this.adapter.applyScaleImmediate(scale)
+      } catch (e) {
+        return Promise.reject(e)
+      }
+      return Promise.resolve()
+    }
+    this.pendingAnimatedScale = scale
+    const run = this.scaleAnimTail.then(async () => {
+      this.assertAlive()
+      while (this.pendingAnimatedScale !== undefined) {
+        const target = this.pendingAnimatedScale
+        this.pendingAnimatedScale = undefined
+        await this.adapter.applyScaleAnimated(target)
+      }
+    })
+    this.scaleAnimTail = run.catch(() => {})
+    return run
+  }
+
+  resetScale(options?: PoincareScaleOptions): Promise<void> {
+    this.assertAlive()
+    this.adapter.clearPinnedScale()
+    const { initial } = this.adapter.getScaleBounds()
+    return this.setScale(initial, options)
+  }
+
   private emitNeighborhood(): void {
     this.emit('neighborhoodChanged', this.getNeighborhood())
   }
@@ -430,7 +483,9 @@ export class PoincareViewer {
     }
     this.container.replaceChildren()
     this.listeners.clear()
+    this.adapter.setScaleChangeHandler(undefined)
     this.emit('destroyed', undefined)
     this.queue = this.queue.catch(() => {})
+    this.scaleAnimTail = this.scaleAnimTail.catch(() => {})
   }
 }

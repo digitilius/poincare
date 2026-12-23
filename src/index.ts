@@ -23,6 +23,8 @@ export type {
   PoincareDiagnostics,
   PoincareFocusOptions,
   PoincareFocusResult,
+  PoincareScaleBounds,
+  PoincareScaleOptions,
   PoincareEventMap,
 } from './types.js'
 export type { PoincareErrorCode } from './errors.js'

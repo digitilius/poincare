@@ -28,6 +28,8 @@
     "PoincareDiagnostics",
     "PoincareFocusOptions",
     "PoincareFocusResult",
+    "PoincareScaleBounds",
+    "PoincareScaleOptions",
     "PoincareEventMap",
     "PoincareErrorCode",
     "PoincareThemeName",
@@ -207,6 +209,26 @@
       },
       {
         "kind": "method",
+        "name": "getScale",
+        "signature": "getScale(): number;"
+      },
+      {
+        "kind": "method",
+        "name": "getScaleBounds",
+        "signature": "getScaleBounds(): PoincareScaleBounds;"
+      },
+      {
+        "kind": "method",
+        "name": "setScale",
+        "signature": "setScale(scale: number, options?: PoincareScaleOptions): Promise<void>;"
+      },
+      {
+        "kind": "method",
+        "name": "resetScale",
+        "signature": "resetScale(options?: PoincareScaleOptions): Promise<void>;"
+      },
+      {
+        "kind": "method",
         "name": "focus",
         "signature": "focus(id: string, opts?: PoincareFocusOptions): Promise<PoincareFocusResult>;"
       },
@@ -256,6 +278,10 @@
     {
       "name": "selectionChange",
       "type": "{\n        selection: PoincareNodeId[];\n    }"
+    },
+    {
+      "name": "scaleChanged",
+      "type": "{\n        scale: number;\n        min: number;\n        max: number;\n    }"
     },
     {
       "name": "error",
@@ -391,14 +417,14 @@
       "name": "PoincareErrorCode",
       "kind": "type",
       "module": "@digitilius/poincare",
-      "declaration": "export type PoincareErrorCode = 'DUPLICATE_NODE_ID' | 'DUPLICATE_EDGE_ID' | 'MISSING_EDGE_ENDPOINT' | 'UNKNOWN_INITIAL_FOCUS' | 'EMPTY_GRAPH' | 'INVALID_ID' | 'SESSION_ROOT_FILTERED' | 'UNKNOWN_FOCUS' | 'FOCUS_HIDDEN_HUB' | 'DESTROYED' | 'STYLE_INVALID';"
+      "declaration": "export type PoincareErrorCode = 'DUPLICATE_NODE_ID' | 'DUPLICATE_EDGE_ID' | 'MISSING_EDGE_ENDPOINT' | 'UNKNOWN_INITIAL_FOCUS' | 'EMPTY_GRAPH' | 'INVALID_ID' | 'SESSION_ROOT_FILTERED' | 'UNKNOWN_FOCUS' | 'FOCUS_HIDDEN_HUB' | 'DESTROYED' | 'STYLE_INVALID' | 'INVALID_SCALE';"
     },
     {
       "id": "poincareeventmap",
       "name": "PoincareEventMap",
       "kind": "type",
       "module": "@digitilius/poincare",
-      "declaration": "export type PoincareEventMap = {\n    ready: undefined;\n    focusChanged: {\n        focusId: PoincareNodeId;\n        previousFocusId: PoincareNodeId;\n    };\n    neighborhoodChanged: PoincareNeighborhood;\n    historyChanged: {\n        canBack: boolean;\n        canForward: boolean;\n    };\n    optionsChanged: PoincareViewOptions;\n    selectionChange: {\n        selection: PoincareNodeId[];\n    };\n    error: {\n        error: Error;\n    };\n    destroyed: undefined;\n};"
+      "declaration": "export type PoincareEventMap = {\n    ready: undefined;\n    focusChanged: {\n        focusId: PoincareNodeId;\n        previousFocusId: PoincareNodeId;\n    };\n    neighborhoodChanged: PoincareNeighborhood;\n    historyChanged: {\n        canBack: boolean;\n        canForward: boolean;\n    };\n    optionsChanged: PoincareViewOptions;\n    selectionChange: {\n        selection: PoincareNodeId[];\n    };\n    scaleChanged: {\n        scale: number;\n        min: number;\n        max: number;\n    };\n    error: {\n        error: Error;\n    };\n    destroyed: undefined;\n};"
     },
     {
       "id": "poincarefocusoptions",
@@ -483,6 +509,20 @@
       "kind": "type",
       "module": "@digitilius/poincare",
       "declaration": "export type PoincareNodeId = string;"
+    },
+    {
+      "id": "poincarescalebounds",
+      "name": "PoincareScaleBounds",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareScaleBounds {\n    min: number;\n    max: number;\n    initial: number;\n}"
+    },
+    {
+      "id": "poincarescaleoptions",
+      "name": "PoincareScaleOptions",
+      "kind": "type",
+      "module": "@digitilius/poincare",
+      "declaration": "export interface PoincareScaleOptions {\n    animate?: boolean;\n}"
     },
     {
       "id": "poincarestyleconfig",

@@ -14,6 +14,7 @@ export type DemoShellHandle = { destroy: () => void }
 type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe'
 
 const NEIGHBOR_LIST_LIMIT = 40
+const STAGE_SCALE_GUTTER_PX = 48
 
 function collectNeighbors(n: PoincareNeighborhood): {
   items: Array<{ id: string; label: string }>
@@ -36,7 +37,8 @@ function collectNeighbors(n: PoincareNeighborhood): {
 
 function measureStage(stage: HTMLElement) {
   const wrap = stage.closest('[data-stage-wrap]')
-  const width = Math.max(280, Math.floor((wrap?.clientWidth ?? stage.clientWidth) || 360))
+  const wrapWidth = (wrap?.clientWidth ?? stage.clientWidth) || 360
+  const width = Math.max(280, Math.floor(wrapWidth - STAGE_SCALE_GUTTER_PX))
   const height = Math.max(280, Math.floor(width * 0.92))
   return { width, height }
 }
@@ -156,6 +158,7 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
   let aborted = false
   let initialFocusId = initialFocus
   let themeListener: (() => void) | null = null
+  let scaleSlider: { destroy(): void; sync(): void } | null = null
   const offFns: Array<() => void> = []
 
   const showError = (msg: string) => {
@@ -246,6 +249,8 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
   }
 
   const teardownViewer = () => {
+    scaleSlider?.destroy()
+    scaleSlider = null
     if (viewer) {
       viewer.destroy()
       viewer = null
@@ -369,6 +374,10 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
 
     themeListener = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
     window.addEventListener('poincare-site-theme', themeListener)
+
+    const { mountScaleSlider } = await import('./scale-slider')
+    scaleSlider?.destroy()
+    scaleSlider = mountScaleSlider(stageWrap!, v)
 
     wireSearchOnce()
     updateInspector(v)

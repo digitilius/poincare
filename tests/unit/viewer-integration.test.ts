@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MountResult } from '../../src/graph/mount.js'
 import type { PoincareGraphInput, PoincareViewOptions } from '../../src/types.js'
+import { PoincareError } from '../../src/errors.js'
 
 const graph: PoincareGraphInput = {
   nodes: [
@@ -26,6 +27,10 @@ let rebuildCount = 0
 let focusId = 'a'
 const gotoOrder: string[] = []
 let gotoDelayMs = 0
+let mockScale = 0.05
+const mockBounds = { min: 0.01, max: 0.2, initial: 0.05 }
+let instantScaleCalls = 0
+let animatedScaleCalls = 0
 
 vi.mock('../../src/adapter/hypertree-adapter.js', () => ({
   HypertreeAdapter: class {
@@ -90,6 +95,26 @@ vi.mock('../../src/adapter/hypertree-adapter.js', () => ({
     getStyleEpoch() {
       return 0
     }
+    setScaleChangeHandler() {}
+    clearPinnedScale() {}
+    assertFiniteScale(scale: number) {
+      if (!Number.isFinite(scale)) throw new PoincareError('INVALID_SCALE')
+      return scale
+    }
+    getScale() {
+      return mockScale
+    }
+    getScaleBounds() {
+      return { ...mockBounds }
+    }
+    applyScaleImmediate(scale: number) {
+      instantScaleCalls += 1
+      mockScale = scale
+    }
+    async applyScaleAnimated(scale: number) {
+      animatedScaleCalls += 1
+      mockScale = scale
+    }
     destroy() {}
   },
 }))
@@ -103,6 +128,9 @@ describe('PoincareViewer (adapter mocked)', () => {
     gotoOrder.length = 0
     gotoDelayMs = 0
     focusId = 'a'
+    mockScale = 0.05
+    instantScaleCalls = 0
+    animatedScaleCalls = 0
     container = document.createElement('div')
     document.body.appendChild(container)
     ;({ PoincareViewer } = await import('../../src/viewer.js'))

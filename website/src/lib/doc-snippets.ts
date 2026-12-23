@@ -57,6 +57,21 @@ const viewer = new PoincareViewer({
 await viewer.ready
 ` as const
 
+export const SCALE_SNIPPET = `const bounds = viewer.getScaleBounds() // { min, max, initial }
+const λ = viewer.getScale()
+
+viewer.on('scaleChanged', ({ scale, min, max }) => {
+  console.log('λ', scale, 'range', min, '–', max)
+})
+
+// Slider / live drag: instant update (no animation queue)
+void viewer.setScale(λ * 1.1, { animate: false })
+
+// Buttons / reset: animated zoom
+await viewer.setScale(λ / 1.175, { animate: true })
+await viewer.resetScale({ animate: true }) // back to bounds.initial (fit)
+` as const
+
 export const NAVIGATION_SNIPPET = `await viewer.focus('child')
 await viewer.back()
 await viewer.forward()
@@ -86,6 +101,10 @@ viewer.on('selectionChange', (s) => {
 
 viewer.on('optionsChanged', (opts) => {
   console.log(opts.edges, opts.labels)
+})
+
+viewer.on('scaleChanged', ({ scale, min, max }) => {
+  console.log(scale, min, max)
 })
 
 viewer.on('error', ({ error }) => {

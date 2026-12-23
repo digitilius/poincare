@@ -484,6 +484,58 @@ a:hover {
 .demo-shell__stage-wrap {
   position: relative;
   min-height: 12rem;
+  padding-right: 3rem;
+}
+
+[data-demo-shell]:fullscreen .demo-shell__stage-wrap {
+  padding-right: 3rem;
+}
+
+.poincare-scale-slider {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+}
+
+.poincare-scale-slider__btn {
+  font: inherit;
+  line-height: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.poincare-scale-slider__btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.poincare-scale-slider__btn--reset {
+  font-size: 1.1rem;
+}
+
+.poincare-scale-slider__range {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 2rem;
+  height: 10rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
 }
 
 .demo-shell__loading {
@@ -644,6 +696,7 @@ a:hover {
   min-height: 24rem;
   width: 100%;
   min-width: 28rem;
+  padding-right: 3rem;
 }
 
 .playground__stage {

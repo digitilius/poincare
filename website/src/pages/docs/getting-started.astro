@@ -8,6 +8,7 @@ import {
   GRAPH_DATA_SNIPPET,
   INIT_VIEWER_SNIPPET,
   NAVIGATION_SNIPPET,
+  SCALE_SNIPPET,
   EVENTS_SNIPPET,
   CLEANUP_SNIPPET,
 } from '../../lib/doc-snippets'
@@ -18,6 +19,7 @@ const toc = [
   { id: 'graph', label: 'Graph data' },
   { id: 'viewer', label: 'Initialize viewer' },
   { id: 'navigation', label: 'Navigation' },
+  { id: 'scale', label: 'Hyperbolic scale' },
   { id: 'events', label: 'Events' },
   { id: 'cleanup', label: 'Cleanup' },
 ]
@@ -74,6 +76,16 @@ const toc = [
         navigation resolves to a <code>PoincareFocusResult</code> with layout diagnostics.
       </p>
       <CodeBlock code={NAVIGATION_SNIPPET} />
+    </li>
+    <li id="scale">
+      <h2>Hyperbolic scale (λ)</h2>
+      <p>
+        Read the current zoom with <code>getScale</code> and the allowed range with <code>getScaleBounds</code>.
+        Use <code>setScale</code> with <code>{`{ animate: false }`}</code> for instantaneous updates (for example a
+        range slider) and <code>resetScale</code> to return to the layout fit value. Wheel and pinch gestures emit
+        <code>scaleChanged</code> like programmatic changes.
+      </p>
+      <CodeBlock code={SCALE_SNIPPET} />
     </li>
     <li id="events">
       <h2>Events</h2>
