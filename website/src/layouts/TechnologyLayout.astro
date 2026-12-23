@@ -1,0 +1,95 @@
+---
+import SiteFooter from '../components/SiteFooter.astro'
+import SiteHeader from '../components/SiteHeader.astro'
+import SeoHead from '../components/SeoHead.astro'
+import { TECHNOLOGY_SIDEBAR, technologyNavActive, type TechnologySidebarEntry } from '../lib/technology-nav'
+import 'katex/dist/katex.min.css'
+import '../styles/global.css'
+import '../styles/prose.css'
+import '../styles/docs.css'
+import '../styles/technology.css'
+
+export interface Props {
+  title: string
+  description: string
+  path: string
+  toc?: { id: string; label: string }[]
+}
+
+const { title, description, path, toc } = Astro.props
+const pathname = Astro.url.pathname
+
+function isSection(entry: TechnologySidebarEntry): entry is { section: string } {
+  return 'section' in entry
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <SeoHead title={title} description={description} path={path} />
+    <script is:inline>
+      ;(function () {
+        try {
+          var k = 'poincare-site-theme'
+          var stored = localStorage.getItem(k)
+          var dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          var theme = stored === 'light' || stored === 'dark' ? stored : dark ? 'dark' : 'light'
+          document.documentElement.setAttribute('data-theme', theme)
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="shell">
+      <SiteHeader />
+      <div class="docs-layout" id="main" data-testid="technology-layout">
+        <aside class="docs-sidebar" aria-label="Technology">
+          <nav>
+            <ul class="docs-sidebar__list">
+              {
+                TECHNOLOGY_SIDEBAR.map((item) =>
+                  isSection(item) ? (
+                    <li class="tech-sidebar__section" aria-hidden="true">
+                      {item.section}
+                    </li>
+                  ) : (
+                    <li>
+                      <a
+                        href={item.href}
+                        aria-current={technologyNavActive(pathname, item.href) ? 'page' : undefined}
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ),
+                )
+              }
+            </ul>
+          </nav>
+        </aside>
+        <div class="docs-main">
+          <main class="docs-content prose">
+            <slot />
+          </main>
+          {
+            toc && toc.length > 0 && (
+              <aside class="docs-toc" aria-label="On this page">
+                <p class="docs-toc__title">On this page</p>
+                <ul>
+                  {toc.map((entry) => (
+                    <li>
+                      <a href={`#${entry.id}`}>{entry.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            )
+          }
+        </div>
+      </div>
+      <SiteFooter />
+    </div>
+  </body>
+</html>

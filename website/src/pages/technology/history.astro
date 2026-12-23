@@ -1,0 +1,91 @@
+---
+import TechnologyLayout from '../../layouts/TechnologyLayout.astro'
+
+const toc = [
+  { id: 'geometry', label: 'Hyperbolic geometry' },
+  { id: 'art', label: 'Tessellations & art' },
+  { id: 'focus-context', label: 'Focus + context' },
+  { id: 'hypertree', label: 'd3-hypertree' },
+  { id: 'digitilius', label: 'Digitilius Poincaré' },
+  { id: 'bibliography', label: 'Primary bibliography' },
+]
+---
+
+<TechnologyLayout
+  title="History"
+  description="Timeline and primary sources for hyperbolic geometry, focus+context visualization, d3-hypertree, and Digitilius Poincaré."
+  path="/technology/history"
+  toc={toc}
+>
+  <h1>History</h1>
+  <p class="lede">
+  Verified dates below are anchored to widely cited primary or standard historical references. This timeline separates
+  mathematical milestones, HCI research, the borrowed layout engine, and Digitilius Poincaré engineering (2025–2026).
+  </p>
+
+  <dl class="tech-history-timeline">
+    <dt id="geometry">1829–1830 · Lobachevsky; 1832 · Bolyai</dt>
+    <dd>
+      Nikolai Lobachevsky published hyperbolic geometry in Russian (1829–1830); János Bolyai’s appendix appeared in 1832.
+      Their independent work established non-Euclidean planes.
+    </dd>
+
+    <dt>1882 · Henri Poincaré</dt>
+    <dd>
+      Poincaré’s conformal disk model made hyperbolic geometry visualizable inside the unit disk — the model Digitilius
+      Poincaré renders today.
+    </dd>
+
+    <dt id="art">1958–1960 · Escher &amp; Coxeter</dt>
+    <dd>
+      M. C. Escher’s <em>Circle Limit</em> I–IV (1958–1960) followed correspondence with H. S. M. Coxeter on hyperbolic
+      symmetry and tessellations — artistic precedent for the brand’s hyperbolic motif.
+    </dd>
+
+    <dt id="focus-context">1986 · George W. Furnas</dt>
+    <dd>
+      “Generalized Fisheye Views” (CHI 1986) formalized focus+context distortion for information workspaces — conceptual
+      ancestor of radial focus interfaces.
+    </dd>
+
+    <dt>1995 · Lamping, Rao &amp; Pirolli (Xerox PARC)</dt>
+    <dd>
+      “A Focus+Context Technique Based on Hyperbolic Geometry for Visualizing Large Hierarchies” introduced
+      hyperbolically embedded tree browsers that inspired later engineering tools.
+    </dd>
+
+    <dt>Late 1990s · Inxight StarTree</dt>
+    <dd>
+      Commercial hyperbolic tree explorer derived from the PARC research line — historically important productization,
+      not part of this repository.
+    </dd>
+
+    <dt id="hypertree">2018–2026 · d3-hypertree (Michael Glatzhofer)</dt>
+    <dd>
+      Open-source Bergé hypertree layout for D3/SVG, vendored in Digitilius Poincaré for disk rendering and geodesic
+      navigation. Digitilius engineering wraps it with graph overlays and a strict TypeScript API.
+    </dd>
+
+    <dt id="digitilius">2025–2026 · Digitilius Poincaré</dt>
+    <dd>
+      Source-available library and website by Digitilius: v0.2.x public styling API, verification demos, and this static
+      site (gallery, playground, documentation, technology series). Licensed under PolyForm Small Business 1.0.0 — see
+      <a href="/licensing">Licensing</a>.
+    </dd>
+  </dl>
+
+  <section id="bibliography">
+    <h2>Primary bibliography</h2>
+    <ul>
+      <li>N. I. Lobachevsky, hyperbolic geometry papers (1829–1840).</li>
+      <li>J. Bolyai, Appendix on absolute geometry (1832).</li>
+      <li>H. Poincaré, conformal disk model (1882).</li>
+      <li>H. S. M. Coxeter, works on hyperbolic tessellations (e.g., <em>Regular Polytopes</em>, 3rd ed., 1973).</li>
+      <li>M. C. Escher, <em>Circle Limit</em> I–IV (1958–1960).</li>
+      <li>G. W. Furnas, “Generalized Fisheye Views,” CHI 1986.</li>
+      <li>J. Lamping, R. Rao &amp; P. Pirolli, hyperbolic tree paper, 1995.</li>
+      <li>M. Glatzhofer, <code>d3-hypertree</code> repository and releases (2018–2026).</li>
+      <li>Digitilius Poincaré source repository and website (2025–2026).</li>
+    </ul>
+  </section>
+</TechnologyLayout>

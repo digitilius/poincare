@@ -1,0 +1,147 @@
+---
+import TechnologyLayout from '../../layouts/TechnologyLayout.astro'
+
+const toc = [
+  { id: 'pipeline', label: 'Pipeline overview' },
+  { id: 'berge', label: 'Bergé layout engine' },
+  { id: 'spanning', label: 'Spanning tree & cycles' },
+  { id: 'identity', label: 'Stable public ids' },
+  { id: 'rebuild', label: 'Rebuild triggers' },
+  { id: 'clamps', label: 'Numerical clamps' },
+  { id: 'visibility', label: 'Visibility & styling' },
+]
+---
+
+<TechnologyLayout
+  title="Algorithms"
+  description="Implementation-level notes for Digitilius Poincaré: spanning trees, navigation, rebuilds, clamps, and styling — grounded in src/."
+  path="/technology/algorithms"
+  toc={toc}
+>
+  <h1>Algorithms</h1>
+  <p class="lede">
+    This page describes what the TypeScript implementation actually does. Terminology matches
+    <code>src/adapter/hypertree-adapter.ts</code>, <code>src/graph/spanning-tree.ts</code>, <code>src/viewer.ts</code>, and
+    <code>src/style/</code>. Digitilius Poincaré does not claim novelty for the vendored Bergé layout in
+    <code>d3-hypertree</code> (Michael Glatzhofer).
+  </p>
+
+  <section class="api-section" id="pipeline">
+    <h2>Pipeline overview</h2>
+    <ol>
+      <li><code>validateGraph</code> and <code>indexGraph</code> ingest <code>PoincareGraphInput</code>.</li>
+      <li><code>buildMountGraph</code> applies session root, weak-component restriction, and optional hub filtering.</li>
+      <li><code>buildPersistentSpanningTree</code> produces the BFS tree fed to <code>d3-hypertree</code>.</li>
+      <li><code>HypertreeAdapter</code> patches layers for graph-edge and node-shape overlays, focus semantics, and styles.</li>
+      <li>Focus changes call <code>gotoPersistentC</code> (goto vs rebuild vs fallback) and sync overlays.</li>
+    </ol>
+  </section>
+
+  <section class="api-section" id="berge">
+    <h2>Bergé layout via d3-hypertree</h2>
+    <p>
+      The adapter imports <code>d3-hypertree</code>, removes stem/link layers that would duplicate graph edges, and injects
+      custom stacks for <code>graph-edge-layer</code> and <code>node-shape-layer</code>. Navigation uses hyperbolic
+      <code>gotoNode</code> with animation duration from resolved styles and far-move mode <code>geodesic</code> in
+      <code>makeModelPersistent</code>.
+    </p>
+    <p>
+      The layout path, internal caches, and SVG structure are engine concerns. The public API never exposes hypertree
+      node paths — mapping flows through <code>GraphNodeIndex</code> and <code>graphIdOfNode</code>.
+    </p>
+  </section>
+
+  <section class="api-section" id="spanning">
+    <h2>BFS spanning tree, overlay edges, and cycles</h2>
+    <p>
+      <code>buildPersistentSpanningTree(graph, treeRootId)</code> runs BFS from the session tree root on the mounted
+      subgraph. Each reached node records its BFS parent; discovered edges populate <code>treeEdgeIds</code>. Children in the
+      <code>d3Root</code> payload are sorted lexicographically for deterministic structure.
+    </p>
+    <p>
+      Non-tree edges remain in <code>mountGraph.edges</code>. <code>filterEdges</code> applies <code>view.edges</code>:
+      <code>all</code>, <code>tree</code>, <code>focus</code> (incident to current focus), or <code>none</code>. The overlay draws geodesics between endpoints with optional arrow trim (
+      <code>trimPathPolyline</code>, margins from node boundary radii).
+    </p>
+    <p>
+      When focus moves to another weak component, <code>canonicalSpanningTreeRoot</code> picks a deterministic root and
+      <code>reloadPersistentModel</code> rebuilds the projection (<code>rebuildReason: 'target-outside-component'</code> when applicable).
+    </p>
+  </section>
+
+  <section class="api-section" id="identity">
+    <h2>Stable public ids</h2>
+    <p>
+      Application identity is <code>PoincareNode.id</code>. Spanning-tree payloads store that id at
+      <code>data.graphId</code> alongside labels. Events, focus, selection, and style rules always use public ids; the adapter
+      rebuilds <code>GraphNodeIndex</code> after model swaps but never renames ids.
+    </p>
+  </section>
+
+  <section class="api-section" id="rebuild">
+    <h2>Persistent spatial context and rebuild triggers</h2>
+    <p>Mechanisms recorded in navigation include <code>c-goto</code>, <code>c-rebuild</code>, and <code>c-fallback</code>.</p>
+    <ul>
+      <li>
+        <strong>Hub mode toggle</strong> — <code>setOptions</code> with changed <code>view.hubs</code> remounts via
+        <code>buildMountGraph</code> and <code>remountFromMountPack</code>.
+      </li>
+      <li>
+        <strong>Labels or nodes mode change</strong> — <code>applyViewOptionChange</code> calls <code>swapModel</code> when
+        <code>labels</code> or <code>nodes</code> changes (counter increment).
+      </li>
+      <li>
+        <strong>Weak-component change</strong> — <code>gotoPersistentC</code> reloads the persistent model when the target
+        requires a different spanning root.
+      </li>
+      <li>
+        <strong>Centering failure after retry</strong> — if rendered center distance stays above
+        <code>RENDERED_CENTER_THRESHOLD</code> (0.05) after a retry goto, <code>reloadPersistentModel</code> runs with reason
+        <code>centering-failure-after-retry</code>.
+      </li>
+      <li>
+        <strong>Unmount / remount on hidden focus</strong> — focusing an unmounted node uses <code>buildMountGraphForFocus</code>
+        before navigation.
+      </li>
+    </ul>
+    <p>
+      <code>c-fallback</code> returns when the target is absent from <code>loadedVertexSet</code> or goto cannot resolve the
+      node index.
+    </p>
+  </section>
+
+  <section class="api-section" id="clamps">
+    <h2>Numerical clamps present in src/</h2>
+    <p>The following constants are implemented today — do not assume additional stabilizers beyond these without reading the code.</p>
+    <ul>
+      <li><code>diskRadiusFromNodeCache</code> caps polar radius at <strong>0.999999</strong> (`src/style/metrics.ts`).</li>
+      <li><code>hyperbolicRadiusFromDisk</code> clamps disk radius to <strong>0.9999</strong> before <code>atanh</code>.</li>
+      <li>
+        Interactive logo demo clamps automorphism parameter to <strong>|w| ≤ 0.3</strong> on the website only (
+        <code>website/src/scripts/interactive-logo.ts</code>).
+      </li>
+      <li>Geodesic edge trim uses SVG length margins <code>paint.width * 1.5 + 0.003</code> when arrows are enabled.</li>
+    </ul>
+  </section>
+
+  <section class="api-section" id="visibility">
+    <h2>Visibility, hubs, and styling pipeline</h2>
+    <p>
+      <code>view.nodes: 'culled'</code> (default) relies on hypertree culling; <code>'all'</code> patches the nodes layer to
+      <code>show: 'all'</code>. Neighborhood reports mark <code>geometrically-culled</code> neighbors when they are not shown in
+      view.
+    </p>
+    <p>
+      <code>view.labels: 'priority'</code> enables weighted label filters with quotas from
+      <code>labels.maxVisible</code> (default cap <strong>8</strong> when unset) and pinned neighbors via
+      <code>pinnedFocusNeighbors</code>. <code>PoincareHubPolicy</code> on <code>mount.hubPolicy</code> marks high-degree hubs;
+      <code>view.hubs: 'hide'</code> removes them from the mounted subgraph.
+    </p>
+    <p>
+      <code>semanticZoom</code> in style config drives level-of-detail through <code>SemanticZoomLodState</code> and style
+      resolution. <code>setStyle</code> replaces the user style object; <code>updateStyle</code> merges via
+      <code>mergeUserStylePatch</code>. Layout (spanning projection, goto) stays in the adapter; paint and metrics stay in
+      <code>StyleManager</code> / <code>StyleRenderer</code>.
+    </p>
+  </section>
+</TechnologyLayout>

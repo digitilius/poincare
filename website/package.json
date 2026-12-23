@@ -22,9 +22,13 @@
     "ci": "npm run ensure-lib && node scripts/extract-logo-path.mjs && npm run typecheck && npm run check:boundary && npm run check:api-docs && npm run check:snippets && npm run test:unit && npm run build && node scripts/generate-favicons.mjs && npm run check:home-bundle && npm run test:browser"
   },
   "dependencies": {
+    "@astrojs/mdx": "^4.3.14",
     "@astrojs/sitemap": "^3.3.1",
     "@digitilius/poincare": "file:..",
-    "astro": "^5.7.10"
+    "astro": "^5.7.10",
+    "katex": "^0.19.1",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",

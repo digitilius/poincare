@@ -1,0 +1,21 @@
+---
+import TechnologyLayout from './TechnologyLayout.astro'
+import TechIllustrationBoot from '../components/TechIllustrationBoot.astro'
+
+interface Props {
+  frontmatter: {
+    title: string
+    description: string
+    path: string
+    toc?: { id: string; label: string }[]
+  }
+}
+
+const { frontmatter } = Astro.props
+const { title, description, path, toc } = frontmatter
+---
+
+<TechnologyLayout {title} {description} {path} toc={toc}>
+  <slot />
+  <TechIllustrationBoot />
+</TechnologyLayout>

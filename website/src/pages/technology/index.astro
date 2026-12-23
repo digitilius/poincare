@@ -1,12 +1,102 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro'
+import TechnologyLayout from '../../layouts/TechnologyLayout.astro'
+import PoincareEmbed from '../../components/PoincareEmbed.astro'
+import TechIllustrationBoot from '../../components/TechIllustrationBoot.astro'
+
+const toc = [
+  { id: 'intuitive', label: 'Intuitive view' },
+  { id: 'mathematical', label: 'Mathematical view' },
+  { id: 'algorithmic', label: 'Algorithmic view' },
+  { id: 'historical', label: 'Historical view' },
+  { id: 'attribution', label: 'Attribution' },
+]
 ---
 
-<BaseLayout
+<TechnologyLayout
   title="Technology"
-  description="Digitilius Poincaré technology overview, mathematics series, and algorithms coming soon."
+  description="How Digitilius Poincaré connects hyperbolic geometry, focus+context navigation, and production graph engineering."
   path="/technology"
-  prose>
+  toc={toc}
+>
   <h1>Technology</h1>
-  <p class="lede">Overview, mathematics articles, algorithms, and history pages are coming soon.</p>
-</BaseLayout>
+  <p class="lede">
+    Digitilius Poincaré is a TypeScript library for focus+context navigation on large graphs using a Poincaré disk
+    layout. These pages explain the mathematics, algorithms, and history behind the implementation — separated from
+    product documentation in <a href="/docs">Docs</a>.
+  </p>
+
+  <section class="tech-demo-panel">
+    <h2>Focus movement on the disk</h2>
+    <p>
+      The lightweight hero graph below uses the same public API as your application would. Click nodes or neighbors to
+      move focus along geodesics in hyperbolic space — without loading gallery-scale datasets.
+    </p>
+    <PoincareEmbed
+      graphUrl="/data/hero-information-space.graph.json"
+      initialFocus="info-space"
+      title="Technology overview focus demo"
+    />
+  </section>
+
+  <div class="tech-level-grid">
+    <article class="tech-level-card" id="intuitive">
+      <h2>Intuitive</h2>
+      <p>
+        Trees and hierarchies fan out quickly. Euclidean layouts run out of perimeter; hyperbolic geometry allocates
+        exponentially more boundary room. Focus+context techniques keep a stable center while you explore nearby
+        structure — an idea studied since Furnas (1986) and Lamping, Rao &amp; Pirolli (1995).
+      </p>
+      <p><a href="/technology/mathematics/why-hyperbolic-geometry">Why hyperbolic geometry?</a></p>
+    </article>
+    <article class="tech-level-card" id="mathematical">
+      <h2>Mathematical</h2>
+      <p>
+        The viewer projects graph neighborhoods into the conformal Poincaré disk, moves focus via disk automorphisms, and
+        draws geodesic edges. The mathematics series covers models, Möbius maps, tessellations, and graph-theoretic
+        context.
+      </p>
+      <p><a href="/technology/mathematics">Mathematics series</a></p>
+    </article>
+    <article class="tech-level-card" id="algorithmic">
+      <h2>Algorithmic</h2>
+      <p>
+        Digitilius Poincaré layers graph-aware policy on a vendored Bergé hypertree layout: spanning-tree projection,
+        overlay edges, stable ids, visibility quotas, and exact rebuild rules grounded in <code>src/</code>.
+      </p>
+      <p><a href="/technology/algorithms">Algorithms</a></p>
+    </article>
+    <article class="tech-level-card" id="historical">
+      <h2>Historical</h2>
+      <p>
+        From non-Euclidean geometry (Lobachevsky, Bolyai, Poincaré) through hyperbolic art (Escher, Coxeter) and
+        focus+context systems to <code>d3-hypertree</code> and Digitilius Poincaré (2025–2026).
+      </p>
+      <p><a href="/technology/history">History &amp; bibliography</a></p>
+    </article>
+  </div>
+
+  <section class="tech-attribution" id="attribution">
+    <h2>What is established, borrowed, and engineered here</h2>
+    <ul>
+      <li>
+        <strong>Established mathematics &amp; HCI literature:</strong> hyperbolic models, Gromov hyperbolicity as a
+        graph metric, and focus+context navigation research cited throughout the mathematics and history pages.
+      </li>
+      <li>
+        <strong>Borrowed layout engine:</strong> interactive positioning uses Michael Glatzhofer’s
+        <code>d3-hypertree</code> (Bergé layout), vendored for SVG rendering. Digitilius Poincaré does not claim novelty
+        for that engine.
+      </li>
+      <li>
+        <strong>Digitilius Poincaré engineering:</strong> graph validation, hub policy, mount/remount, persistent
+        spanning trees, graph-edge overlays, style resolution, semantic zoom, public TypeScript API, and website demos
+        built in this repository’s <code>src/</code> tree.
+      </li>
+    </ul>
+    <p>
+      The library is source-available under the PolyForm Small Business License 1.0.0 — see
+      <a href="/licensing">Licensing</a>.
+    </p>
+  </section>
+  <TechIllustrationBoot />
+</TechnologyLayout>
