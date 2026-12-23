@@ -29,9 +29,10 @@ Committed graphs live under `public/data/`. Regenerate offline (requires network
 ```bash
 cd website
 node scripts/build-datasets.mjs
+node scripts/build-formula-1.mjs
 ```
 
-Optional arguments: `spring`, `tree`, `movie` to refresh one dataset.
+Optional arguments for `build-datasets.mjs`: `spring`, `tree`, `movie` to refresh one dataset.
 
 ## CI (local)
 

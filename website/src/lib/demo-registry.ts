@@ -1,8 +1,9 @@
 import treeMeta from '../../public/data/tree-of-life.meta.json'
 import springMeta from '../../public/data/spring-framework.meta.json'
 import movieMeta from '../../public/data/movie-universe.meta.json'
+import formula1Meta from '../../public/data/formula-1.meta.json'
 
-export type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe'
+export type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe' | 'formula-1'
 
 export interface DatasetLicense {
   id: string
@@ -77,6 +78,20 @@ const demos: GalleryDemo[] = [
     sessionRootId: movieMeta.initialFocus,
     restrictToSessionComponent: true,
     initialFocusNote: movieMeta.initialFocusNote,
+  },
+  {
+    slug: 'formula-1',
+    title: 'Formula 1',
+    description:
+      'F1DB slice of world-championship drivers, their teams, constructor lineage, and tenure edges — filter by era and layers.',
+    tags: ['heterogeneous', 'F1DB', 'CC-BY-4.0'],
+    graphPath: '/data/formula-1.graph.json',
+    metaPath: '/data/formula-1.meta.json',
+    meta: formula1Meta as GalleryDatasetMeta & Record<string, unknown>,
+    initialFocus: formula1Meta.initialFocus,
+    sessionRootId: formula1Meta.sessionRootId,
+    restrictToSessionComponent: true,
+    initialFocusNote: formula1Meta.initialFocusNote,
   },
 ]
 

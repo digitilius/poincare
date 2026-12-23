@@ -1,0 +1,22 @@
+{
+  "id": "formula-1",
+  "title": "Formula 1 — Drivers, constructors & lineage",
+  "sourceName": "F1DB (Marcel Overdijk and contributors)",
+  "sourceUrl": "https://github.com/f1db/f1db",
+  "license": {
+    "id": "CC-BY-4.0",
+    "name": "Creative Commons Attribution 4.0 International",
+    "url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "retrievalDate": "2026-12-23",
+  "nodeCount": 355,
+  "edgeCount": 920,
+  "initialFocus": "driver:fernando-alonso",
+  "sessionRootId": "driver:fernando-alonso",
+  "synthetic": false,
+  "modifiedSliceNotice": "This graph is a modified, curated slice of F1DB: notable drivers (champions, winners, podium finishers, or 2025–2026 starters), their teams, and constructor lineage via F1DB chronology. No synthetic entities were invented.",
+  "attribution": "Data derived from F1DB by Marcel Overdijk and contributors (https://github.com/f1db/f1db), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+  "initialFocusNote": "Fernando Alonso is the default focus for orientation when you open the demo — not a semantic root of the graph. Use search and filters to explore eras and teams.",
+  "f1dbRelease": "v2026.23.0",
+  "f1dbSha256": "4507ecb6ccdaba59a65432bcf2645bee9473a5d7ee04e70295c420a57a353780"
+}

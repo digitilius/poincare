@@ -121,6 +121,25 @@ test.describe('scale slider', () => {
     await expect(range).toHaveAttribute('aria-valuenow', ariaPinned!)
   })
 
+  test('formula-1 era remount keeps slider visible and user scale', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await waitGalleryReady(page, 'formula-1')
+    await expectSliderDoesNotOverlapStage(page)
+
+    const range = page.locator('.poincare-scale-slider__range')
+    await range.evaluate((el) => {
+      const input = el as HTMLInputElement
+      input.value = '0.8'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const ariaPinned = await range.getAttribute('aria-valuenow')
+    await page.locator('[data-f1-era]').selectOption('2009-2021')
+    await page.waitForSelector('[data-demo-shell][data-demo-ready="true"]', { timeout: 120_000 })
+    await expect(page.locator('[data-poincare-scale-slider]')).toBeVisible()
+    await expectSliderDoesNotOverlapStage(page)
+    await expect(range).toHaveAttribute('aria-valuenow', ariaPinned!)
+  })
+
   test('home embed has no scale slider', async ({ page }) => {
     await page.goto('/')
     await page.waitForSelector('[data-poincare-embed][data-poincare-ready="true"]', { timeout: 90_000 })

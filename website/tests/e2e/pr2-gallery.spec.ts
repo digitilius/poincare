@@ -4,16 +4,17 @@ const GALLERY_DATASETS = [
   'spring-framework.graph.json',
   'tree-of-life.graph.json',
   'movie-universe.graph.json',
+  'formula-1.graph.json',
 ]
 
 test.describe('Gallery PR2', () => {
   test('gallery index links to all demos with counts', async ({ page }) => {
     await page.goto('/gallery')
     await expect(page.locator('h1')).toHaveText('Gallery')
-    for (const slug of ['tree-of-life', 'code-explorer', 'movie-universe']) {
+    for (const slug of ['tree-of-life', 'code-explorer', 'movie-universe', 'formula-1']) {
       await expect(page.locator(`a[href="/gallery/${slug}"]`).first()).toBeVisible()
     }
-    await expect(page.getByText(/\d+ nodes/)).toHaveCount(3)
+    await expect(page.getByText(/\d+ nodes/)).toHaveCount(4)
   })
 
   test('home does not request gallery dataset JSON', async ({ page }) => {
@@ -26,7 +27,7 @@ test.describe('Gallery PR2', () => {
     }
   })
 
-  for (const slug of ['tree-of-life', 'code-explorer', 'movie-universe'] as const) {
+  for (const slug of ['tree-of-life', 'code-explorer', 'movie-universe', 'formula-1'] as const) {
     test(`${slug} demo loads and navigates`, async ({ page }) => {
       const errors: string[] = []
       const pageErrors: string[] = []
@@ -53,7 +54,13 @@ test.describe('Gallery PR2', () => {
         .not.toBe(focusBefore)
 
       const searchTerm =
-        slug === 'code-explorer' ? 'BeanFactory' : slug === 'tree-of-life' ? 'Mammalia' : 'Star'
+        slug === 'code-explorer'
+          ? 'BeanFactory'
+          : slug === 'tree-of-life'
+            ? 'Mammalia'
+            : slug === 'formula-1'
+              ? 'Alonso'
+              : 'Star'
       const focusPreSearch = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
       await page.locator('[data-search-input]').fill(searchTerm)
       const resultBtn = page.locator('[data-search-results] button').first()
@@ -125,5 +132,74 @@ test.describe('Gallery PR2', () => {
     await hubs.uncheck()
     await expect(hubs).not.toBeChecked()
     await hubs.check()
+  })
+
+  test('formula-1 drivers-only teammates renders graph', async ({ page }) => {
+    await page.goto('/gallery/formula-1')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-f1-type="constructor"]').uncheck()
+    await page.locator('[data-f1-layer="teammate"]').check()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
+    const firstLine = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]?.trim() ?? ''
+    expect(firstLine).toMatch(/Alonso|Hamilton|[A-Za-z]/)
+  })
+
+  test('formula-1 constructors-only shows became lineage focus', async ({ page }) => {
+    await page.goto('/gallery/formula-1')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-f1-type="driver"]').uncheck()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    const focusText = await page.locator('[data-focus-panel]').innerText()
+    expect(focusText).not.toContain('constructor:ags')
+    await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
+  })
+
+  test('formula-1 theme toggle after remount has no pageerror', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.goto('/gallery/formula-1')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-f1-era]').selectOption('2009-2021')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-theme-toggle]').click()
+    await page.waitForTimeout(300)
+    await page.locator('[data-theme-toggle]').click()
+    expect(pageErrors).toEqual([])
+  })
+
+  test('movie-universe theme toggle after filter remount has no pageerror', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.goto('/gallery/movie-universe')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-movie-type="director"]').uncheck()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-theme-toggle]').click()
+    await page.waitForTimeout(300)
+    expect(pageErrors).toEqual([])
+  })
+
+  test('formula-1 era, layers, and entity filters remount without pageerror', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.goto('/gallery/formula-1')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await expect(page.locator('[data-poincare-scale-slider]')).toBeVisible()
+
+    await page.locator('[data-f1-era]').selectOption('1994-2008')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+
+    await page.locator('[data-f1-layer="teammate"]').check()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+
+    await page.locator('[data-f1-type="constructor"]').uncheck()
+    await page.locator('[data-f1-type="constructor"]').check()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+
+    expect(pageErrors).toEqual([])
   })
 })

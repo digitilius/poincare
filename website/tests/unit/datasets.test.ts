@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -34,5 +34,62 @@ describe('committed gallery datasets', () => {
     const movies = g.nodes.filter((n) => n.metadata?.type === 'movie')
     expect(movies.length).toBeGreaterThanOrEqual(60)
     expect(movies.length).toBeLessThanOrEqual(130)
+  })
+
+  it('formula-1 meets F1DB slice assertions', () => {
+    const g = loadGraph('formula-1.graph.json')
+    const meta = JSON.parse(
+      readFileSync(resolve(dataDir, 'formula-1.meta.json'), 'utf8'),
+    ) as Record<string, unknown>
+    const bytes = statSync(resolve(dataDir, 'formula-1.graph.json')).size
+    expect(bytes).toBeLessThan(400_000)
+    expect(weaklyConnectedComponents(g)).toBe(1)
+    expect(g.nodes.length).toBeGreaterThanOrEqual(350)
+    expect(g.nodes.length).toBeLessThanOrEqual(900)
+    expect(g.nodes.some((n) => n.id === 'driver:fernando-alonso')).toBe(true)
+    const alonso = g.nodes.find((n) => n.id === 'driver:fernando-alonso')
+    expect(alonso?.label).toBe('Fernando Alonso')
+    const hamilton = g.nodes.find((n) => n.id === 'driver:lewis-hamilton')
+    expect(hamilton?.label).toBe('Lewis Hamilton')
+    const ferrari = g.nodes.find((n) => n.id === 'constructor:ferrari')
+    expect(ferrari?.label).toBe('Ferrari')
+    expect(g.nodes.every((n) => n.label.trim().length > 0)).toBe(true)
+    expect(meta.synthetic).toBe(false)
+    expect(meta.license).toMatchObject({ id: 'CC-BY-4.0' })
+
+    const edges = g.edges as Array<{
+      source: string
+      target: string
+      relation?: string
+      directed?: boolean
+    }>
+    const became = edges.filter((e) => e.relation === 'became' && e.directed)
+    const adj = new Map<string, string[]>()
+    for (const e of became) {
+      if (!adj.has(e.source)) adj.set(e.source, [])
+      adj.get(e.source)!.push(e.target)
+    }
+    function hasPath(from: string, to: string): boolean {
+      const stack = [from]
+      const seen = new Set<string>()
+      while (stack.length) {
+        const u = stack.pop()!
+        if (u === to) return true
+        if (seen.has(u)) continue
+        seen.add(u)
+        for (const v of adj.get(u) ?? []) stack.push(v)
+      }
+      return false
+    }
+    const chains: [string, string][] = [
+      ['constructor:tyrrell', 'constructor:mercedes'],
+      ['constructor:stewart', 'constructor:red-bull'],
+      ['constructor:jordan', 'constructor:aston-martin'],
+      ['constructor:toleman', 'constructor:alpine'],
+      ['constructor:minardi', 'constructor:racing-bulls'],
+    ]
+    for (const [from, to] of chains) {
+      expect(hasPath(from, to)).toBe(true)
+    }
   })
 })

@@ -9,6 +9,7 @@ const galleryDatasets = [
   /spring-framework\.graph\.json/,
   /tree-of-life\.graph\.json/,
   /movie-universe\.graph\.json/,
+  /formula-1\.graph\.json/,
 ]
 
 if (springFqcn.test(indexHtml)) {

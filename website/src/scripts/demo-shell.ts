@@ -2,6 +2,13 @@ import { getSiteTheme, mapSiteThemeToViewer } from './theme-init'
 import { springH4HubPolicy } from '../lib/spring-hub-policy'
 import { springEdgeStyle, springNodeStyle } from '../lib/spring-styling'
 import { cladeColor, cladeOf, treeOfLifeBaseStyle } from '../lib/tree-of-life-style'
+import {
+  filterFormula1Graph,
+  FORMULA1_FILTER_HINT,
+  pickFormula1Focus,
+  type Formula1EraId,
+} from '../lib/formula-1-filter'
+import { formula1EdgeStyle, formula1NodeStyle } from '../lib/formula-1-style'
 import type {
   PoincareGraphInput,
   PoincareNeighborhood,
@@ -11,7 +18,7 @@ import type {
 
 export type DemoShellHandle = { destroy: () => void }
 
-type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe'
+type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe' | 'formula-1'
 
 const NEIGHBOR_LIST_LIMIT = 40
 const STAGE_MIN_WIDTH_PX = 450
@@ -77,12 +84,16 @@ function pickFocusId(graph: PoincareGraphInput, preferred: string, sessionRootId
   return graph.nodes[0]?.id ?? preferred
 }
 
-function viewerPreflight(graph: PoincareGraphInput): { ok: true } | { ok: false; message: string } {
+function viewerPreflight(
+  graph: PoincareGraphInput,
+  slug: DemoSlug,
+): { ok: true } | { ok: false; message: string } {
+  const emptyMsg = slug === 'formula-1' ? FORMULA1_FILTER_HINT : MOVIE_FILTER_EMPTY_MSG
   if (graph.nodes.length < 2) {
-    return { ok: false, message: MOVIE_FILTER_EMPTY_MSG }
+    return { ok: false, message: emptyMsg }
   }
   if (graph.edges.length === 0) {
-    return { ok: false, message: MOVIE_FILTER_EMPTY_MSG }
+    return { ok: false, message: emptyMsg }
   }
   return { ok: true }
 }
@@ -160,7 +171,10 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
   let aborted = false
   let initialFocusId = initialFocus
   let themeListener: (() => void) | null = null
+  let viewerOffFns: Array<() => void> = []
   let scaleSlider: { destroy(): void; sync(): void } | null = null
+  let scaleUserAdjusted = false
+  let preservedScale: number | null = null
   const offFns: Array<() => void> = []
 
   const showError = (msg: string) => {
@@ -250,7 +264,17 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
     syncHistoryButtons(v)
   }
 
+  const detachViewerListeners = () => {
+    if (themeListener) {
+      window.removeEventListener('poincare-site-theme', themeListener)
+      themeListener = null
+    }
+    for (const off of viewerOffFns) off()
+    viewerOffFns = []
+  }
+
   const teardownViewer = () => {
+    detachViewerListeners()
     scaleSlider?.destroy()
     scaleSlider = null
     if (viewer) {
@@ -263,7 +287,6 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
   const teardown = () => {
     for (const off of offFns) off()
     offFns.length = 0
-    if (themeListener) window.removeEventListener('poincare-site-theme', themeListener)
     teardownViewer()
   }
 
@@ -317,6 +340,8 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
     ])
     if (aborted) throw new Error('aborted')
 
+    detachViewerListeners()
+
     labelById = new Map(graph.nodes.map((n) => [n.id, n.label]))
     nodeById = new Map(graph.nodes.map((n) => [n.id, n]))
 
@@ -367,19 +392,41 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
         stroke: cladeColor(cladeOf(node)),
       }))
     }
+    if (slug === 'formula-1') {
+      v.setNodeStyle(formula1NodeStyle)
+      v.setEdgeStyle(formula1EdgeStyle)
+    }
 
-    v.on('focusChanged', () => updateInspector(v))
-    v.on('neighborhoodChanged', () => updateInspector(v))
-    v.on('selectionChange', () => updateInspector(v))
-    v.on('historyChanged', () => syncHistoryButtons(v))
-    v.on('error', ({ error }) => setStatus(`Error: ${error.message}`))
+    viewerOffFns.push(v.on('focusChanged', () => updateInspector(v)))
+    viewerOffFns.push(v.on('neighborhoodChanged', () => updateInspector(v)))
+    viewerOffFns.push(v.on('selectionChange', () => updateInspector(v)))
+    viewerOffFns.push(v.on('historyChanged', () => syncHistoryButtons(v)))
+    viewerOffFns.push(v.on('error', ({ error }) => setStatus(`Error: ${error.message}`)))
 
-    themeListener = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
-    window.addEventListener('poincare-site-theme', themeListener)
+    const onTheme = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
+    themeListener = onTheme
+    window.addEventListener('poincare-site-theme', onTheme)
 
     const { mountScaleSlider } = await import('./scale-slider')
     scaleSlider?.destroy()
     scaleSlider = mountScaleSlider(stageWrap!, v)
+
+    if (slug === 'formula-1') {
+      const sliderRoot = stageWrap!.querySelector('[data-poincare-scale-slider]')
+      const markAdjusted = () => {
+        scaleUserAdjusted = true
+      }
+      sliderRoot?.querySelectorAll('button, input[type="range"]').forEach((el) => {
+        el.addEventListener('pointerdown', markAdjusted)
+        el.addEventListener('input', markAdjusted)
+      })
+      stageEl.addEventListener('wheel', markAdjusted, { passive: true })
+      offFns.push(() => stageEl.removeEventListener('wheel', markAdjusted))
+      if (scaleUserAdjusted && preservedScale != null) {
+        await v.setScale(preservedScale, { animate: false })
+        scaleSlider.sync()
+      }
+    }
 
     wireSearchOnce()
     updateInspector(v)
@@ -387,12 +434,15 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
   }
 
   const mountGraph = async (graph: PoincareGraphInput, focusId: string, preferredSessionRoot: string) => {
-    const preflight = viewerPreflight(graph)
+    const preflight = viewerPreflight(graph, slug)
     if (!preflight.ok) {
       showFilterHint(preflight.message)
       return
     }
     hideFilterHint()
+    if (slug === 'formula-1' && viewer && scaleUserAdjusted) {
+      preservedScale = viewer.getScale()
+    }
     teardownViewer()
     errEl.hidden = true
     loading.hidden = false
@@ -464,6 +514,39 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
       hubs?.addEventListener('change', () => {
         void viewer?.setOptions({ hubs: hubs.checked ? 'show' : 'hide' })
       })
+    }
+
+    if (slug === 'formula-1' && fullGraph) {
+      const readF1Options = () => ({
+        drivers: root.querySelector<HTMLInputElement>('[data-f1-type="driver"]')?.checked ?? true,
+        constructors:
+          root.querySelector<HTMLInputElement>('[data-f1-type="constructor"]')?.checked ?? true,
+        became: root.querySelector<HTMLInputElement>('[data-f1-layer="became"]')?.checked ?? true,
+        teammates: root.querySelector<HTMLInputElement>('[data-f1-layer="teammate"]')?.checked ?? false,
+        era: (root.querySelector<HTMLSelectElement>('[data-f1-era]')?.value ??
+          'all') as Formula1EraId,
+      })
+
+      const remountF1 = async () => {
+        const opts = readF1Options()
+        if (!opts.drivers && !opts.constructors) {
+          showFilterHint('Select at least one entity type.')
+          return
+        }
+        const filtered = filterFormula1Graph(fullGraph!, opts)
+        const currentFocus = viewer?.getNeighborhood().focusId
+        const focus = pickFormula1Focus(filtered, currentFocus)
+        const sessionForFilter = resolveSessionRoot(filtered, focus, focus)
+        await mountGraph(filtered, focus, sessionForFilter)
+      }
+
+      for (const el of [
+        ...root.querySelectorAll<HTMLInputElement>('[data-f1-type]'),
+        ...root.querySelectorAll<HTMLInputElement>('[data-f1-layer]'),
+      ]) {
+        el.addEventListener('change', () => void remountF1())
+      }
+      root.querySelector<HTMLSelectElement>('[data-f1-era]')?.addEventListener('change', () => void remountF1())
     }
 
     if (slug === 'movie-universe' && fullGraph) {
