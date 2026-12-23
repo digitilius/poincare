@@ -8,6 +8,27 @@
   align-items: start;
 }
 
+@media (max-width: 48rem) {
+  .docs-layout {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    padding-inline: var(--space-3);
+  }
+
+  .docs-sidebar {
+    position: static;
+  }
+
+  .docs-content :where(p, li, blockquote) code {
+    word-break: break-word;
+    white-space: normal;
+  }
+
+  .docs-content pre {
+    max-width: 100%;
+  }
+}
+
 @media (min-width: 80rem) {
   .docs-layout {
     grid-template-columns: 14rem minmax(0, 1fr) 11rem;
