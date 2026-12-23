@@ -49,8 +49,10 @@
 
 .tech-figure canvas {
   display: block;
-  max-width: 100%;
+  width: 100%;
+  max-width: 640px;
   height: auto;
+  aspect-ratio: var(--tech-canvas-aspect, 640 / 360);
   border-radius: var(--radius-sm);
 }
 

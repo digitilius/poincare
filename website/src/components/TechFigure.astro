@@ -13,7 +13,9 @@ export interface Props {
   canvasHeight?: number
 }
 
+const canvasWidth = 640
 const { kind, caption, logoHint, canvasHeight = kind === 'hyperbolic-models' ? 440 : 360 } = Astro.props
+const canvasAspect = `${canvasWidth} / ${canvasHeight}`
 ---
 
 <figure class="tech-figure" data-tech-figure={kind} data-testid={`tech-illustration-${kind}`}>
@@ -24,8 +26,9 @@ const { kind, caption, logoHint, canvasHeight = kind === 'hyperbolic-models' ? 4
       <div class="tech-figure__canvas-wrap">
         <canvas
           data-tech-canvas
-          width="640"
+          width={canvasWidth}
           height={canvasHeight}
+          style={`--tech-canvas-aspect: ${canvasAspect}`}
           aria-label={caption ?? 'Technology illustration'}
           tabindex="0"></canvas>
       </div>

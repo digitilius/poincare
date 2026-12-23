@@ -15,8 +15,8 @@ function readThemeColors() {
 
 function applyDpi(canvas: HTMLCanvasElement, cssW: number, cssH: number) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  canvas.style.width = `${cssW}px`
-  canvas.style.height = `${cssH}px`
+  canvas.dataset.logicalW = String(cssW)
+  canvas.dataset.logicalH = String(cssH)
   canvas.width = Math.round(cssW * dpr)
   canvas.height = Math.round(cssH * dpr)
   const ctx = canvas.getContext('2d')
@@ -394,9 +394,6 @@ function mountModels(canvas: HTMLCanvasElement): TechIllustrationHandle {
     ctx.stroke()
     ctx.lineWidth = 1
     drawTriangle(tri, (x, y) => [x, y], (u, v) => [pcx + u * pR, pcy + v * pR])
-    ctx.fillStyle = c.muted
-    ctx.font = '10px system-ui, sans-serif'
-    ctx.fillText('drag / click to shift', pcx, p.y + p.h - 10)
 
     // Klein
     const k = panels.klein
@@ -463,9 +460,11 @@ function mountModels(canvas: HTMLCanvasElement): TechIllustrationHandle {
     })
 
     ctx.fillStyle = c.muted
-    ctx.font = '12px system-ui, sans-serif'
+    ctx.font = '11px system-ui, sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText('Explanatory comparison — not Digitilius Poincaré renderer modes', W / 2, H - 8)
+    ctx.fillText('Drag or click the Poincaré panel (top left) to translate the triangle', W / 2, H - 20)
+    ctx.font = '12px system-ui, sans-serif'
+    ctx.fillText('Explanatory comparison — not Digitilius Poincaré renderer modes', W / 2, H - 6)
   }
 
   const pickPoincareDisk = (px: number, py: number): [number, number] | null => {

@@ -64,6 +64,28 @@ test.describe('Technology routes', () => {
     })
   }
 
+  test('tech figure canvases preserve logical aspect ratio at 1280×800', async ({ page }) => {
+    const cases = [
+      { route: '/technology/mathematics/models-of-hyperbolic-space', logicalW: 640, logicalH: 440 },
+      { route: '/technology/mathematics/poincare-disk-model', logicalW: 640, logicalH: 360 },
+      { route: '/technology/mathematics/why-hyperbolic-geometry', logicalW: 640, logicalH: 360 },
+    ] as const
+    for (const { route, logicalW, logicalH } of cases) {
+      await page.goto(route)
+      const delta = await page.evaluate(
+        ({ logicalW, logicalH }) => {
+          const canvas = document.querySelector('[data-tech-canvas]')
+          if (!(canvas instanceof HTMLCanvasElement)) return null
+          const r = canvas.getBoundingClientRect()
+          return Math.abs(r.width / r.height - logicalW / logicalH)
+        },
+        { logicalW, logicalH },
+      )
+      expect(delta).not.toBeNull()
+      expect(delta!).toBeLessThan(0.02)
+    }
+  })
+
   test('technology illustrations mount on representative pages', async ({ page }) => {
     await page.goto('/technology/mathematics/poincare-disk-model')
     await expect(page.locator('[data-tech-illustration-ready="true"]').first()).toBeVisible({ timeout: 10_000 })
