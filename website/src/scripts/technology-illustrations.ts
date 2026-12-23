@@ -441,6 +441,10 @@ function mountModels(canvas: HTMLCanvasElement): TechIllustrationHandle {
     const hcx = h.x + h.w / 2
     const hcy = h.y + h.h / 2 + 6
     const hs = Math.min(h.w, h.h) * 0.22
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(h.x, h.y, h.w, h.h)
+    ctx.clip()
     ctx.strokeStyle = c.geodesic
     ctx.lineWidth = 1.5
     ctx.beginPath()
@@ -458,6 +462,7 @@ function mountModels(canvas: HTMLCanvasElement): TechIllustrationHandle {
       const [X, Y, Z] = hyperboloidXYZ(x, y)
       return [hcx + X * hs * 0.45, hcy - (Z - 1) * hs * 0.45 - Y * hs * 0.35]
     })
+    ctx.restore()
 
     ctx.fillStyle = c.muted
     ctx.font = '11px system-ui, sans-serif'

@@ -46,7 +46,8 @@ test.describe('Documentation and licensing routes', () => {
     await expect(page.locator('.site-nav a[href="/docs"]')).toHaveAttribute('aria-current', 'page')
   })
 
-  test('copy-code buttons copy snippet text', async ({ page, context }) => {
+  test('copy-code buttons copy snippet text', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Clipboard read/write permissions are only exercised in Chromium CI.')
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.goto('/docs/getting-started')
     const block = page.locator('[data-code-block]').first()
