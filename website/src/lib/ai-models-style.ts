@@ -114,6 +114,34 @@ function truncateLabel(label: string, max: number): string {
   return `${label.slice(0, Math.max(1, max - 1))}…`
 }
 
+/** Install AI Models viewer style + paint hooks (initial mount and graph remount). */
+export function bindAiModelsViewerStyles(
+  v: {
+    updateStyle: (s: PoincareStyleInput) => void
+    setNodeStyle: (fn: NodeStyleFn) => void
+    setEdgeStyle: (fn: EdgeStyleFn) => void
+    setLabelFormatter: (fn: LabelFormatter) => void
+  },
+): void {
+  v.updateStyle(aiModelsViewerStyle())
+  v.setNodeStyle(aiModelsNodeStyle)
+  v.setEdgeStyle(aiModelsEdgeStyle)
+  v.setLabelFormatter(aiModelsLabelFormatter)
+}
+
+/** Re-paint theme-aware hooks without re-merging semantic zoom (preserves label LOD across site theme toggles). */
+export function refreshAiModelsViewerTheme(
+  v: {
+    setNodeStyle: (fn: NodeStyleFn) => void
+    setEdgeStyle: (fn: EdgeStyleFn) => void
+    setLabelFormatter: (fn: LabelFormatter) => void
+  },
+): void {
+  v.setNodeStyle(aiModelsNodeStyle)
+  v.setEdgeStyle(aiModelsEdgeStyle)
+  v.setLabelFormatter(aiModelsLabelFormatter)
+}
+
 /** Theme-aware viewer style (disk + semantic zoom). Call on mount and site-theme changes. */
 export function aiModelsViewerStyle(): PoincareStyleInput {
   const dark = isDark()
@@ -124,6 +152,9 @@ export function aiModelsViewerStyle(): PoincareStyleInput {
       borderColor: dark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(148, 163, 184, 0.4)',
       padding: 0.04,
     },
+    labels: {
+      maxVisible: null,
+    },
     semanticZoom: {
       enabled: true,
       metric: 'diskRadius',
@@ -132,15 +163,15 @@ export function aiModelsViewerStyle(): PoincareStyleInput {
       hysteresis: 0.05,
       levels: {
         peripheral: {
-          labels: { visible: false, maxChars: 0 },
+          labels: { visible: true, maxChars: 14 },
           nodes: { imageVisible: false, radius: 0.006 },
         },
         near: {
-          labels: { visible: true, maxChars: 16 },
+          labels: { visible: true, maxChars: 20 },
           nodes: { imageVisible: false, radius: 0.009 },
         },
         detailed: {
-          labels: { visible: true, maxChars: 22 },
+          labels: { visible: true, maxChars: 24 },
           nodes: { imageVisible: false, radius: 0.011 },
         },
       },
@@ -162,9 +193,12 @@ export const aiModelsLabelFormatter: LabelFormatter = (node, ctx, defaultLabel) 
     if (ctx.isFocused) {
       return truncateLabel(label, 32)
     }
-    if (!ctx.isFocusRelated) return ''
-    if (ctx.lod === 'peripheral' || ctx.lod === 'near') return ''
-    return truncateLabel(label, 20)
+    if (ctx.lod === 'peripheral') return ''
+    if (ctx.isFocusRelated) {
+      return truncateLabel(label, ctx.lod === 'near' ? 18 : 22)
+    }
+    // Near/detailed ring captions selected by the viewer label quota (same set as on first paint).
+    return truncateLabel(label, 14)
   }
   return label
 }

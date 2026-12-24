@@ -7,12 +7,7 @@ import {
 } from '../lib/playground-presets'
 import { parseAndValidateGraph, parseGraphText, validateUploadedGraph } from '../lib/validate-upload'
 import { formula1EdgeStyle, formula1NodeStyle } from '../lib/formula-1-style'
-import {
-  aiModelsEdgeStyle,
-  aiModelsLabelFormatter,
-  aiModelsNodeStyle,
-  aiModelsViewerStyle,
-} from '../lib/ai-models-style'
+import { bindAiModelsViewerStyles, refreshAiModelsViewerTheme } from '../lib/ai-models-style'
 import { springEdgeStyle, springNodeStyle } from '../lib/spring-styling'
 import type { PoincareHubPolicy } from '@digitilius/poincare'
 import type {
@@ -131,6 +126,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   let springLangEnabled = false
   let scaleSlider: { destroy(): void; sync(): void } | null = null
   const offFns: Array<() => void> = []
+  let viewerOffFns: Array<() => void> = []
 
   const readView = (): PoincareViewOptions => ({
     edges: optEdges.value as PoincareViewOptions['edges'],
@@ -248,6 +244,8 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   }
 
   const teardownViewer = () => {
+    for (const off of viewerOffFns) off()
+    viewerOffFns = []
     scaleSlider?.destroy()
     scaleSlider = null
     if (viewer) {
@@ -310,10 +308,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       v.setEdgeStyle(formula1EdgeStyle)
     }
     if (useAiModelsStyles) {
-      v.updateStyle(aiModelsViewerStyle())
-      v.setNodeStyle(aiModelsNodeStyle)
-      v.setEdgeStyle(aiModelsEdgeStyle)
-      v.setLabelFormatter(aiModelsLabelFormatter)
+      bindAiModelsViewerStyles(v)
     }
 
     v.on('focusChanged', () => updateInspector(v))
@@ -327,12 +322,11 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       v.setTheme(useAiModelsStyles ? mapped : readTheme())
       if (useAiModelsStyles) {
         themeSelect.value = mapped
-        v.updateStyle(aiModelsViewerStyle())
-        v.refreshStyles()
+        refreshAiModelsViewerTheme(v)
       }
     }
     window.addEventListener('poincare-site-theme', onSiteTheme)
-    offFns.push(() => window.removeEventListener('poincare-site-theme', onSiteTheme))
+    viewerOffFns.push(() => window.removeEventListener('poincare-site-theme', onSiteTheme))
 
     const { mountScaleSlider } = await import('./scale-slider')
     scaleSlider?.destroy()

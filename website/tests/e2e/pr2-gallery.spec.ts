@@ -260,6 +260,46 @@ test.describe('Gallery PR2', () => {
       .toMatch(/OpenRouter id:|Modalities:/)
   })
 
+  async function countAiModelsVisibleCaptions(page: import('@playwright/test').Page): Promise<number> {
+    return page.evaluate(() => {
+      const svg = document.querySelector('[data-demo-shell] svg')
+      if (!svg) return 0
+      return [...svg.querySelectorAll('text.caption')].filter((el) => {
+        const t = el as SVGTextElement
+        const text = (t.textContent ?? '').trim()
+        if (!text) return false
+        if (getComputedStyle(t).visibility === 'hidden') return false
+        const opacity = Number.parseFloat(t.getAttribute('opacity') ?? getComputedStyle(t).opacity)
+        return opacity > 0.12
+      }).length
+    })
+  }
+
+  test('ai-models theme toggle light → dark → light keeps caption count', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/gallery/ai-models')
+    await page.waitForSelector('[data-demo-shell][data-demo-ready="true"]', { timeout: 120_000 })
+    await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
+
+    const baseline = await countAiModelsVisibleCaptions(page)
+    expect(baseline).toBeGreaterThanOrEqual(8)
+
+    await page.locator('[data-theme-toggle]').click()
+    await page.waitForTimeout(350)
+    const afterDark = await countAiModelsVisibleCaptions(page)
+    expect(afterDark).toBeGreaterThanOrEqual(Math.min(8, baseline))
+
+    await page.locator('[data-theme-toggle]').click()
+    await page.waitForTimeout(350)
+    const afterLight = await countAiModelsVisibleCaptions(page)
+    expect(afterLight).toBeGreaterThanOrEqual(Math.min(8, baseline))
+
+    expect(pageErrors).toEqual([])
+  })
+
   test('ai-models theme toggle after filter remount has no pageerror', async ({ page }) => {
     const pageErrors: string[] = []
     page.on('pageerror', (err) => pageErrors.push(String(err)))

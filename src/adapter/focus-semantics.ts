@@ -70,7 +70,12 @@ export function applyFocusSemantics(
 export function directNeighborIds(graph: InternalGraph, focusId: string): string[] {
   const s = new Set<string>()
   for (const e of graph.edges) {
-    if (!e.directed) continue
+    if (e.source === focusId && e.target === focusId) continue
+    if (!e.directed) {
+      if (e.source === focusId) s.add(e.target)
+      if (e.target === focusId) s.add(e.source)
+      continue
+    }
     if (e.source === focusId) s.add(e.target)
     if (e.target === focusId) s.add(e.source)
   }
