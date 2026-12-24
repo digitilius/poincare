@@ -7,6 +7,7 @@ import {
 } from '../lib/playground-presets'
 import { parseAndValidateGraph, parseGraphText, validateUploadedGraph } from '../lib/validate-upload'
 import { formula1EdgeStyle, formula1NodeStyle } from '../lib/formula-1-style'
+import { bindAiModelsViewerStyles, refreshAiModelsViewerTheme } from '../lib/ai-models-style'
 import { springEdgeStyle, springNodeStyle } from '../lib/spring-styling'
 import type { PoincareHubPolicy } from '@digitilius/poincare'
 import type {
@@ -118,12 +119,14 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   let restrictComponent = false
   let useSpringPackageStyles = false
   let useFormula1Styles = false
+  let useAiModelsStyles = false
   const graphCache = new Map<string, PoincareGraphInput>()
   let currentGraph: PoincareGraphInput | null = null
   let hubDegreeValue = 150
   let springLangEnabled = false
   let scaleSlider: { destroy(): void; sync(): void } | null = null
   const offFns: Array<() => void> = []
+  let viewerOffFns: Array<() => void> = []
 
   const readView = (): PoincareViewOptions => ({
     edges: optEdges.value as PoincareViewOptions['edges'],
@@ -133,6 +136,11 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   })
 
   const readTheme = (): PoincareThemeName => themeSelect.value as PoincareThemeName
+
+  const readViewerTheme = (): PoincareThemeName => {
+    if (useAiModelsStyles) return mapSiteThemeToViewer(getSiteTheme())
+    return readTheme()
+  }
 
   const showGraphError = (msg: string | null) => {
     if (!msg) {
@@ -160,7 +168,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
 
   const updateSnippet = () => {
     const snippet = buildPlaygroundInitSnippet({
-      theme: readTheme(),
+      theme: readViewerTheme(),
       view: readView(),
       initialFocus: mountFocusId,
       sessionRootId,
@@ -236,6 +244,8 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   }
 
   const teardownViewer = () => {
+    for (const off of viewerOffFns) off()
+    viewerOffFns = []
     scaleSlider?.destroy()
     scaleSlider = null
     if (viewer) {
@@ -277,7 +287,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       initialFocus: focusId,
       mount,
       view: readView(),
-      theme: readTheme(),
+      theme: readViewerTheme(),
       width,
       height,
     })
@@ -297,6 +307,9 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       v.setNodeStyle(formula1NodeStyle)
       v.setEdgeStyle(formula1EdgeStyle)
     }
+    if (useAiModelsStyles) {
+      bindAiModelsViewerStyles(v)
+    }
 
     v.on('focusChanged', () => updateInspector(v))
     v.on('neighborhoodChanged', () => updateInspector(v))
@@ -304,9 +317,16 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
     v.on('optionsChanged', () => updateSnippet())
     v.on('error', ({ error }) => setStatus(`Viewer error: ${error.message}`))
 
-    const onSiteTheme = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
+    const onSiteTheme = () => {
+      const mapped = mapSiteThemeToViewer(getSiteTheme())
+      v.setTheme(useAiModelsStyles ? mapped : readTheme())
+      if (useAiModelsStyles) {
+        themeSelect.value = mapped
+        refreshAiModelsViewerTheme(v)
+      }
+    }
     window.addEventListener('poincare-site-theme', onSiteTheme)
-    offFns.push(() => window.removeEventListener('poincare-site-theme', onSiteTheme))
+    viewerOffFns.push(() => window.removeEventListener('poincare-site-theme', onSiteTheme))
 
     const { mountScaleSlider } = await import('./scale-slider')
     scaleSlider?.destroy()
@@ -374,6 +394,10 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
     restrictComponent = Boolean(preset.restrictToSessionComponent)
     useSpringPackageStyles = Boolean(preset.springPackageStyles)
     useFormula1Styles = Boolean(preset.formula1Styles)
+    useAiModelsStyles = Boolean(preset.aiModelsStyles)
+    if (preset.aiModelsStyles) {
+      themeSelect.value = mapSiteThemeToViewer(getSiteTheme())
+    }
     hubDegreeValue = preset.defaultHubDegree
     hubDegree.value = String(preset.defaultHubDegree)
     hubDegreeOut.textContent = String(preset.defaultHubDegree)
@@ -476,6 +500,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
     restrictComponent = false
     useSpringPackageStyles = false
     useFormula1Styles = false
+    useAiModelsStyles = false
     springLangWrap.hidden = true
     springLangEnabled = false
     showGraphError(null)
@@ -506,6 +531,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       restrictComponent = false
       useSpringPackageStyles = false
       useFormula1Styles = false
+      useAiModelsStyles = false
       springLangWrap.hidden = true
       springLangEnabled = false
       showGraphError(null)
@@ -526,6 +552,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   }
 
   const onThemeChange = () => {
+    if (useAiModelsStyles) return
     viewer?.setTheme(readTheme())
     updateSnippet()
   }

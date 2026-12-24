@@ -451,9 +451,12 @@ export class HypertreeAdapter {
   }
 
   private refreshLabelLayerBackgrounds(): void {
-    const layers = (this.ht as { layerStack?: { layers?: Record<string, { update?: { style?: () => void } }> } })
-      ?.layerStack?.layers
-    layers?.labels?.update?.style?.()
+    type LabelLayer = { update?: { style?: () => void; data?: () => void } }
+    const layers = (this.ht as { layerStack?: { layers?: Record<string, LabelLayer> } })?.layerStack?.layers
+    const labels = layers?.labels
+    // Hypertree's labels.style() can drop caption nodes when quotas re-evaluate; data() restores them.
+    labels?.update?.style?.()
+    labels?.update?.data?.()
   }
 
   setScaleChangeHandler(handler: ScaleChangedHandler | undefined): void {

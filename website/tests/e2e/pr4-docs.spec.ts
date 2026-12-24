@@ -9,7 +9,8 @@ const DOC_ROUTES = [
   '/licensing',
 ] as const
 
-const FORBIDDEN_DATASET = /(spring-core-classes|tree-of-life|movie-universe|formula-1)\.graph\.json/
+const FORBIDDEN_DATASET =
+  /(spring-core-classes|tree-of-life|movie-universe|formula-1|ai-models)\.graph\.json/
 
 async function attachErrorCollectors(page: Page) {
   const errors: string[] = []

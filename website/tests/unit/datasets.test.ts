@@ -92,4 +92,42 @@ describe('committed gallery datasets', () => {
       expect(hasPath(from, to)).toBe(true)
     }
   })
+
+  it('ai-models meets OpenRouter slice assertions', () => {
+    const g = loadGraph('ai-models.graph.json')
+    const meta = JSON.parse(
+      readFileSync(resolve(dataDir, 'ai-models.meta.json'), 'utf8'),
+    ) as Record<string, unknown>
+    const snapBytes = readFileSync(
+      resolve(import.meta.dirname, '../../scripts/snapshots/ai-models.catalog.json'),
+      'utf8',
+    )
+    const bytes = statSync(resolve(dataDir, 'ai-models.graph.json')).size
+    expect(bytes).toBeLessThan(400_000)
+    expect(weaklyConnectedComponents(g)).toBe(1)
+    expect(g.nodes.length).toBeGreaterThanOrEqual(250)
+    expect(g.nodes.length).toBeLessThanOrEqual(380)
+    expect(g.nodes.every((n) => n.label.trim().length > 0)).toBe(true)
+    expect(meta.synthetic).toBe(false)
+    expect(meta.license).toMatchObject({ id: 'Facts' })
+    expect(meta.snapshotSha256).toBeTruthy()
+
+    const jsonNoDesc = (obj: unknown): boolean => {
+      if (obj && typeof obj === 'object') {
+        if (!Array.isArray(obj) && 'description' in (obj as object)) return false
+        for (const v of Object.values(obj as object)) {
+          if (!jsonNoDesc(v)) return false
+        }
+      }
+      return true
+    }
+    expect(jsonNoDesc(g)).toBe(true)
+    expect(jsonNoDesc(meta)).toBe(true)
+    expect(jsonNoDesc(JSON.parse(snapBytes))).toBe(true)
+
+    expect(g.nodes.some((n) => n.id === 'provider:openai')).toBe(true)
+    expect(g.nodes.some((n) => n.id === 'provider:anthropic')).toBe(true)
+    expect(g.nodes.some((n) => n.id === 'provider:meta')).toBe(true)
+    expect(g.nodes.some((n) => n.id === 'capability:vision')).toBe(true)
+  })
 })

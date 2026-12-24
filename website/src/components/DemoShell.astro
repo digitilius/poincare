@@ -87,6 +87,24 @@ const meta = demo.meta
             <label><input type="checkbox" data-movie-type="director" checked /> Directors</label>
           </fieldset>
         )}
+        {demo.slug === 'ai-models' && (
+          <>
+            <fieldset class="demo-control demo-control--fieldset">
+              <legend>Weight</legend>
+              <label><input type="radio" name={`ai-weight-${demo.slug}`} data-ai-weight="all" checked /> All</label>
+              <label><input type="radio" name={`ai-weight-${demo.slug}`} data-ai-weight="open" /> Open-weight</label>
+              <label><input type="radio" name={`ai-weight-${demo.slug}`} data-ai-weight="proprietary" /> Proprietary</label>
+            </fieldset>
+            <fieldset class="demo-control demo-control--fieldset">
+              <legend>Capability layers</legend>
+              <label><input type="checkbox" data-ai-cap="reasoning" checked /> Reasoning</label>
+              <label><input type="checkbox" data-ai-cap="vision" checked /> Vision</label>
+              <label><input type="checkbox" data-ai-cap="audio" checked /> Audio</label>
+              <label><input type="checkbox" data-ai-cap="video" checked /> Video</label>
+              <label><input type="checkbox" data-ai-cap="context1m" checked /> 1M+ Context</label>
+            </fieldset>
+          </>
+        )}
         {demo.slug === 'formula-1' && (
           <>
             <fieldset class="demo-control demo-control--fieldset">

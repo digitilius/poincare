@@ -36,6 +36,7 @@ test.describe('Playground (PR 3)', () => {
 
     expect(requests.some((u) => u.includes('spring-framework.graph.json'))).toBe(false)
     expect(requests.some((u) => u.includes('formula-1.graph.json'))).toBe(false)
+    expect(requests.some((u) => u.includes('ai-models.graph.json'))).toBe(false)
 
     const stageWidth = await page.locator('[data-stage]').evaluate((el) => el.clientWidth)
     expect(stageWidth).toBeGreaterThanOrEqual(450)
@@ -130,6 +131,56 @@ test.describe('Playground (PR 3)', () => {
     await page.locator('[data-preset-select]').selectOption('tree-of-life')
     await page.waitForSelector('[data-playground-ready="true"]', { timeout: 120_000 })
     await page.waitForSelector('[data-playground-shell] svg', { timeout: 60_000 })
+
+    expect(pageErrors).toEqual([])
+    expect(errors).toEqual([])
+  })
+
+  test('ai-models preset theme toggle keeps visible captions', async ({ page }) => {
+    const { errors, pageErrors } = trackErrors(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/playground')
+    await page.waitForSelector('[data-playground-shell][data-playground-ready="true"]', {
+      timeout: 120_000,
+    })
+
+    await page.locator('[data-preset-select]').selectOption('ai-models')
+    await page.waitForSelector('[data-playground-shell][data-playground-ready="true"]', {
+      timeout: 120_000,
+    })
+
+    const countCaptions = () =>
+      page.evaluate(() => {
+        const svg = document.querySelector('[data-playground-shell] svg')
+        if (!svg) return 0
+        return [...svg.querySelectorAll('text.caption')].filter((el) => {
+          const t = el as SVGTextElement
+          const text = (t.textContent ?? '').trim()
+          if (!text) return false
+          if (getComputedStyle(t).visibility === 'hidden') return false
+          const opacity = Number.parseFloat(t.getAttribute('opacity') ?? getComputedStyle(t).opacity)
+          return opacity > 0.12
+        }).length
+      })
+
+    const baseline = await countCaptions()
+    expect(baseline).toBeGreaterThanOrEqual(8)
+
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'dark')
+      localStorage.setItem('poincare-site-theme', 'dark')
+      window.dispatchEvent(new CustomEvent('poincare-site-theme', { detail: { theme: 'dark' } }))
+    })
+    await page.waitForTimeout(350)
+    expect(await countCaptions()).toBeGreaterThanOrEqual(8)
+
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'light')
+      localStorage.setItem('poincare-site-theme', 'light')
+      window.dispatchEvent(new CustomEvent('poincare-site-theme', { detail: { theme: 'light' } }))
+    })
+    await page.waitForTimeout(350)
+    expect(await countCaptions()).toBeGreaterThanOrEqual(8)
 
     expect(pageErrors).toEqual([])
     expect(errors).toEqual([])

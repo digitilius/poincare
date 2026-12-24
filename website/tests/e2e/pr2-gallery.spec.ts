@@ -5,16 +5,23 @@ const GALLERY_DATASETS = [
   'tree-of-life.graph.json',
   'movie-universe.graph.json',
   'formula-1.graph.json',
+  'ai-models.graph.json',
 ]
 
 test.describe('Gallery PR2', () => {
   test('gallery index links to all demos with counts', async ({ page }) => {
     await page.goto('/gallery')
     await expect(page.locator('h1')).toHaveText('Gallery')
-    for (const slug of ['tree-of-life', 'code-explorer', 'movie-universe', 'formula-1']) {
+    for (const slug of [
+      'tree-of-life',
+      'code-explorer',
+      'movie-universe',
+      'formula-1',
+      'ai-models',
+    ]) {
       await expect(page.locator(`a[href="/gallery/${slug}"]`).first()).toBeVisible()
     }
-    await expect(page.getByText(/\d+ nodes/)).toHaveCount(4)
+    await expect(page.getByText(/\d+ nodes/)).toHaveCount(5)
   })
 
   test('home does not request gallery dataset JSON', async ({ page }) => {
@@ -27,7 +34,13 @@ test.describe('Gallery PR2', () => {
     }
   })
 
-  for (const slug of ['tree-of-life', 'code-explorer', 'movie-universe', 'formula-1'] as const) {
+  for (const slug of [
+    'tree-of-life',
+    'code-explorer',
+    'movie-universe',
+    'formula-1',
+    'ai-models',
+  ] as const) {
     test(`${slug} demo loads and navigates`, async ({ page }) => {
       const errors: string[] = []
       const pageErrors: string[] = []
@@ -46,7 +59,10 @@ test.describe('Gallery PR2', () => {
       expect(stageWidth).toBeGreaterThanOrEqual(450)
 
       const focusBefore = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
-      const node = page.locator('[data-demo-shell] svg .caption[data-poincare-node-id]').first()
+      const node =
+        slug === 'ai-models'
+          ? page.locator('[data-demo-shell] svg text.caption').filter({ hasText: /^Vision$/ })
+          : page.locator('[data-demo-shell] svg .caption[data-poincare-node-id]').first()
       await expect(node).toBeVisible({ timeout: 60_000 })
       await node.click({ force: true })
       await expect
@@ -60,7 +76,9 @@ test.describe('Gallery PR2', () => {
             ? 'Mammalia'
             : slug === 'formula-1'
               ? 'Alonso'
-              : 'Star'
+              : slug === 'ai-models'
+                ? 'Claude'
+                : 'Star'
       const focusPreSearch = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
       await page.locator('[data-search-input]').fill(searchTerm)
       const resultBtn = page.locator('[data-search-results] button').first()
@@ -200,6 +218,98 @@ test.describe('Gallery PR2', () => {
     await page.locator('[data-f1-type="constructor"]').check()
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
 
+    expect(pageErrors).toEqual([])
+  })
+
+  test('ai-models all capability layers off keeps viewer ready', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/gallery/ai-models')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
+
+    for (const cap of ['reasoning', 'vision', 'audio', 'video', 'context1m']) {
+      await page.locator(`[data-ai-cap="${cap}"]`).uncheck()
+    }
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
+    await expect(page.locator('[data-demo-shell][data-demo-error="true"]')).toHaveCount(0)
+    const stage = page.locator('[data-stage]')
+    const transform = await stage.evaluate((el) => getComputedStyle(el).transform)
+    expect(transform).not.toMatch(/matrix3d/)
+    const perspective = await stage.evaluate(
+      (el) => getComputedStyle(el.parentElement ?? el).perspective,
+    )
+    expect(perspective === 'none' || perspective === '').toBe(true)
+
+    expect(pageErrors).toEqual([])
+  })
+
+  test('ai-models inspector shows formatted fields not description', async ({ page }) => {
+    await page.goto('/gallery/ai-models')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    const text = await page.locator('[data-focus-panel]').innerText()
+    expect(text).toMatch(/Anthropic|Type:/i)
+    expect(text.toLowerCase()).not.toContain('description')
+    await page.locator('[data-search-input]').fill('Claude')
+    await page.locator('[data-search-results] button').first().click()
+    await expect
+      .poll(async () => await page.locator('[data-focus-panel]').innerText())
+      .toMatch(/OpenRouter id:|Modalities:/)
+  })
+
+  async function countAiModelsVisibleCaptions(page: import('@playwright/test').Page): Promise<number> {
+    return page.evaluate(() => {
+      const svg = document.querySelector('[data-demo-shell] svg')
+      if (!svg) return 0
+      return [...svg.querySelectorAll('text.caption')].filter((el) => {
+        const t = el as SVGTextElement
+        const text = (t.textContent ?? '').trim()
+        if (!text) return false
+        if (getComputedStyle(t).visibility === 'hidden') return false
+        const opacity = Number.parseFloat(t.getAttribute('opacity') ?? getComputedStyle(t).opacity)
+        return opacity > 0.12
+      }).length
+    })
+  }
+
+  test('ai-models theme toggle light → dark → light keeps caption count', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/gallery/ai-models')
+    await page.waitForSelector('[data-demo-shell][data-demo-ready="true"]', { timeout: 120_000 })
+    await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
+
+    const baseline = await countAiModelsVisibleCaptions(page)
+    expect(baseline).toBeGreaterThanOrEqual(8)
+
+    await page.locator('[data-theme-toggle]').click()
+    await page.waitForTimeout(350)
+    const afterDark = await countAiModelsVisibleCaptions(page)
+    expect(afterDark).toBeGreaterThanOrEqual(Math.min(8, baseline))
+
+    await page.locator('[data-theme-toggle]').click()
+    await page.waitForTimeout(350)
+    const afterLight = await countAiModelsVisibleCaptions(page)
+    expect(afterLight).toBeGreaterThanOrEqual(Math.min(8, baseline))
+
+    expect(pageErrors).toEqual([])
+  })
+
+  test('ai-models theme toggle after filter remount has no pageerror', async ({ page }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+    await page.goto('/gallery/ai-models')
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-ai-cap="audio"]').uncheck()
+    await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
+    await page.locator('[data-theme-toggle]').click()
+    await page.waitForTimeout(300)
     expect(pageErrors).toEqual([])
   })
 })

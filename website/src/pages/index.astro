@@ -54,6 +54,11 @@ const demos = [
     href: '/gallery/formula-1',
     note: 'F1DB drivers, constructors, lineage, and era filters with team liveries.',
   },
+  {
+    title: 'AI Models Universe',
+    href: '/gallery/ai-models',
+    note: 'OpenRouter provider hubs, models, and capability layers on a flat conformal disk.',
+  },
 ]
 ---
 
@@ -107,7 +112,7 @@ const demos = [
 
   <section style="margin-top: var(--space-8)">
     <h2>Featured demos</h2>
-    <div class="card-grid" style="margin-top: var(--space-4)">
+    <div class="card-grid card-grid--five" style="margin-top: var(--space-4)">
       {demos.map((d) => (
         <article class="card">
           <h3><a href={d.href}>{d.title}</a></h3>

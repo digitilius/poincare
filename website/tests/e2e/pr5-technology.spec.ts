@@ -17,7 +17,8 @@ const TECH_ROUTES = [
 
 const MATH_ARTICLE_ROUTES = TECH_ROUTES.filter((r) => r.includes('/mathematics/') && r !== '/technology/mathematics')
 
-const FORBIDDEN_DATASET = /(spring-core-classes|tree-of-life|movie-universe|formula-1)\.graph\.json/
+const FORBIDDEN_DATASET =
+  /(spring-core-classes|tree-of-life|movie-universe|formula-1|ai-models)\.graph\.json/
 
 async function attachErrorCollectors(page: Page) {
   const errors: string[] = []
