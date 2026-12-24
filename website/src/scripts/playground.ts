@@ -8,10 +8,10 @@ import {
 import { parseAndValidateGraph, parseGraphText, validateUploadedGraph } from '../lib/validate-upload'
 import { formula1EdgeStyle, formula1NodeStyle } from '../lib/formula-1-style'
 import {
-  aiModelsBaseStyle,
   aiModelsEdgeStyle,
   aiModelsLabelFormatter,
   aiModelsNodeStyle,
+  aiModelsViewerStyle,
 } from '../lib/ai-models-style'
 import { springEdgeStyle, springNodeStyle } from '../lib/spring-styling'
 import type { PoincareHubPolicy } from '@digitilius/poincare'
@@ -141,6 +141,11 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
 
   const readTheme = (): PoincareThemeName => themeSelect.value as PoincareThemeName
 
+  const readViewerTheme = (): PoincareThemeName => {
+    if (useAiModelsStyles) return mapSiteThemeToViewer(getSiteTheme())
+    return readTheme()
+  }
+
   const showGraphError = (msg: string | null) => {
     if (!msg) {
       graphError.hidden = true
@@ -167,7 +172,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
 
   const updateSnippet = () => {
     const snippet = buildPlaygroundInitSnippet({
-      theme: readTheme(),
+      theme: readViewerTheme(),
       view: readView(),
       initialFocus: mountFocusId,
       sessionRootId,
@@ -284,7 +289,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       initialFocus: focusId,
       mount,
       view: readView(),
-      theme: readTheme(),
+      theme: readViewerTheme(),
       width,
       height,
     })
@@ -305,7 +310,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       v.setEdgeStyle(formula1EdgeStyle)
     }
     if (useAiModelsStyles) {
-      v.updateStyle(aiModelsBaseStyle)
+      v.updateStyle(aiModelsViewerStyle())
       v.setNodeStyle(aiModelsNodeStyle)
       v.setEdgeStyle(aiModelsEdgeStyle)
       v.setLabelFormatter(aiModelsLabelFormatter)
@@ -317,7 +322,15 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
     v.on('optionsChanged', () => updateSnippet())
     v.on('error', ({ error }) => setStatus(`Viewer error: ${error.message}`))
 
-    const onSiteTheme = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
+    const onSiteTheme = () => {
+      const mapped = mapSiteThemeToViewer(getSiteTheme())
+      v.setTheme(useAiModelsStyles ? mapped : readTheme())
+      if (useAiModelsStyles) {
+        themeSelect.value = mapped
+        v.updateStyle(aiModelsViewerStyle())
+        v.refreshStyles()
+      }
+    }
     window.addEventListener('poincare-site-theme', onSiteTheme)
     offFns.push(() => window.removeEventListener('poincare-site-theme', onSiteTheme))
 
@@ -388,6 +401,9 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
     useSpringPackageStyles = Boolean(preset.springPackageStyles)
     useFormula1Styles = Boolean(preset.formula1Styles)
     useAiModelsStyles = Boolean(preset.aiModelsStyles)
+    if (preset.aiModelsStyles) {
+      themeSelect.value = mapSiteThemeToViewer(getSiteTheme())
+    }
     hubDegreeValue = preset.defaultHubDegree
     hubDegree.value = String(preset.defaultHubDegree)
     hubDegreeOut.textContent = String(preset.defaultHubDegree)
@@ -542,6 +558,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   }
 
   const onThemeChange = () => {
+    if (useAiModelsStyles) return
     viewer?.setTheme(readTheme())
     updateSnippet()
   }

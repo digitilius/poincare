@@ -471,15 +471,15 @@ async function main() {
     snapshotSha256: sha256,
     nodeCount: graphObj.nodes.length,
     edgeCount: graphObj.edges.length,
-    initialFocus: 'capability:vision',
-    sessionRootId: 'capability:vision',
+    initialFocus: 'provider:anthropic',
+    sessionRootId: 'provider:anthropic',
     synthetic: false,
     modifiedSliceNotice:
       'Curated slice of the OpenRouter public models catalog: routing aliases and billing variants removed; large providers capped by recency with retention for rare audio/video modalities. Provider and capability hubs are derived from factual catalog fields.',
     attribution:
       'Factual model metadata from the OpenRouter public Models API (https://openrouter.ai/api/v1/models). No OpenRouter marketing copy or third-party logos are included.',
     initialFocusNote:
-      'Vision is the default focus so the first view shows a cross-provider neighborhood. It is an orientation point, not a semantic root.',
+      'Anthropic is the default focus so the first view highlights a major provider cluster with nearby models and capability bridges — not a semantic root. Use search and capability layers to explore cross-provider neighborhoods.',
   }
 
   assertDataset(graphObj, meta, sha256, snapshotBytes)

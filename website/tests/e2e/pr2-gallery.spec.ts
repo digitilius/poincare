@@ -59,7 +59,10 @@ test.describe('Gallery PR2', () => {
       expect(stageWidth).toBeGreaterThanOrEqual(450)
 
       const focusBefore = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]
-      const node = page.locator('[data-demo-shell] svg .caption[data-poincare-node-id]').first()
+      const node =
+        slug === 'ai-models'
+          ? page.locator('[data-demo-shell] svg text.caption').filter({ hasText: /^Vision$/ })
+          : page.locator('[data-demo-shell] svg .caption[data-poincare-node-id]').first()
       await expect(node).toBeVisible({ timeout: 60_000 })
       await node.click({ force: true })
       await expect
@@ -248,7 +251,7 @@ test.describe('Gallery PR2', () => {
     await page.goto('/gallery/ai-models')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     const text = await page.locator('[data-focus-panel]').innerText()
-    expect(text).toMatch(/Vision|Type:/i)
+    expect(text).toMatch(/Anthropic|Type:/i)
     expect(text.toLowerCase()).not.toContain('description')
     await page.locator('[data-search-input]').fill('Claude')
     await page.locator('[data-search-results] button').first().click()

@@ -17,10 +17,10 @@ import {
   type AiModelsWeightFilter,
 } from '../lib/ai-models-filter'
 import {
-  aiModelsBaseStyle,
   aiModelsEdgeStyle,
   aiModelsLabelFormatter,
   aiModelsNodeStyle,
+  aiModelsViewerStyle,
 } from '../lib/ai-models-style'
 import type {
   PoincareGraphInput,
@@ -476,7 +476,7 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
       v.setEdgeStyle(formula1EdgeStyle)
     }
     if (slug === 'ai-models') {
-      v.updateStyle(aiModelsBaseStyle)
+      v.updateStyle(aiModelsViewerStyle())
       v.setNodeStyle(aiModelsNodeStyle)
       v.setEdgeStyle(aiModelsEdgeStyle)
       v.setLabelFormatter(aiModelsLabelFormatter)
@@ -488,7 +488,13 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
     viewerOffFns.push(v.on('historyChanged', () => syncHistoryButtons(v)))
     viewerOffFns.push(v.on('error', ({ error }) => setStatus(`Error: ${error.message}`)))
 
-    const onTheme = () => v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
+    const onTheme = () => {
+      v.setTheme(mapSiteThemeToViewer(getSiteTheme()))
+      if (slug === 'ai-models') {
+        v.updateStyle(aiModelsViewerStyle())
+        v.refreshStyles()
+      }
+    }
     themeListener = onTheme
     window.addEventListener('poincare-site-theme', onTheme)
 

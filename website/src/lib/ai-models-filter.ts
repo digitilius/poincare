@@ -20,6 +20,7 @@ export const AI_MODELS_CAPABILITY_LAYERS = [
 ]
 
 export const AI_MODELS_VISION_FOCUS = 'capability:vision'
+export const AI_MODELS_DEFAULT_FOCUS = 'provider:anthropic'
 
 export const AI_MODELS_FILTER_HINT =
   'Adjust weight or capability layers so at least two nodes remain connected by edges.'
@@ -124,11 +125,15 @@ export function pickAiModelsFocus(graph: PoincareGraphInput, currentFocusId?: st
   const keepCurrent = ifConnected(currentFocusId)
   if (keepCurrent) return keepCurrent
 
+  const anthropic = ifConnected(AI_MODELS_DEFAULT_FOCUS)
+  if (anthropic) return anthropic
+
   const visionFocus = ifConnected(AI_MODELS_VISION_FOCUS)
   if (visionFocus) return visionFocus
 
   const component = largestWeakComponentIds(graph)
-  let bestId = graph.nodes.find((n) => component.has(n.id))?.id ?? graph.nodes[0]?.id ?? AI_MODELS_VISION_FOCUS
+  let bestId =
+    graph.nodes.find((n) => component.has(n.id))?.id ?? graph.nodes[0]?.id ?? AI_MODELS_DEFAULT_FOCUS
   let bestDeg = -1
   for (const n of graph.nodes) {
     if (!component.has(n.id)) continue
