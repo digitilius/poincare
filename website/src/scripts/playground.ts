@@ -7,6 +7,12 @@ import {
 } from '../lib/playground-presets'
 import { parseAndValidateGraph, parseGraphText, validateUploadedGraph } from '../lib/validate-upload'
 import { formula1EdgeStyle, formula1NodeStyle } from '../lib/formula-1-style'
+import {
+  aiModelsBaseStyle,
+  aiModelsEdgeStyle,
+  aiModelsLabelFormatter,
+  aiModelsNodeStyle,
+} from '../lib/ai-models-style'
 import { springEdgeStyle, springNodeStyle } from '../lib/spring-styling'
 import type { PoincareHubPolicy } from '@digitilius/poincare'
 import type {
@@ -118,6 +124,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
   let restrictComponent = false
   let useSpringPackageStyles = false
   let useFormula1Styles = false
+  let useAiModelsStyles = false
   const graphCache = new Map<string, PoincareGraphInput>()
   let currentGraph: PoincareGraphInput | null = null
   let hubDegreeValue = 150
@@ -297,6 +304,12 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       v.setNodeStyle(formula1NodeStyle)
       v.setEdgeStyle(formula1EdgeStyle)
     }
+    if (useAiModelsStyles) {
+      v.updateStyle(aiModelsBaseStyle)
+      v.setNodeStyle(aiModelsNodeStyle)
+      v.setEdgeStyle(aiModelsEdgeStyle)
+      v.setLabelFormatter(aiModelsLabelFormatter)
+    }
 
     v.on('focusChanged', () => updateInspector(v))
     v.on('neighborhoodChanged', () => updateInspector(v))
@@ -374,6 +387,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
     restrictComponent = Boolean(preset.restrictToSessionComponent)
     useSpringPackageStyles = Boolean(preset.springPackageStyles)
     useFormula1Styles = Boolean(preset.formula1Styles)
+    useAiModelsStyles = Boolean(preset.aiModelsStyles)
     hubDegreeValue = preset.defaultHubDegree
     hubDegree.value = String(preset.defaultHubDegree)
     hubDegreeOut.textContent = String(preset.defaultHubDegree)
@@ -476,6 +490,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
     restrictComponent = false
     useSpringPackageStyles = false
     useFormula1Styles = false
+    useAiModelsStyles = false
     springLangWrap.hidden = true
     springLangEnabled = false
     showGraphError(null)
@@ -506,6 +521,7 @@ export async function mountPlayground(root: HTMLElement): Promise<PlaygroundHand
       restrictComponent = false
       useSpringPackageStyles = false
       useFormula1Styles = false
+      useAiModelsStyles = false
       springLangWrap.hidden = true
       springLangEnabled = false
       showGraphError(null)

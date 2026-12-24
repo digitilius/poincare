@@ -36,6 +36,7 @@ test.describe('Playground (PR 3)', () => {
 
     expect(requests.some((u) => u.includes('spring-framework.graph.json'))).toBe(false)
     expect(requests.some((u) => u.includes('formula-1.graph.json'))).toBe(false)
+    expect(requests.some((u) => u.includes('ai-models.graph.json'))).toBe(false)
 
     const stageWidth = await page.locator('[data-stage]').evaluate((el) => el.clientWidth)
     expect(stageWidth).toBeGreaterThanOrEqual(450)

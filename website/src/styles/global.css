@@ -180,6 +180,25 @@ a:hover {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 
+/* Five gallery/featured cards: 3 + 2 centered row at desktop (e.g. 1280×800). */
+@media (min-width: 56rem) {
+  .card-grid--five {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .card-grid--five > * {
+    grid-column: span 2;
+  }
+
+  .card-grid--five > *:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .card-grid--five > *:nth-child(5) {
+    grid-column: 4 / span 2;
+  }
+}
+
 .card {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);

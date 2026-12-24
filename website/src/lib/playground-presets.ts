@@ -5,6 +5,7 @@ export type PlaygroundPresetId =
   | 'movie-universe'
   | 'spring'
   | 'formula-1'
+  | 'ai-models'
 
 export interface PlaygroundPreset {
   id: PlaygroundPresetId
@@ -18,6 +19,7 @@ export interface PlaygroundPreset {
   springHubLang?: boolean
   springPackageStyles?: boolean
   formula1Styles?: boolean
+  aiModelsStyles?: boolean
 }
 
 export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
@@ -63,6 +65,16 @@ export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
     restrictToSessionComponent: true,
     defaultHubDegree: 150,
     formula1Styles: true,
+  },
+  {
+    id: 'ai-models',
+    label: 'AI Models Universe (OpenRouter slice)',
+    graphPath: '/data/ai-models.graph.json',
+    initialFocus: 'capability:vision',
+    sessionRootId: 'capability:vision',
+    restrictToSessionComponent: true,
+    defaultHubDegree: 150,
+    aiModelsStyles: true,
   },
   {
     id: 'spring',

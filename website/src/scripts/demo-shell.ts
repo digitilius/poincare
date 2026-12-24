@@ -9,6 +9,19 @@ import {
   type Formula1EraId,
 } from '../lib/formula-1-filter'
 import { formula1EdgeStyle, formula1NodeStyle } from '../lib/formula-1-style'
+import {
+  AI_MODELS_FILTER_HINT,
+  filterAiModelsGraph,
+  pickAiModelsFocus,
+  type AiModelsFilterOptions,
+  type AiModelsWeightFilter,
+} from '../lib/ai-models-filter'
+import {
+  aiModelsBaseStyle,
+  aiModelsEdgeStyle,
+  aiModelsLabelFormatter,
+  aiModelsNodeStyle,
+} from '../lib/ai-models-style'
 import type {
   PoincareGraphInput,
   PoincareNeighborhood,
@@ -18,7 +31,7 @@ import type {
 
 export type DemoShellHandle = { destroy: () => void }
 
-type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe' | 'formula-1'
+type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe' | 'formula-1' | 'ai-models'
 
 const NEIGHBOR_LIST_LIMIT = 40
 const STAGE_MIN_WIDTH_PX = 450
@@ -52,7 +65,68 @@ function measureStage(stage: HTMLElement) {
   return { width, height }
 }
 
-function nodeMetaSummary(node: PoincareNode | undefined, labelById: Map<string, string>): string {
+function formatUsdPerMillion(perToken: string | undefined): string | null {
+  if (perToken == null || perToken === '') return null
+  const n = Number(perToken)
+  if (!Number.isFinite(n)) return null
+  const perM = n * 1_000_000
+  if (perM === 0) return '$0 / 1M'
+  if (perM < 0.01) return `$${perM.toFixed(4)} / 1M`
+  return `$${perM.toFixed(2)} / 1M`
+}
+
+function formatAiModelsInspector(node: PoincareNode | undefined, labelById: Map<string, string>): string {
+  if (!node) return '—'
+  const label = labelById.get(node.id) ?? node.label
+  const meta = (node.metadata ?? {}) as Record<string, unknown>
+  const type = String(meta.type ?? 'unknown')
+  const lines = [label, node.id, '', `Type: ${type}`]
+
+  if (type === 'provider') {
+    lines.push(`Provider: ${String(meta.providerSlug ?? '—')}`)
+    return lines.join('\n')
+  }
+  if (type === 'capability') {
+    lines.push(`Capability: ${String(meta.capability ?? '—')}`)
+    return lines.join('\n')
+  }
+  if (type === 'model') {
+    lines.push(`OpenRouter id: ${String(meta.openRouterId ?? '—')}`)
+    lines.push(`Provider: ${String(meta.providerSlug ?? '—')}`)
+    if (meta.created != null) {
+      const d = new Date(Number(meta.created) * 1000)
+      if (!Number.isNaN(d.getTime())) lines.push(`Released: ${d.toISOString().slice(0, 10)}`)
+    }
+    if (meta.contextLength != null) {
+      lines.push(`Context: ${Number(meta.contextLength).toLocaleString('en-US')} tokens`)
+    }
+    const prompt = formatUsdPerMillion(meta.pricingPrompt as string | undefined)
+    const completion = formatUsdPerMillion(meta.pricingCompletion as string | undefined)
+    if (prompt) lines.push(`Pricing (prompt): ${prompt}`)
+    if (completion) lines.push(`Pricing (completion): ${completion}`)
+    const inp = (meta.inputModalities as string[] | undefined)?.join(', ') ?? '—'
+    const out = (meta.outputModalities as string[] | undefined)?.join(', ') ?? '—'
+    lines.push(`Modalities: ${inp} → ${out}`)
+    lines.push(`Open-weight: ${meta.isOpenWeight ? 'yes' : 'no'}`)
+    if (meta.huggingFaceId) lines.push(`Hugging Face: ${String(meta.huggingFaceId)}`)
+    if (meta.reasoningMandatory != null) {
+      lines.push(`Reasoning mandatory: ${meta.reasoningMandatory ? 'yes' : 'no'}`)
+    }
+    if (meta.reasoningDefaultEnabled != null) {
+      lines.push(`Reasoning default: ${meta.reasoningDefaultEnabled ? 'enabled' : 'disabled'}`)
+    }
+    if (meta.knowledgeCutoff) lines.push(`Knowledge cutoff: ${String(meta.knowledgeCutoff)}`)
+    return lines.join('\n')
+  }
+  return `${label}\n${node.id}`
+}
+
+function nodeMetaSummary(
+  node: PoincareNode | undefined,
+  labelById: Map<string, string>,
+  slug: DemoSlug,
+): string {
+  if (slug === 'ai-models') return formatAiModelsInspector(node, labelById)
   if (!node) return '—'
   const label = labelById.get(node.id) ?? node.label
   const meta = node.metadata
@@ -88,7 +162,12 @@ function viewerPreflight(
   graph: PoincareGraphInput,
   slug: DemoSlug,
 ): { ok: true } | { ok: false; message: string } {
-  const emptyMsg = slug === 'formula-1' ? FORMULA1_FILTER_HINT : MOVIE_FILTER_EMPTY_MSG
+  const emptyMsg =
+    slug === 'formula-1'
+      ? FORMULA1_FILTER_HINT
+      : slug === 'ai-models'
+        ? AI_MODELS_FILTER_HINT
+        : MOVIE_FILTER_EMPTY_MSG
   if (graph.nodes.length < 2) {
     return { ok: false, message: emptyMsg }
   }
@@ -250,7 +329,7 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
   const updateInspector = (v: PoincareViewer) => {
     const hood = v.getNeighborhood()
     const focusNode = nodeById.get(hood.focusId)
-    focusPanel.textContent = nodeMetaSummary(focusNode, labelById)
+    focusPanel.textContent = nodeMetaSummary(focusNode, labelById, slug)
     const sel = v.getSelection()
     if (sel.length === 0) {
       selectionPanel.textContent = 'None'
@@ -396,6 +475,12 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
       v.setNodeStyle(formula1NodeStyle)
       v.setEdgeStyle(formula1EdgeStyle)
     }
+    if (slug === 'ai-models') {
+      v.updateStyle(aiModelsBaseStyle)
+      v.setNodeStyle(aiModelsNodeStyle)
+      v.setEdgeStyle(aiModelsEdgeStyle)
+      v.setLabelFormatter(aiModelsLabelFormatter)
+    }
 
     viewerOffFns.push(v.on('focusChanged', () => updateInspector(v)))
     viewerOffFns.push(v.on('neighborhoodChanged', () => updateInspector(v)))
@@ -411,7 +496,7 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
     scaleSlider?.destroy()
     scaleSlider = mountScaleSlider(stageWrap!, v)
 
-    if (slug === 'formula-1') {
+    if (slug === 'formula-1' || slug === 'ai-models') {
       const sliderRoot = stageWrap!.querySelector('[data-poincare-scale-slider]')
       const markAdjusted = () => {
         scaleUserAdjusted = true
@@ -440,7 +525,7 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
       return
     }
     hideFilterHint()
-    if (slug === 'formula-1' && viewer && scaleUserAdjusted) {
+    if ((slug === 'formula-1' || slug === 'ai-models') && viewer && scaleUserAdjusted) {
       preservedScale = viewer.getScale()
     }
     teardownViewer()
@@ -547,6 +632,43 @@ export async function mountDemoShell(root: HTMLElement): Promise<DemoShellHandle
         el.addEventListener('change', () => void remountF1())
       }
       root.querySelector<HTMLSelectElement>('[data-f1-era]')?.addEventListener('change', () => void remountF1())
+    }
+
+    if (slug === 'ai-models' && fullGraph) {
+      const readAiOptions = (): AiModelsFilterOptions => {
+        const weightRaw =
+          root.querySelector<HTMLInputElement>('[data-ai-weight]:checked')?.dataset.aiWeight ?? 'all'
+        const weight = weightRaw as AiModelsWeightFilter
+        return {
+          weight,
+          reasoning: root.querySelector<HTMLInputElement>('[data-ai-cap="reasoning"]')?.checked ?? true,
+          vision: root.querySelector<HTMLInputElement>('[data-ai-cap="vision"]')?.checked ?? true,
+          audio: root.querySelector<HTMLInputElement>('[data-ai-cap="audio"]')?.checked ?? true,
+          video: root.querySelector<HTMLInputElement>('[data-ai-cap="video"]')?.checked ?? true,
+          context1m: root.querySelector<HTMLInputElement>('[data-ai-cap="context1m"]')?.checked ?? true,
+        }
+      }
+
+      const remountAi = async () => {
+        const opts = readAiOptions()
+        const result = filterAiModelsGraph(fullGraph!, opts)
+        if (!result.canRemount) {
+          showFilterHint(result.hint ?? AI_MODELS_FILTER_HINT)
+          return
+        }
+        const currentFocus = viewer?.getNeighborhood().focusId
+        const focus = pickAiModelsFocus(result.graph, currentFocus)
+        const sessionForFilter = resolveSessionRoot(result.graph, focus, focus)
+        await mountGraph(result.graph, focus, sessionForFilter)
+        if (result.statusNote) setStatus(result.statusNote)
+      }
+
+      for (const el of root.querySelectorAll<HTMLInputElement>('[data-ai-weight]')) {
+        el.addEventListener('change', () => void remountAi())
+      }
+      for (const el of root.querySelectorAll<HTMLInputElement>('[data-ai-cap]')) {
+        el.addEventListener('change', () => void remountAi())
+      }
     }
 
     if (slug === 'movie-universe' && fullGraph) {

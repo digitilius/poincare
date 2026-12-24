@@ -5,7 +5,7 @@ import { canonicalUrl, SITE_ORIGIN } from '../../src/lib/site'
 const DIST_ROOT = resolve(import.meta.dirname, '../../dist')
 
 const FORBIDDEN_GALLERY_DATASET =
-  /(spring-core-classes|spring-framework|tree-of-life|movie-universe|formula-1)\.graph\.json/
+  /(spring-core-classes|spring-framework|tree-of-life|movie-universe|formula-1|ai-models)\.graph\.json/
 
 function distHtmlRoutes(distRoot: string): string[] {
   const routes: string[] = []

@@ -5,15 +5,15 @@ import { GALLERY_DEMOS } from '../../lib/demo-registry'
 
 <BaseLayout
   title="Gallery"
-  description="Live Digitilius Poincaré demos on real attributed datasets — Tree of Life, Code Explorer, Movie Universe, and Formula 1."
+  description="Live Digitilius Poincaré demos on real attributed datasets — Tree of Life, Code Explorer, Movie Universe, Formula 1, and AI Models Universe."
   path="/gallery"
   prose>
   <h1>Gallery</h1>
   <p class="lede">
-    Four interactive demos built on committed, attributed graphs. Each page lazy-loads only its own dataset JSON.
+    Five interactive demos built on committed, attributed graphs. Each page lazy-loads only its own dataset JSON.
   </p>
 
-  <div class="card-grid" style="margin-top: var(--space-5)">
+  <div class="card-grid card-grid--five" style="margin-top: var(--space-5)">
     {GALLERY_DEMOS.map((demo) => (
       <article class="card demo-card">
         <h2 style="margin-top: 0; font-size: 1.15rem">

@@ -2,8 +2,14 @@ import treeMeta from '../../public/data/tree-of-life.meta.json'
 import springMeta from '../../public/data/spring-framework.meta.json'
 import movieMeta from '../../public/data/movie-universe.meta.json'
 import formula1Meta from '../../public/data/formula-1.meta.json'
+import aiModelsMeta from '../../public/data/ai-models.meta.json'
 
-export type DemoSlug = 'tree-of-life' | 'code-explorer' | 'movie-universe' | 'formula-1'
+export type DemoSlug =
+  | 'tree-of-life'
+  | 'code-explorer'
+  | 'movie-universe'
+  | 'formula-1'
+  | 'ai-models'
 
 export interface DatasetLicense {
   id: string
@@ -92,6 +98,20 @@ const demos: GalleryDemo[] = [
     sessionRootId: formula1Meta.sessionRootId,
     restrictToSessionComponent: true,
     initialFocusNote: formula1Meta.initialFocusNote,
+  },
+  {
+    slug: 'ai-models',
+    title: 'AI Models Universe',
+    description:
+      'OpenRouter catalog slice — provider hubs, model dots, and capability layers with open-weight filters; flat conformal disk with semantic zoom.',
+    tags: ['heterogeneous', 'OpenRouter', 'Facts'],
+    graphPath: '/data/ai-models.graph.json',
+    metaPath: '/data/ai-models.meta.json',
+    meta: aiModelsMeta as GalleryDatasetMeta & Record<string, unknown>,
+    initialFocus: aiModelsMeta.initialFocus,
+    sessionRootId: aiModelsMeta.sessionRootId,
+    restrictToSessionComponent: true,
+    initialFocusNote: aiModelsMeta.initialFocusNote,
   },
 ]
 

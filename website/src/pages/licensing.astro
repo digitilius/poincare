@@ -121,6 +121,15 @@ const mitLicenseUrl = 'https://github.com/digitilius/poincare/blob/main/licenses
         provenance. F1DB is provided without warranty; race results and standings may contain errors typical of
         community-maintained motorsport databases.
       </li>
+      <li>
+        <strong>AI Models Universe (OpenRouter slice)</strong> — factual metadata from the
+        <a href="https://openrouter.ai/api/v1/models">OpenRouter public Models API</a> (ids, names, provider slugs,
+        dates, context length, modality lists, open-weight flag, Hugging Face id, reasoning flags, pricing numbers,
+        knowledge cutoff). No OpenRouter marketing copy, model-card prose, or third-party logos. The committed graph is a
+        curated slice (routing aliases and billing variants removed; large providers capped by recency); see
+        <code>ai-models.meta.json</code> for snapshot date and SHA-256. Not affiliated with or endorsed by OpenRouter or
+        model providers. Rebuilt from the documented JSON API, not HTML scraping.
+      </li>
     </ul>
     <p>
       Dataset files live under <code>website/public/data/</code> with accompanying <code>*.meta.json</code> license fields.
