@@ -3,19 +3,21 @@ import { join, resolve } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
 
 const TECH_ROUTES = [
-  '/technology',
-  '/technology/mathematics',
-  '/technology/mathematics/why-hyperbolic-geometry',
-  '/technology/mathematics/poincare-disk-model',
-  '/technology/mathematics/mobius-transformations',
-  '/technology/mathematics/hyperbolic-tessellations',
-  '/technology/mathematics/models-of-hyperbolic-space',
-  '/technology/mathematics/trees-graphs-hyperbolic-space',
-  '/technology/algorithms',
-  '/technology/history',
+  '/technology/',
+  '/technology/mathematics/',
+  '/technology/mathematics/why-hyperbolic-geometry/',
+  '/technology/mathematics/poincare-disk-model/',
+  '/technology/mathematics/mobius-transformations/',
+  '/technology/mathematics/hyperbolic-tessellations/',
+  '/technology/mathematics/models-of-hyperbolic-space/',
+  '/technology/mathematics/trees-graphs-hyperbolic-space/',
+  '/technology/algorithms/',
+  '/technology/history/',
 ] as const
 
-const MATH_ARTICLE_ROUTES = TECH_ROUTES.filter((r) => r.includes('/mathematics/') && r !== '/technology/mathematics')
+const MATH_ARTICLE_ROUTES = TECH_ROUTES.filter(
+  (r) => r.includes('/mathematics/') && r !== '/technology/mathematics/',
+)
 
 const FORBIDDEN_DATASET =
   /(spring-core-classes|tree-of-life|movie-universe|formula-1|ai-models)\.graph\.json/
@@ -67,9 +69,9 @@ test.describe('Technology routes', () => {
 
   test('tech figure canvases preserve logical aspect ratio at 1280×800', async ({ page }) => {
     const cases = [
-      { route: '/technology/mathematics/models-of-hyperbolic-space', logicalW: 640, logicalH: 440 },
-      { route: '/technology/mathematics/poincare-disk-model', logicalW: 640, logicalH: 360 },
-      { route: '/technology/mathematics/why-hyperbolic-geometry', logicalW: 640, logicalH: 360 },
+      { route: '/technology/mathematics/models-of-hyperbolic-space/', logicalW: 640, logicalH: 440 },
+      { route: '/technology/mathematics/poincare-disk-model/', logicalW: 640, logicalH: 360 },
+      { route: '/technology/mathematics/why-hyperbolic-geometry/', logicalW: 640, logicalH: 360 },
     ] as const
     for (const { route, logicalW, logicalH } of cases) {
       await page.goto(route)
@@ -88,10 +90,10 @@ test.describe('Technology routes', () => {
   })
 
   test('technology illustrations mount on representative pages', async ({ page }) => {
-    await page.goto('/technology/mathematics/poincare-disk-model')
+    await page.goto('/technology/mathematics/poincare-disk-model/')
     await expect(page.locator('[data-tech-illustration-ready="true"]').first()).toBeVisible({ timeout: 10_000 })
 
-    await page.goto('/technology/mathematics/models-of-hyperbolic-space')
+    await page.goto('/technology/mathematics/models-of-hyperbolic-space/')
     const modelsCanvas = page.locator('[data-testid="tech-illustration-hyperbolic-models"] canvas')
     await expect(modelsCanvas).toBeVisible()
     const box = await modelsCanvas.boundingBox()
@@ -99,30 +101,30 @@ test.describe('Technology routes', () => {
     await modelsCanvas.click({ position: { x: box!.width * 0.28, y: box!.height * 0.32 } })
     await expect(page.locator('[data-tech-illustration-ready="true"]')).toBeVisible()
 
-    await page.goto('/technology/mathematics/mobius-transformations')
+    await page.goto('/technology/mathematics/mobius-transformations/')
     await expect(page.locator('[data-interactive-logo] canvas')).toBeVisible()
 
-    await page.goto('/technology/mathematics/trees-graphs-hyperbolic-space')
+    await page.goto('/technology/mathematics/trees-graphs-hyperbolic-space/')
     await page.waitForSelector('[data-poincare-embed][data-poincare-ready="true"]', { timeout: 90_000 })
   })
 
   test('prefers-reduced-motion on technology pages does not error', async ({ page }) => {
     const { errors, pageErrors } = await attachErrorCollectors(page)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/technology/mathematics/why-hyperbolic-geometry')
+    await page.goto('/technology/mathematics/why-hyperbolic-geometry/')
     await expect(page.locator('[data-tech-illustration-ready="true"]').first()).toBeVisible()
     expect(pageErrors).toEqual([])
     expect(errors).toEqual([])
   })
 
   test('technology sidebar and top nav Technology active', async ({ page }) => {
-    await page.goto('/technology/algorithms')
+    await page.goto('/technology/algorithms/')
     await expect(page.locator('.docs-sidebar a[aria-current="page"]')).toHaveText('Algorithms')
-    await expect(page.locator('.site-nav a[href="/technology"]')).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('.site-nav a[href="/technology/"]')).toHaveAttribute('aria-current', 'page')
   })
 
   test('light and dark themes keep readable body text on /technology', async ({ page }) => {
-    await page.goto('/technology')
+    await page.goto('/technology/')
     const readContrast = () =>
       page.evaluate(() => {
         const body = document.querySelector('.docs-content')
@@ -151,7 +153,7 @@ test.describe('Technology routes', () => {
   })
 
   test('technology pages render without literal backticks in main prose', async ({ page }) => {
-    await page.goto('/technology/algorithms')
+    await page.goto('/technology/algorithms/')
     const text = await page.locator('.docs-content').first().innerText()
     expect(text.includes('`')).toBe(false)
 

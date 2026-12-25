@@ -50,7 +50,7 @@ test.describe('Digitilius Poincaré website', () => {
       if (msg.type() === 'error') errors.push(msg.text())
     })
 
-    await page.goto('/brand')
+    await page.goto('/brand/')
     const logoRoot = page.locator('[data-interactive-logo]').first()
     const canvas = logoRoot.locator('canvas')
 
@@ -103,7 +103,7 @@ test.describe('Digitilius Poincaré website', () => {
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text())
     })
-    await page.goto('/brand')
+    await page.goto('/brand/')
     await expect(page.locator('h1')).toHaveText('Brand')
     await page.goto('/404.html')
     await expect(page.locator('h1')).toHaveText('Page not found')

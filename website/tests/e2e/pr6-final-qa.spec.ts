@@ -18,9 +18,9 @@ function distHtmlRoutes(distRoot: string): string[] {
         walk(full, prefix ? `${prefix}/${name}` : `/${name}`)
       } else if (name.endsWith('.html')) {
         const stem = name.slice(0, -'.html'.length)
-        if (stem === 'index') routes.push(prefix || '/')
-        else if (!prefix) routes.push(`/${stem}`)
-        // Other standalone .html files under public/ are assets, not site routes.
+        if (stem === 'index') routes.push(prefix ? `${prefix}/` : '/')
+        else if (!prefix && stem !== '404') routes.push(`/${stem}`)
+        // Other standalone .html files (incl. 404.html) are not directory routes in dist.
       }
     }
   }
@@ -33,7 +33,7 @@ const BUILT_ROUTES = distHtmlRoutes(DIST_ROOT)
 function isLightRoute(route: string): boolean {
   return (
     route === '/' ||
-    route === '/licensing' ||
+    route === '/licensing/' ||
     route.startsWith('/docs') ||
     route.startsWith('/technology')
   )
@@ -54,11 +54,11 @@ async function waitForRouteReady(page: Page, route: string) {
     await page.waitForSelector('[data-poincare-embed][data-poincare-ready="true"]', { timeout: 90_000 })
     return
   }
-  if (route.startsWith('/gallery/') && route !== '/gallery') {
+  if (route.startsWith('/gallery/') && route !== '/gallery/') {
     await page.waitForSelector('[data-demo-shell][data-demo-ready="true"]', { timeout: 120_000 })
     return
   }
-  if (route.startsWith('/technology/mathematics/') && route !== '/technology/mathematics') {
+  if (route.startsWith('/technology/mathematics/') && route !== '/technology/mathematics/') {
     const embed = await page.locator('[data-poincare-embed]').count()
     if (embed > 0) {
       await page.waitForSelector('[data-poincare-embed][data-poincare-ready="true"]', { timeout: 90_000 })
@@ -90,6 +90,40 @@ async function assertSeoHead(page: Page, route: string) {
   await expect(page.locator('link[rel="icon"][href="/poincare-favicon.svg"]')).toHaveCount(1)
 }
 
+async function assertInternalPageLinksUseTrailingSlash(page: Page, route: string) {
+  const bad = await page.evaluate(() => {
+    const STATIC_FILE = /\.(svg|png|ico|html|json|xml|txt|webmanifest|css|js|mjs|woff2?|map)$/i
+    const STATIC_PREFIXES = ['/_astro/', '/data/']
+    const isExempt = (pathPart: string) => {
+      if (pathPart === '/' || pathPart === '') return true
+      if (STATIC_PREFIXES.some((p) => pathPart.startsWith(p))) return true
+      if (pathPart === '/robots.txt' || pathPart === '/sitemap-index.xml') return true
+      if (/^\/favicon/i.test(pathPart) || pathPart === '/poincare-favicon.svg') return true
+      if (pathPart === '/apple-touch-icon.png') return true
+      if (STATIC_FILE.test(pathPart)) return true
+      return false
+    }
+    const hrefPath = (href: string): string | null => {
+      const raw = href.trim()
+      if (!raw || raw.startsWith('#')) return null
+      if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith('//')) return null
+      if (!raw.startsWith('/')) return null
+      const noHash = raw.split('#')[0]
+      return noHash.split('?')[0] || '/'
+    }
+    const violations: string[] = []
+    for (const a of document.querySelectorAll('a[href]')) {
+      const href = a.getAttribute('href') ?? ''
+      const pathPart = hrefPath(href)
+      if (pathPart === null) continue
+      if (isExempt(pathPart)) continue
+      if (!pathPart.endsWith('/')) violations.push(href)
+    }
+    return violations
+  })
+  expect(bad, `non-canonical internal hrefs on ${route}`).toEqual([])
+}
+
 test.describe('PR6 final QA — built routes', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
@@ -116,6 +150,7 @@ test.describe('PR6 final QA — built routes', () => {
       }
 
       await assertSeoHead(page, route)
+      await assertInternalPageLinksUseTrailingSlash(page, route)
 
       const titles = await page.locator('title').allTextContents()
       expect(new Set(titles.map((t) => t.trim())).size).toBe(1)
@@ -156,9 +191,9 @@ test.describe('PR6 final QA — built routes', () => {
   test('docs, licensing, and technology have no horizontal overflow below 768px', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     const sample = [
-      '/docs/getting-started',
-      '/licensing',
-      '/technology/mathematics/models-of-hyperbolic-space',
+      '/docs/getting-started/',
+      '/licensing/',
+      '/technology/mathematics/models-of-hyperbolic-space/',
     ]
     for (const route of sample) {
       await page.goto(route)
@@ -185,7 +220,9 @@ test.describe('PR6 final QA — sitemap and robots', () => {
     const childXml = readFileSync(join(DIST_ROOT, childName), 'utf8')
     const locs = [...childXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).href)
 
-    const publicRoutes = BUILT_ROUTES.filter((r) => r !== '/404').map((r) => canonicalUrl(r))
+    const publicRoutes = BUILT_ROUTES.filter((r) => r !== '/404' && r !== '/404/').map((r) =>
+      canonicalUrl(r),
+    )
     for (const route of publicRoutes) {
       expect(locs, `missing sitemap entry for ${route}`).toContain(route)
     }

@@ -28,7 +28,7 @@ test.describe('Playground (PR 3)', () => {
     page.on('request', (req) => requests.push(req.url()))
 
     await page.setViewportSize({ width: 1400, height: 900 })
-    await page.goto('/playground')
+    await page.goto('/playground/')
     await page.waitForSelector('[data-playground-shell][data-playground-ready="true"]', {
       timeout: 120_000,
     })
@@ -49,7 +49,7 @@ test.describe('Playground (PR 3)', () => {
   test('focus, theme, shape, and view options', async ({ page }) => {
     const { errors, pageErrors } = trackErrors(page)
     await page.setViewportSize({ width: 1400, height: 900 })
-    await page.goto('/playground')
+    await page.goto('/playground/')
     await page.waitForSelector('[data-playground-ready="true"]', { timeout: 120_000 })
     await page.waitForSelector('[data-playground-shell] svg', { timeout: 60_000 })
 
@@ -77,7 +77,7 @@ test.describe('Playground (PR 3)', () => {
 
   test('inline JSON validation and custom graph mount', async ({ page }) => {
     const { errors, pageErrors } = trackErrors(page)
-    await page.goto('/playground')
+    await page.goto('/playground/')
     await page.waitForSelector('[data-playground-ready="true"]', { timeout: 120_000 })
 
     const textarea = page.locator('[data-graph-textarea]')
@@ -107,7 +107,7 @@ test.describe('Playground (PR 3)', () => {
     const path = join(tmpdir(), `poincare-pg-${Date.now()}.json`)
     writeFileSync(path, JSON.stringify(CUSTOM_GRAPH))
 
-    await page.goto('/playground')
+    await page.goto('/playground/')
     await page.waitForSelector('[data-playground-ready="true"]', { timeout: 120_000 })
 
     await page.locator('[data-file-input]').setInputFiles(path)
@@ -121,7 +121,7 @@ test.describe('Playground (PR 3)', () => {
 
   test('preset switching destroys and remounts', async ({ page }) => {
     const { errors, pageErrors } = trackErrors(page)
-    await page.goto('/playground')
+    await page.goto('/playground/')
     await page.waitForSelector('[data-playground-ready="true"]', { timeout: 120_000 })
 
     await page.locator('[data-preset-select]').selectOption('hierarchy')
@@ -139,7 +139,7 @@ test.describe('Playground (PR 3)', () => {
   test('ai-models preset theme toggle keeps visible captions', async ({ page }) => {
     const { errors, pageErrors } = trackErrors(page)
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/playground')
+    await page.goto('/playground/')
     await page.waitForSelector('[data-playground-shell][data-playground-ready="true"]', {
       timeout: 120_000,
     })
@@ -188,7 +188,7 @@ test.describe('Playground (PR 3)', () => {
 
   test('style export/import and snippet updates', async ({ page }) => {
     const { errors, pageErrors } = trackErrors(page)
-    await page.goto('/playground')
+    await page.goto('/playground/')
     await page.waitForSelector('[data-playground-ready="true"]', { timeout: 120_000 })
 
     const snippetBefore = await page.locator('[data-init-snippet]').innerText()

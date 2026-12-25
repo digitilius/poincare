@@ -4,12 +4,12 @@ export interface DocsNavItem {
 }
 
 export const DOCS_SIDEBAR: DocsNavItem[] = [
-  { href: '/docs', label: 'Overview' },
-  { href: '/docs/getting-started', label: 'Getting Started' },
-  { href: '/docs/concepts', label: 'Concepts' },
-  { href: '/docs/api', label: 'API Reference' },
-  { href: '/docs/examples', label: 'Examples' },
-  { href: '/licensing', label: 'Licensing' },
+  { href: '/docs/', label: 'Overview' },
+  { href: '/docs/getting-started/', label: 'Getting Started' },
+  { href: '/docs/concepts/', label: 'Concepts' },
+  { href: '/docs/api/', label: 'API Reference' },
+  { href: '/docs/examples/', label: 'Examples' },
+  { href: '/licensing/', label: 'Licensing' },
 ]
 
 function normalizePath(pathname: string): string {

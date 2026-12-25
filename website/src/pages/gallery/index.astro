@@ -17,7 +17,7 @@ import { GALLERY_DEMOS } from '../../lib/demo-registry'
     {GALLERY_DEMOS.map((demo) => (
       <article class="card demo-card">
         <h2 style="margin-top: 0; font-size: 1.15rem">
-          <a href={`/gallery/${demo.slug}`}>{demo.title}</a>
+          <a href={`/gallery/${demo.slug}/`}>{demo.title}</a>
         </h2>
         <p>{demo.description}</p>
         <p class="demo-card__stats">
@@ -32,7 +32,7 @@ import { GALLERY_DEMOS } from '../../lib/demo-registry'
           )}
         </p>
         <p>
-          <a class="btn btn--primary" href={`/gallery/${demo.slug}`}>
+          <a class="btn btn--primary" href={`/gallery/${demo.slug}/`}>
             Open demo
           </a>
         </p>

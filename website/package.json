@@ -17,10 +17,11 @@
     "gen:api-docs": "node scripts/gen-api-docs.mjs",
     "check:api-docs": "node scripts/gen-api-docs.mjs --check",
     "check:home-bundle": "node scripts/check-home-bundle.mjs",
+    "check:trailing-slashes": "node scripts/check-trailing-slash-links.mjs",
     "test:unit": "vitest run",
     "test:browser": "playwright test --project=chromium",
     "test:e2e:all-browsers": "playwright test --project=chromium --project=firefox --project=webkit",
-    "ci": "npm run ensure-lib && node scripts/extract-logo-path.mjs && npm run typecheck && npm run check:boundary && npm run check:api-docs && npm run check:snippets && npm run test:unit && npm run build && node scripts/generate-favicons.mjs && npm run check:home-bundle && npm run test:browser"
+    "ci": "npm run ensure-lib && node scripts/extract-logo-path.mjs && npm run typecheck && npm run check:boundary && npm run check:api-docs && npm run check:snippets && npm run test:unit && npm run build && node scripts/generate-favicons.mjs && npm run check:trailing-slashes && npm run check:home-bundle && npm run test:browser"
   },
   "dependencies": {
     "@astrojs/mdx": "^4.3.14",
