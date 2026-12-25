@@ -10,7 +10,7 @@ const GALLERY_DATASETS = [
 
 test.describe('Gallery PR2', () => {
   test('gallery index links to all demos with counts', async ({ page }) => {
-    await page.goto('/gallery')
+    await page.goto('/gallery/')
     await expect(page.locator('h1')).toHaveText('Gallery')
     for (const slug of [
       'tree-of-life',
@@ -19,7 +19,7 @@ test.describe('Gallery PR2', () => {
       'formula-1',
       'ai-models',
     ]) {
-      await expect(page.locator(`a[href="/gallery/${slug}"]`).first()).toBeVisible()
+      await expect(page.locator(`a[href="/gallery/${slug}/"]`).first()).toBeVisible()
     }
     await expect(page.getByText(/\d+ nodes/)).toHaveCount(5)
   })
@@ -50,7 +50,7 @@ test.describe('Gallery PR2', () => {
       page.on('pageerror', (err) => pageErrors.push(String(err)))
 
       await page.setViewportSize({ width: 1280, height: 800 })
-      await page.goto(`/gallery/${slug}`)
+      await page.goto(`/gallery/${slug}/`)
       await page.waitForSelector('[data-demo-shell][data-demo-ready="true"]', { timeout: 120_000 })
       await page.waitForSelector('[data-demo-shell] svg', { timeout: 60_000 })
       await expect(page.locator('[data-demo-shell] .demo-shell__loading')).toBeHidden()
@@ -112,7 +112,7 @@ test.describe('Gallery PR2', () => {
   }
 
   test('movie-universe initial focus is not a bare Q-ID', async ({ page }) => {
-    await page.goto('/gallery/movie-universe')
+    await page.goto('/gallery/movie-universe/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     const firstLine = (await page.locator('[data-focus-panel]').innerText()).split('\n')[0]?.trim() ?? ''
     expect(firstLine).not.toMatch(/^Q\d+$/)
@@ -122,7 +122,7 @@ test.describe('Gallery PR2', () => {
     const pageErrors: string[] = []
     page.on('pageerror', (err) => pageErrors.push(String(err)))
 
-    await page.goto('/gallery/movie-universe')
+    await page.goto('/gallery/movie-universe/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     await page.locator('[data-movie-type="movie"]').uncheck()
     await expect(page.locator('[data-filter-hint]')).toBeVisible()
@@ -136,7 +136,7 @@ test.describe('Gallery PR2', () => {
   })
 
   test('tree-of-life semantic zoom toggle', async ({ page }) => {
-    await page.goto('/gallery/tree-of-life')
+    await page.goto('/gallery/tree-of-life/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     const box = page.locator('[data-tol-semantic]')
     await box.uncheck()
@@ -144,7 +144,7 @@ test.describe('Gallery PR2', () => {
   })
 
   test('code-explorer hubs toggle', async ({ page }) => {
-    await page.goto('/gallery/code-explorer')
+    await page.goto('/gallery/code-explorer/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     const hubs = page.locator('[data-spring-hubs]')
     await hubs.uncheck()
@@ -153,7 +153,7 @@ test.describe('Gallery PR2', () => {
   })
 
   test('formula-1 drivers-only teammates renders graph', async ({ page }) => {
-    await page.goto('/gallery/formula-1')
+    await page.goto('/gallery/formula-1/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     await page.locator('[data-f1-type="constructor"]').uncheck()
     await page.locator('[data-f1-layer="teammate"]').check()
@@ -164,7 +164,7 @@ test.describe('Gallery PR2', () => {
   })
 
   test('formula-1 constructors-only shows became lineage focus', async ({ page }) => {
-    await page.goto('/gallery/formula-1')
+    await page.goto('/gallery/formula-1/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     await page.locator('[data-f1-type="driver"]').uncheck()
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
@@ -177,7 +177,7 @@ test.describe('Gallery PR2', () => {
     const pageErrors: string[] = []
     page.on('pageerror', (err) => pageErrors.push(String(err)))
 
-    await page.goto('/gallery/formula-1')
+    await page.goto('/gallery/formula-1/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     await page.locator('[data-f1-era]').selectOption('2009-2021')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
@@ -191,7 +191,7 @@ test.describe('Gallery PR2', () => {
     const pageErrors: string[] = []
     page.on('pageerror', (err) => pageErrors.push(String(err)))
 
-    await page.goto('/gallery/movie-universe')
+    await page.goto('/gallery/movie-universe/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     await page.locator('[data-movie-type="director"]').uncheck()
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
@@ -204,7 +204,7 @@ test.describe('Gallery PR2', () => {
     const pageErrors: string[] = []
     page.on('pageerror', (err) => pageErrors.push(String(err)))
 
-    await page.goto('/gallery/formula-1')
+    await page.goto('/gallery/formula-1/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     await expect(page.locator('[data-poincare-scale-slider]')).toBeVisible()
 
@@ -226,7 +226,7 @@ test.describe('Gallery PR2', () => {
     page.on('pageerror', (err) => pageErrors.push(String(err)))
 
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/gallery/ai-models')
+    await page.goto('/gallery/ai-models/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
 
@@ -248,7 +248,7 @@ test.describe('Gallery PR2', () => {
   })
 
   test('ai-models inspector shows formatted fields not description', async ({ page }) => {
-    await page.goto('/gallery/ai-models')
+    await page.goto('/gallery/ai-models/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     const text = await page.locator('[data-focus-panel]').innerText()
     expect(text).toMatch(/Anthropic|Type:/i)
@@ -280,7 +280,7 @@ test.describe('Gallery PR2', () => {
     page.on('pageerror', (err) => pageErrors.push(String(err)))
 
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/gallery/ai-models')
+    await page.goto('/gallery/ai-models/')
     await page.waitForSelector('[data-demo-shell][data-demo-ready="true"]', { timeout: 120_000 })
     await expect(page.locator('[data-demo-shell] svg')).toBeVisible()
 
@@ -304,7 +304,7 @@ test.describe('Gallery PR2', () => {
     const pageErrors: string[] = []
     page.on('pageerror', (err) => pageErrors.push(String(err)))
 
-    await page.goto('/gallery/ai-models')
+    await page.goto('/gallery/ai-models/')
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })
     await page.locator('[data-ai-cap="audio"]').uncheck()
     await page.waitForSelector('[data-demo-ready="true"]', { timeout: 120_000 })

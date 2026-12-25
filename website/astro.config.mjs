@@ -8,6 +8,7 @@ import sitemap from '@astrojs/sitemap'
 export default defineConfig({
   site: 'https://poincare.digitilius.online',
   output: 'static',
+  trailingSlash: 'always',
   integrations: [
     mdx({
       remarkPlugins: [remarkMath],
@@ -16,6 +17,7 @@ export default defineConfig({
     sitemap(),
   ],
   build: {
+    format: 'directory',
     inlineStylesheets: 'auto',
   },
 })

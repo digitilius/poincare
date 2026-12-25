@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 async function waitGalleryReady(page: import('@playwright/test').Page, slug: string) {
-  await page.goto(`/gallery/${slug}`)
+  await page.goto(`/gallery/${slug}/`)
   await page.waitForSelector('[data-demo-shell][data-demo-ready="true"]', { timeout: 120_000 })
   await page.waitForSelector('[data-poincare-scale-slider]', { timeout: 30_000 })
 }
@@ -35,7 +35,7 @@ test.describe('scale slider', () => {
       await waitGalleryReady(page, 'tree-of-life')
       await expectSliderDoesNotOverlapStage(page)
 
-      await page.goto('/playground')
+      await page.goto('/playground/')
       await page.waitForSelector('[data-playground-shell][data-playground-ready="true"]', {
         timeout: 120_000,
       })
@@ -48,7 +48,7 @@ test.describe('scale slider', () => {
 
   test('playground slider changes scale', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/playground')
+    await page.goto('/playground/')
     await page.waitForSelector('[data-playground-shell][data-playground-ready="true"]', {
       timeout: 120_000,
     })

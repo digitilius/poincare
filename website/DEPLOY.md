@@ -56,6 +56,7 @@ Use `--delete` only when the destination should exactly mirror `dist` (removes s
 
 See [`deploy/nginx.example.conf`](deploy/nginx.example.conf) for a production-oriented template:
 
+- `port_in_redirect off;` and `absolute_redirect off;` so Nginx emits relative redirects on the same host when a URL needs a trailing slash (matches Astro’s `trailingSlash: 'always'` build output without baking `:port` or the wrong scheme into redirects).
 - `try_files $uri $uri/ =404;` for static routes
 - `error_page 404 /404.html;`
 - Long immutable caching for `/_astro/*`
@@ -78,9 +79,9 @@ Invalidate HTML quickly after deploy so visitors pick up new copy; hashed assets
 ## Post-deploy smoke checklist
 
 1. **Home** — `https://poincare.digitilius.online/` loads, hero visualization mounts, no console errors.
-2. **Docs** — `/docs/getting-started` and `/docs/api` render; copy-code works.
-3. **Gallery** — `/gallery` and one demo page load graph data.
-4. **Technology** — `/technology/mathematics/poincare-disk-model` renders figures and math.
+2. **Docs** — `/docs/getting-started/` and `/docs/api/` render; copy-code works.
+3. **Gallery** — `/gallery/` and one demo page load graph data.
+4. **Technology** — `/technology/mathematics/poincare-disk-model/` renders figures and math.
 5. **404** — unknown path returns the styled 404 page.
 6. **SEO** — `https://poincare.digitilius.online/robots.txt` lists the sitemap; `sitemap-index.xml` opens and includes primary routes.
 7. **Assets** — favicon and `/_astro/` responses return 200 with expected cache headers.

@@ -1,11 +1,11 @@
 ---
 import ThemeToggle from './ThemeToggle.astro'
+import { navCurrent as navCurrentForPath } from '../lib/nav-current'
 
 const pathname = Astro.url.pathname
 
 function navCurrent(href: string) {
-  if (href === '/') return pathname === '/' ? 'page' : undefined
-  return pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined
+  return navCurrentForPath(pathname, href)
 }
 ---
 
@@ -16,11 +16,11 @@ function navCurrent(href: string) {
       <span>Digitilius Poincaré</span>
     </a>
     <nav class="site-nav" aria-label="Main">
-      <a href="/gallery" aria-current={navCurrent('/gallery')}>Gallery</a>
-      <a href="/playground" aria-current={navCurrent('/playground')}>Playground</a>
-      <a href="/docs" aria-current={navCurrent('/docs')}>Docs</a>
-      <a href="/technology" aria-current={navCurrent('/technology')}>Technology</a>
-      <a href="/brand" aria-current={navCurrent('/brand')}>Brand</a>
+      <a href="/gallery/" aria-current={navCurrent('/gallery/')}>Gallery</a>
+      <a href="/playground/" aria-current={navCurrent('/playground/')}>Playground</a>
+      <a href="/docs/" aria-current={navCurrent('/docs/')}>Docs</a>
+      <a href="/technology/" aria-current={navCurrent('/technology/')}>Technology</a>
+      <a href="/brand/" aria-current={navCurrent('/brand/')}>Brand</a>
       <ThemeToggle />
     </nav>
   </div>

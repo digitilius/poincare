@@ -35,13 +35,13 @@ $$
 
 As $\rho$ increases, $L(\rho)$ and $A(\rho)$ grow **exponentially** in $\rho$. That is why hyperbolic space is the standard geometric metaphor for exponentially branching structures: a fixed drawing canvas can host far more “levels” near the boundary than a Euclidean disk of the same pixel radius.
 
-This article summarizes classical material (see the [history page](/technology/history)); Digitilius Poincaré does not claim novelty for these formulas.
+This article summarizes classical material (see the [history page](/technology/history/)); Digitilius Poincaré does not claim novelty for these formulas.
 
 <h2 id="trees">Trees and branching</h2>
 
 A (finite) tree with bounded degree and depth $d$ has on the order of $b^d$ leaves for branching factor $b$. Embedding such a tree in $\mathbb{E}^2$ with uniform edge length forces rapid overlap. In $\mathbb{H}^2$, hyperbolic trees — used in layout engines including Bergé / `d3-hypertree` — spread descendants toward the boundary while keeping center-to-descendant graph distance meaningful.
 
-The library uses hyperbolic **layout**, not a proof that your arbitrary application graph is a tree. Cycles and dense regions are handled via spanning-tree projection and overlay edges ([trees & graphs article](/technology/mathematics/trees-graphs-hyperbolic-space)).
+The library uses hyperbolic **layout**, not a proof that your arbitrary application graph is a tree. Cycles and dense regions are handled via spanning-tree projection and overlay edges ([trees & graphs article](/technology/mathematics/trees-graphs-hyperbolic-space/)).
 
 <h2 id="engineering">Engineering takeaway</h2>
 
