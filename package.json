@@ -7,7 +7,14 @@
   "author": "Digitilius",
   "repository": {
     "type": "git",
-    "url": "https://github.com/digitilius/poincare.git"
+    "url": "git+https://github.com/digitilius/poincare.git"
+  },
+  "homepage": "https://poincare.digitilius.online",
+  "bugs": {
+    "url": "https://github.com/digitilius/poincare/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "files": [
     "dist",

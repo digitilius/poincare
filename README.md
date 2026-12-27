@@ -2,9 +2,17 @@
 
 Hyperbolic graph viewer on the Poincaré disk, wrapping vendored [`d3-hypertree`](https://github.com/glouwa/d3-hypertree) at commit `b0fd56441df9d8aa2b4dab170c35d52bc7b32daf` (PolyForm Small Business 1.0.0). Spike 4 navigation semantics (mode C goto / component rebuild) are implemented in `PoincareViewer`.
 
-**Not published to npm** — consume via `npm pack`, git dependency, or monorepo path.
+[![AI Models Universe demo of Digitilius Poincaré](https://github.com/digitilius/poincare/releases/download/v0.2.0/poincare-ai-models-demo.gif)](https://poincare.digitilius.online/gallery/ai-models/)
 
-Requires **Node ≥ 20.19**.
+## Install
+
+```bash
+npm install @digitilius/poincare
+```
+
+The package is published on [npm](https://www.npmjs.com/package/@digitilius/poincare). Source is available under the [PolyForm Small Business License 1.0.0](https://polyformproject.org/licenses/small-business/1.0.0/).
+
+Requires **Node ≥ 20.19** (for developing from source).
 
 ## Install & build
 
