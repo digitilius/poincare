@@ -3,14 +3,8 @@
  * Export const names ending in _SNIPPET.
  */
 
-export const INSTALL_SNIPPET = `# From the repository root:
-git clone https://github.com/digitilius/poincare.git
-cd poincare
-npm ci
-npm run build
-
-# In your application package.json (sibling or path to the built repo):
-# "@digitilius/poincare": "file:../poincare"
+export const INSTALL_SNIPPET = `# Install from npm
+npm install @digitilius/poincare
 ` as const
 
 export const CONTAINER_CSS_SNIPPET = `import '@digitilius/poincare/style.css'

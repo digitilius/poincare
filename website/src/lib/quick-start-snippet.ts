@@ -29,4 +29,4 @@ viewer.on('focusChanged', (payload) => {
 ` as const
 
 export const QUICK_START_NPM_NOTE =
-  '@digitilius/poincare is not published to npm yet. Clone the repository, build the library from the repo root (`npm ci && npm run build`), then depend on it via `"@digitilius/poincare": "file:.."` in your app until an official package is available.'
+  'Install @digitilius/poincare from npm (`npm install @digitilius/poincare`). The library is source-available under the PolyForm Small Business License 1.0.0.'
